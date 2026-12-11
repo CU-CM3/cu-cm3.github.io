@@ -12,18 +12,14 @@ With Node.js 18 or later, run `npm start` from the repository root and open [loc
 flowchart LR
     accTitle: Website repository structure
     accDescr: Editors update records in data/ and put images in the corresponding subfolder of img/. Shared photos and figures have one copy.
-    root["Repository root"] --- data["data/ · Website content"]
-    data --- files["group.js · people.js<br/>dissertations.js · projects.js<br/>publications.js · gallery.js<br/>news.js · seminars.js"]
-    root --- images["img/ · Site images and logo"]
-    images --- icons["icons/ · Research diagrams and interface icons"]
-    images --- people["people/ · Profile photos"]
-    images --- news["news/ · News photos and illustrations"]
-    images --- gallery["gallery/ · Research figures"]
-    images --- group["group/ · Group photos"]
-    images --- seminars["seminars/ · Meeting images"]
-    images --- legacy["archive/ · Retired images"]
-    root --- code["index.html · Page shell<br/>js/ · Page behavior<br/>css/ · Styles and fonts"]
-    root --- archive["feed/ · Local source archive"]
+    root["Repository"] --- index["index.html"]
+    root --- data["data/"]
+    root --- js["js/"]
+    root --- css["css/"]
+    root --- images["img/"]
+    root --- others["Other files and folders"]
+    data --- files["group.js<br/>people.js<br/>dissertations.js<br/>projects.js<br/>publications.js<br/>gallery.js<br/>news.js<br/>seminars.js"]
+    images --- icons["icons/<br/>people/<br/>news/<br/>gallery/<br/>group/<br/>seminars/<br/>archive/"]
 ```
 
 | To update | Edit |
