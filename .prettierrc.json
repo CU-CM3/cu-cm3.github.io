@@ -1,0 +1,14 @@
+{
+    "tabWidth": 4,
+    "useTabs": false,
+    "bracketSpacing": true,
+    "singleQuote": true,
+    "printWidth": 100,
+    "htmlWhitespaceSensitivity": "css",
+    "overrides": [
+        {
+            "files": "img/**/*.svg",
+            "options": { "parser": "html", "htmlWhitespaceSensitivity": "strict" }
+        }
+    ]
+}

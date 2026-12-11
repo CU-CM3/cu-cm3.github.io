@@ -320,8 +320,10 @@ node_modules/
 # Local documentation and scripts outside the Pages build and preview
 /docs/
 /scripts/*
+!/scripts/format.mjs
 
 # Local tests
+/check.js
 tests/
 *.test.*
 *.spec.*

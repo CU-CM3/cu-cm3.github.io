@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>CM³ | Computational Mathematics and Multiscale Modeling</title>
+        <meta
+            name="description"
+            content="Qiang Du, the Fu Foundation Professor of Applied Mathematics at Columbia University, leads the Computational Mathematics and Multiscale Modeling group."
+        />
+        <link rel="icon" href="img/cm3-icon-32.png" />
+        <link rel="stylesheet" href="css/style.css" />
+        <link rel="stylesheet" href="css/directory.css" />
+        <link rel="stylesheet" href="css/gallery.css" />
+        <link rel="stylesheet" href="css/publications.css" />
+        <link rel="stylesheet" href="css/projects.css" />
+        <link rel="stylesheet" href="css/seminars.css" />
+        <script type="module" src="js/main.js"></script>
+    </head>
+    <body>
+        <a class="skip" href="#main">Skip to content</a>
+        <header>
+            <div class="wrap navbar">
+                <a class="brand" href="#home" aria-label="CM³ at Columbia University, home">
+                    <img width="47" height="49" src="img/cm3.svg" alt="" />
+                    <span>CM³</span>
+                    <span class="university">Columbia University</span>
+                </a>
+                <nav id="menu" aria-label="Main">
+                    <a href="#home">Home</a>
+                    <a href="#research">Research</a>
+                    <a href="#people">People</a>
+                    <a href="#publications">Publications</a>
+                    <a href="#news">News</a>
+                    <a href="#seminars">Seminars</a>
+                    <a href="#contact">Contact</a>
+                </nav>
+                <button
+                    type="button"
+                    id="open-search"
+                    aria-keyshortcuts="Control+k Meta+k"
+                    aria-label="Search website"
+                    aria-haspopup="dialog"
+                >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="10" cy="10" r="7.3" />
+                        <path d="m15.5 15.5 6 6" />
+                    </svg>
+                </button>
+                <button
+                    type="button"
+                    id="menu-toggle"
+                    aria-label="Menu"
+                    aria-expanded="false"
+                    aria-controls="menu"
+                >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M2 5h20M2 12h20M2 19h20" />
+                    </svg>
+                </button>
+            </div>
+        </header>
+        <main id="main" tabindex="-1">
+            <noscript
+                >Enable JavaScript to browse the CM³ group website. For group information, contact
+                <a href="mailto:qd2125@columbia.edu">Qiang Du</a>, Fu Foundation Professor of
+                Applied Mathematics.</noscript
+            >
+        </main>
+        <footer>
+            <div class="wrap" id="footer"></div>
+        </footer>
+        <dialog id="search" aria-labelledby="search-title">
+            <div class="dialog-top">
+                <h2 id="search-title">Search CM³</h2>
+                <form method="dialog">
+                    <button class="close" aria-label="Close search">×</button>
+                </form>
+            </div>
+            <div class="search-fields">
+                <input
+                    type="search"
+                    aria-label="Search the website"
+                    placeholder="Search names, topics, titles or DOIs"
+                    autofocus
+                />
+                <div class="search-scope">
+                    <select aria-label="Search section">
+                        <option value="">All sections</option>
+                        <option value="people">People</option>
+                        <option value="publications">Publications</option>
+                        <option value="projects">Projects</option>
+                        <option value="gallery">Gallery</option>
+                        <option value="news">News</option>
+                        <option value="seminars">Seminars</option>
+                        <option value="pages">Pages and resources</option>
+                    </select>
+                </div>
+            </div>
+            <div class="search-summary">
+                <span role="status"></span>
+                <a class="all-matches" hidden></a>
+            </div>
+            <div class="search-list">
+                <div id="results"></div>
+                <button class="search-more" type="button" hidden></button>
+            </div>
+        </dialog>
+        <dialog id="viewer" aria-label="Image viewer">
+            <div class="viewer-tools">
+                <a target="_blank" rel="noopener" aria-label="Open full-size image in a new tab"
+                    >Full size <span aria-hidden="true">↗</span></a
+                >
+                <output aria-label="Image magnification"></output>
+                <div class="viewer-zoom" role="group" aria-label="Image zoom">
+                    <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+                    <button type="button" id="zoom-fit" aria-label="Fit image to window">
+                        Fit
+                    </button>
+                    <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+                </div>
+                <form method="dialog">
+                    <button class="close" aria-label="Close image" autofocus>×</button>
+                </form>
+            </div>
+            <figure>
+                <div class="viewer-stage" role="region" aria-label="Image"><img alt="" /></div>
+                <figcaption aria-live="polite"></figcaption>
+            </figure>
+            <div class="controls">
+                <button id="previous" aria-label="Previous image">←</button>
+                <span></span>
+                <button id="next" aria-label="Next image">→</button>
+            </div>
+        </dialog>
+    </body>
+</html>

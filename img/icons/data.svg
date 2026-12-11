@@ -1,0 +1,23 @@
+<svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 90 78"
+    fill="#276cb8"
+    stroke="#2665af"
+    stroke-width="1"
+>
+    <path
+        d="M12 20 43 8 78 26 43 40 12 20V56L43 8 77 52 43 40 12 56 43 70 78 26M12 20 43 70 77 52 43 25 12 20M12 56 43 25 78 26M12 20 43 55 77 52M12 56 43 55 78 26"
+        fill="none"
+    />
+    <g stroke="white">
+        <circle cx="12" cy="20" r="5" />
+        <circle cx="12" cy="56" r="5" />
+        <circle cx="43" cy="8" r="4" />
+        <circle cx="43" cy="25" r="4" />
+        <circle cx="43" cy="40" r="4" />
+        <circle cx="43" cy="55" r="4" />
+        <circle cx="43" cy="70" r="4" />
+        <circle cx="78" cy="26" r="5" />
+        <circle cx="77" cy="52" r="5" />
+    </g>
+</svg>

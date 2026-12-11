@@ -1,0 +1,26 @@
+<svg viewBox="0 0 560 440" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+        <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
+            <path d="M0 28V0H28" fill="none" stroke="#9fbedd" stroke-width=".8" />
+        </pattern>
+        <radialGradient id="fade">
+            <stop offset=".45" stop-color="#fff" />
+            <stop offset="1" stop-color="#fff" stop-opacity="0" />
+        </radialGradient>
+        <mask id="soft"><rect width="560" height="440" fill="url(#fade)" /></mask>
+        <marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+            <path d="M0 0L6 3 0 6" fill="#648cb7" />
+        </marker>
+    </defs>
+    <rect width="560" height="440" fill="url(#grid)" mask="url(#soft)" />
+    <g fill="none" stroke="#88abd1" stroke-width=".9" marker-end="url(#arrow)">
+        <path d="M280 429V12" />
+        <path d="M9 294L551 146" />
+        <path d="M56 86L504 354" />
+    </g>
+    <g fill="#5378a3" font-family="Georgia,serif" font-size="16" font-style="italic">
+        <text x="290" y="19">z</text>
+        <text x="542" y="136">y</text>
+        <text x="511" y="359">x</text>
+    </g>
+</svg>

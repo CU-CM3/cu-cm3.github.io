@@ -1,0 +1,297 @@
+.detail-links {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    column-gap: clamp(1.5rem, 4vw, 5rem);
+}
+@media (min-width: 64rem) {
+    .detail-overview {
+        display: grid;
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+        gap: clamp(2rem, 4vw, 5rem);
+        align-items: start;
+    }
+    .detail-overview > .block {
+        margin-top: 0;
+        padding-top: 0;
+        border-top: 0;
+    }
+}
+.paper h1 {
+    max-width: 42ch;
+    font-size: clamp(2rem, 3.2vw, 3rem);
+    margin-bottom: 22px;
+}
+.paper .metadata {
+    font-size: 0.95rem;
+    margin-bottom: 12px;
+}
+.paper .description p {
+    font-size: 1.12rem;
+    margin: 0 0 10px;
+}
+.paper .description a {
+    text-decoration: underline;
+    text-decoration-color: #9ebed9;
+}
+.paper .description a:hover {
+    text-decoration-color: currentColor;
+}
+.publication-list .bibliography {
+    justify-content: flex-start;
+}
+.paper .venue {
+    font-size: 1rem;
+    color: #52667d;
+}
+.paper-actions,
+.citation-bar,
+.copy-control {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    font-size: 0.92rem;
+    font-weight: 550;
+}
+.paper-actions {
+    margin-top: 24px;
+}
+.paper-actions .sources {
+    margin: 0;
+    font: inherit;
+}
+.copy-control {
+    gap: 6px 14px;
+    max-width: 100%;
+}
+.copy-control span:empty {
+    display: none;
+}
+.copy-control textarea {
+    display: block;
+    width: 100%;
+}
+.copy {
+    border: 1px solid #b3cde5;
+    border-radius: 4px;
+    padding: 8px 14px;
+    color: var(--blue);
+}
+.copy:hover {
+    background: var(--tint);
+}
+.citation pre {
+    background: var(--tint);
+    padding: 22px;
+    white-space: pre-wrap;
+    font-size: 0.89rem;
+    line-height: 1.65;
+}
+.citation code {
+    font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+}
+.research-link {
+    margin-top: 2rem;
+}
+.publication .paper-kind {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--text);
+}
+.paper .paper-kind::before,
+.highlights .paper-kind::before {
+    content: ' · ';
+}
+.highlights .paper-kind {
+    display: inline;
+}
+.publication h2 a:hover {
+    color: var(--blue);
+}
+.result-action {
+    margin-inline-start: auto;
+}
+.bib-export {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0 14px;
+    font-size: 0.9rem;
+}
+.citation-downloads {
+    display: flex;
+    gap: 20px;
+}
+.bib-export button,
+.citation-downloads button,
+.reading-notice button {
+    padding-block: 8px;
+    color: var(--blue);
+    font-weight: 550;
+    text-decoration: underline;
+    text-decoration-color: #9ebed9;
+    text-underline-offset: 0.22em;
+}
+.bib-export button:hover,
+.citation-downloads button:hover,
+.reading-notice button:hover {
+    text-decoration-color: currentColor;
+}
+.bib-omitted {
+    color: #52667d;
+    font-size: 0.85rem;
+}
+.bib-export button:disabled {
+    color: #52667d;
+    cursor: default;
+    text-decoration: none;
+}
+.publication-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+    margin-bottom: 32px;
+}
+.publication-header h1 {
+    margin: 0;
+}
+.reading-link {
+    font-size: 0.95rem;
+    font-weight: 550;
+    padding-block: 6px;
+}
+.save-control {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 14px;
+}
+.save-control .save-status:empty,
+.save-paper[aria-pressed='false'] + a {
+    display: none;
+}
+.save-status {
+    color: var(--text);
+    font-weight: 400;
+}
+.save-paper,
+.remove-paper {
+    min-height: 34px;
+    color: var(--blue);
+}
+.save-paper:hover,
+.remove-paper:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.22em;
+}
+.reading-link::before,
+.save-paper::before {
+    content: '';
+    display: inline-block;
+    vertical-align: -0.16em;
+    width: 0.95em;
+    height: 1.15em;
+    margin-right: 0.38em;
+    background: currentColor;
+    clip-path: polygon(
+        5% 0,
+        95% 0,
+        95% 100%,
+        50% 78%,
+        5% 100%,
+        5% 0,
+        16% 10%,
+        16% 83%,
+        50% 66%,
+        84% 83%,
+        84% 10%,
+        16% 10%
+    );
+}
+.save-paper[aria-pressed='true']::before {
+    clip-path: polygon(5% 0, 95% 0, 95% 100%, 50% 78%, 5% 100%);
+}
+.reading-list h1 {
+    margin-bottom: 16px;
+}
+.reading-list > p {
+    max-width: none;
+}
+.reading-list .empty {
+    padding-top: 22px;
+    border-top: 1px solid var(--line);
+}
+.reading-notice:not(:empty) {
+    background: var(--tint);
+    padding: 4px 16px;
+    margin-block: 12px;
+}
+.reading-notice button {
+    margin-left: 8px;
+}
+.paper .citation-note {
+    margin-block: 24px 0;
+}
+@media (min-width: 64rem) {
+    .paper .citation-note {
+        margin-top: 0;
+    }
+}
+@media (max-width: 780px) {
+    .result-info:has(.result-action) {
+        justify-content: flex-start;
+        column-gap: 20px;
+    }
+    .result-action {
+        margin-inline-start: 0;
+    }
+}
+@media (max-width: 540px) {
+    .result-info:has(.result-action) {
+        padding-block: 8px;
+    }
+    .result-info:has(.result-action) > [role='status'] {
+        flex-basis: 100%;
+    }
+    .bib-export {
+        column-gap: 12px;
+        font-size: 0.84rem;
+    }
+    .reading-list .result-info {
+        gap: 0 12px;
+        padding-block: 8px;
+    }
+    .reading-list .result-info > span {
+        flex-basis: 100%;
+    }
+    .publication .sources {
+        gap: 0 15px;
+    }
+    .save-paper,
+    .remove-paper {
+        min-height: 40px;
+    }
+    .publication .paper-kind {
+        display: inline;
+    }
+    .publication .paper-kind::before {
+        content: ' · ';
+    }
+    .paper .description p {
+        font-size: 1rem;
+    }
+    .paper .sources {
+        width: 100%;
+        gap: 8px 16px;
+    }
+    .paper-actions {
+        gap: 18px;
+    }
+    .citation pre {
+        padding: 14px;
+        font-size: 0.81rem;
+    }
+}

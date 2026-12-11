@@ -1,0 +1,143 @@
+.project-profile h1,
+.meeting h1 {
+    max-width: 42ch;
+    margin-bottom: 22px;
+    font-size: clamp(2rem, 3.2vw, 3rem);
+}
+.project-intro > .metadata,
+.meeting > .metadata {
+    margin-bottom: 12px;
+    font-size: 0.95rem;
+}
+.award-records {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 20px;
+}
+.award-record {
+    padding: 18px 22px;
+    background: var(--tint);
+    border-left: 3px solid #adc8e2;
+}
+.award-record h3 a {
+    color: var(--blue);
+}
+.grant-facts {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    column-gap: 18px;
+    row-gap: 5px;
+    margin-bottom: 0;
+}
+.grant-facts dt {
+    font-size: 0.88rem;
+    font-weight: 550;
+}
+.grant-facts dd {
+    margin: 0;
+    font-size: 0.92rem;
+}
+.project-profile .archive-period {
+    margin-top: 1rem;
+    font-size: 0.92rem;
+}
+.project-profile .block .record {
+    max-width: none;
+}
+.meeting .block:last-of-type {
+    margin-bottom: 1.5rem;
+}
+@media (min-width: 64rem) {
+    .project-profile .detail-overview {
+        grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    }
+}
+@media (max-width: 600px) {
+    .grant-facts {
+        display: block;
+    }
+    .grant-facts dd + dt {
+        margin-top: 10px;
+    }
+}
+
+.project-list .project-row {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 8px 24px;
+}
+.project-list .metadata {
+    font-size: 0.95rem;
+    margin: 3px 0 0;
+    font-variant-numeric: tabular-nums;
+}
+.project-list .project-row h2 a {
+    color: var(--ink);
+}
+.project-list .project-row h2 a:hover {
+    color: var(--blue);
+}
+.project-info {
+    color: #52667d;
+    font-size: 0.91rem;
+}
+.project-list .result-info .copy {
+    padding: 5px 11px;
+}
+.project-list .result-info > [role='status'] {
+    flex-basis: auto;
+}
+.project-list .result-action {
+    margin-inline-start: auto;
+}
+.project-actions,
+.project-papers .section-title {
+    display: flex;
+    align-items: center;
+    gap: 10px 24px;
+    flex-wrap: wrap;
+}
+.project-actions {
+    margin-top: 24px;
+}
+.jump-papers,
+.project-papers .section-title button {
+    color: var(--blue);
+    font-size: 0.92rem;
+    font-weight: 550;
+    padding-block: 8px;
+}
+.jump-papers:hover,
+.project-papers .section-title button:hover {
+    text-decoration: underline;
+}
+.project-papers .section-title {
+    margin-bottom: 20px;
+}
+.project-papers .section-title h2 {
+    margin: 0;
+}
+.project-papers > p {
+    font-size: 0.95rem;
+}
+.project-papers .more {
+    margin-top: 12px;
+}
+.project-profile .archive-period {
+    margin-bottom: 0;
+}
+@media (max-width: 740px) {
+    .project-list .project-row {
+        grid-template-columns: minmax(0, 1fr);
+        padding-block: 20px;
+    }
+    .project-list .project-row h2 {
+        font-size: 1.24rem;
+    }
+    .project-list .metadata {
+        margin: 0;
+    }
+    .project-list .result-info {
+        padding-block: 8px;
+    }
+}

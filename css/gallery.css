@@ -1,0 +1,196 @@
+.gallery-series {
+    margin-top: 32px;
+}
+.gallery-series + .gallery-series {
+    border-top: 1px solid var(--line);
+    padding-top: 32px;
+}
+.gallery-series h2 {
+    margin-bottom: 8px;
+}
+.gallery-series p {
+    margin-bottom: 22px;
+}
+.gallery-series .photo span {
+    text-wrap: balance;
+}
+.gallery-series .figure-related {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 3vw;
+    margin-top: 36px;
+}
+.figure-detail {
+    padding-top: 30px;
+}
+.figure-nav,
+.figure-steps,
+.figure-tools {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 22px;
+    font-size: 0.93rem;
+    font-weight: 550;
+}
+.figure-nav {
+    justify-content: space-between;
+    padding-bottom: 15px;
+    margin-bottom: 28px;
+    border-bottom: 1px solid var(--line);
+}
+.figure-nav a {
+    padding-block: 8px;
+    margin: 0;
+}
+.figure-steps span {
+    font-variant-numeric: tabular-nums;
+    font-weight: 400;
+}
+.figure-detail .metadata {
+    font-size: 0.93rem;
+}
+.figure-detail h1 {
+    font-size: clamp(1.9rem, 3.35vw, 2.85rem);
+    max-width: 54ch;
+}
+.figure-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.85fr) minmax(17rem, 1fr);
+    gap: clamp(28px, 4vw, 64px);
+}
+.figure-enlarge {
+    display: grid;
+    position: relative;
+    width: 100%;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 20px 18px 42px;
+    cursor: zoom-in;
+}
+.figure-enlarge img {
+    width: 100%;
+    height: clamp(250px, min(35vw, 58vh), 48rem);
+    object-fit: contain;
+}
+.figure-detail figcaption,
+.figure-related li {
+    max-width: 76ch;
+}
+.figure-enlarge span {
+    position: absolute;
+    right: 15px;
+    bottom: 10px;
+    color: var(--blue);
+    font-size: 0.86rem;
+    font-weight: 550;
+}
+.figure-enlarge:hover {
+    border-color: var(--blue);
+}
+.figure-enlarge:hover span,
+.alternate:hover {
+    text-decoration: underline;
+}
+.figure-detail small,
+.figure-related small {
+    display: block;
+    margin-top: 4px;
+    color: #52667d;
+    font-size: 0.82rem;
+}
+.figure-tools {
+    margin-top: 18px;
+}
+.alternate {
+    color: var(--blue);
+}
+.figure-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(54px, 1fr));
+    gap: 8px;
+    margin-top: 28px;
+}
+.figure-strip a {
+    display: grid;
+    place-items: center;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+}
+.figure-strip a:hover,
+.figure-strip a[aria-current] {
+    border-color: var(--blue);
+}
+.figure-strip a[aria-current] {
+    box-shadow: inset 0 0 0 1px var(--blue);
+    background: var(--tint);
+}
+.figure-strip img {
+    width: 100%;
+    height: clamp(46px, 5vw, 76px);
+    object-fit: contain;
+}
+.figure-related section {
+    border-top: 1px solid var(--line);
+    padding-top: 20px;
+}
+.figure-related h2 {
+    font-size: 1.42rem;
+    margin-bottom: 14px;
+}
+.figure-related li {
+    font-size: 0.92rem;
+    line-height: 1.5;
+    margin: 0 0 18px;
+}
+
+@media (min-width: 76rem) {
+    .gallery-series {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 3.5fr);
+        gap: 0 clamp(32px, 3vw, 64px);
+    }
+    .gallery-series .figure-related {
+        grid-column: 2;
+    }
+}
+@media (max-width: 760px) {
+    .gallery-series {
+        margin-top: 24px;
+    }
+    .figure-detail {
+        padding-top: 18px;
+    }
+    .figure-nav {
+        gap: 0 20px;
+        margin-bottom: 20px;
+        padding-bottom: 8px;
+    }
+    .figure-layout {
+        grid-template-columns: 100%;
+    }
+    .figure-detail h1 {
+        margin-bottom: 22px;
+    }
+    .figure-enlarge {
+        padding: 10px 8px 36px;
+    }
+    .figure-enlarge img {
+        height: clamp(180px, 54vw, 350px);
+    }
+    .figure-strip {
+        grid-template-columns: repeat(auto-fit, minmax(38px, 1fr));
+        gap: 5px;
+    }
+    .figure-strip a {
+        padding: 2px;
+    }
+}
+@media (max-width: 490px) {
+    .figure-steps {
+        width: 100%;
+        justify-content: space-between;
+    }
+}

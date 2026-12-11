@@ -1,0 +1,271 @@
+.group-leader,
+.person {
+    display: grid;
+    align-content: start;
+    align-items: start;
+    grid-template-columns: min(24%, 16rem) minmax(0, 1fr);
+    column-gap: clamp(24px, 4vw, 52px);
+}
+.group-leader {
+    padding: 8px 0 38px;
+}
+.group-leader img,
+.person img {
+    grid-row: 1 / 3;
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    object-position: center 30%;
+    border-radius: 4px;
+}
+.leader-name h2 {
+    margin: 10px 0 12px;
+    font-size: clamp(2rem, 3vw, 2.6rem);
+}
+.leader-name h1 {
+    margin: 8px 0 14px;
+    font-size: clamp(2rem, 3.6vw, 3rem);
+}
+.group-leader:not(:has(img)) {
+    grid-template-columns: minmax(0, 1fr);
+}
+.leader-info address,
+.profile-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 24px;
+}
+.leader-info address,
+.person address {
+    font-size: 0.91rem;
+}
+.profile-links {
+    margin-top: 18px;
+}
+.member-list,
+.people-list,
+.graduate-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--column-width)), 1fr));
+    column-gap: clamp(24px, 3vw, 48px);
+}
+.member-list {
+    --column-width: 27rem;
+}
+.person {
+    grid-template-columns: min(25%, 120px) minmax(0, 1fr);
+    gap: 7px 20px;
+    padding-block: 28px;
+    border-top: 1px solid var(--line);
+    font-size: 0.93rem;
+}
+.person:not(:has(img)) {
+    grid-template-columns: 1fr;
+}
+.person h2,
+.person h3 {
+    font-size: 1.42rem;
+    margin: 0;
+}
+.person p {
+    margin: 0;
+}
+.person-info > * + * {
+    margin-top: 9px;
+}
+.past-contact summary {
+    padding: 0;
+    font-size: 0.86rem;
+}
+.past-contact address {
+    padding-top: 6px;
+}
+.alumni-section + .alumni-section {
+    margin-top: 26px;
+}
+.alumni-section .member-list {
+    margin-top: 18px;
+}
+.people-list {
+    --column-width: 18rem;
+    margin-top: 18px;
+}
+.people-list .record {
+    padding: 17px 0;
+    margin: 0;
+}
+.people-list h3 {
+    font-size: 1.25rem;
+}
+.person-name a,
+.leader-name a {
+    color: var(--blue);
+}
+.researcher .group-leader {
+    padding: 0;
+}
+.researcher-work {
+    min-width: 0;
+}
+.researcher .section-title h2,
+.recent-graduates .section-title h2 {
+    margin: 0;
+}
+.researcher .block .record {
+    max-width: none;
+}
+.researcher .block:not(:last-child) .record:last-child {
+    padding-bottom: 0;
+}
+.researcher .entries .dissertation {
+    padding-top: 0;
+}
+.profile-news li {
+    display: grid;
+    grid-template-columns: 10rem minmax(0, 1fr);
+    gap: 12px;
+    margin: 12px 0;
+}
+.profile-news time {
+    color: var(--text);
+    margin: 3px 0 0;
+}
+.profile-news a {
+    grid-column: 2;
+}
+.recent-graduates {
+    padding: 28px 0;
+    border-top: 1px solid var(--line);
+}
+.graduate-grid {
+    --column-width: 17rem;
+    row-gap: 24px;
+    margin-top: 26px;
+}
+.graduate-grid a {
+    display: block;
+}
+.graduate-grid a:hover {
+    text-decoration: none;
+}
+.graduate-grid img {
+    width: 100px;
+    aspect-ratio: 1;
+    border-radius: 4px;
+    object-fit: cover;
+    object-position: center 30%;
+}
+.graduate-grid h3 {
+    color: var(--blue);
+    margin-top: 15px;
+}
+.graduate-grid a:hover h3 {
+    text-decoration: underline;
+}
+.graduate-grid p {
+    margin: 8px 0 0;
+    font-size: 0.91rem;
+    color: var(--text);
+}
+
+@media (min-width: 64rem) {
+    .group-leader {
+        grid-template-columns: clamp(10rem, 13vw, 16rem) minmax(12rem, 0.9fr) minmax(0, 2fr);
+        column-gap: clamp(24px, 3vw, 60px);
+    }
+    .group-leader img {
+        grid-row: auto;
+    }
+    .researcher-layout:has(.researcher-work) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+        align-items: start;
+        gap: clamp(32px, 4vw, 80px);
+    }
+    .researcher-layout:has(.researcher-work) .group-leader {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+    .researcher-layout:has(.researcher-work) .group-leader img {
+        max-width: 12rem;
+    }
+    .researcher-work > :first-child {
+        margin-top: 0;
+    }
+    .graduate-grid a:has(img) {
+        display: grid;
+        grid-template-columns: min(25%, 7.5rem) minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
+        gap: 4px 18px;
+    }
+    .graduate-grid img {
+        width: 100%;
+        grid-row: span 2;
+    }
+    .graduate-grid h3,
+    .graduate-grid p {
+        margin-top: 0;
+    }
+}
+@media (max-width: 880px) {
+    .person {
+        padding-block: 22px;
+    }
+}
+@media (max-width: 740px) {
+    .graduate-grid a:has(img) {
+        display: grid;
+        grid-template-columns: min(22%, 96px) minmax(0, 1fr);
+        column-gap: 18px;
+    }
+    .graduate-grid img {
+        grid-row: span 2;
+    }
+    .graduate-grid h3 {
+        margin-top: 0;
+    }
+    .profile-news li {
+        display: block;
+    }
+    .researcher .section-title,
+    .recent-graduates .section-title {
+        flex-wrap: wrap;
+    }
+}
+@media (max-width: 580px) {
+    .group-leader,
+    .person {
+        align-items: center;
+        gap: 12px 18px;
+    }
+    .group-leader {
+        grid-template-columns: min(32%, 130px) 1fr;
+        padding: 0 0 24px;
+    }
+    .group-leader img,
+    .person img {
+        grid-row: 1;
+    }
+    .leader-info,
+    .person-info {
+        grid-column: 1 / -1;
+    }
+    .leader-name .eyebrow::before {
+        display: none;
+    }
+    .leader-name h2 {
+        font-size: 1.8rem;
+        margin-bottom: 0;
+    }
+    .profile-links {
+        gap: 6px 18px;
+        margin-top: 12px;
+    }
+    .profile-links .arrow {
+        font-size: 0.86rem;
+        gap: 4px;
+    }
+    .person {
+        grid-template-columns: min(23%, 84px) 1fr;
+    }
+}

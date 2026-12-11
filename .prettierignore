@@ -1,0 +1,11 @@
+feed/
+dist/
+img/*/
+!img/icons/
+img/cm3.svg
+css/fonts/
+package-lock.json
+
+# Use npm run format for the project's JavaScript delimiter spacing.
+*.js
+*.mjs
