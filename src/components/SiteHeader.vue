@@ -1,0 +1,107 @@
+<script setup>
+import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+
+defineProps( {
+    sections: { type: Array, required: true },
+    activeSection: { type: String, required: true },
+} );
+const emit = defineEmits( [ 'search' ] );
+const menu = ref( null );
+const toggle = ref( null );
+const menuOpen = ref( false );
+
+// The menu can collapse when the text grows, even if the viewport width stays the same.
+const headerLayout = new ResizeObserver( ( [ entry ] ) => {
+    const compact = entry.contentRect.width > 0;
+    if ( !compact ) menuOpen.value = false;
+    if ( compact && menu.value.contains( document.activeElement ) ) {
+        toggle.value.focus();
+    } else if ( !compact && document.activeElement === toggle.value ) {
+        menu.value.querySelector( '[aria-current]' )?.focus();
+    }
+} );
+
+onMounted( () => headerLayout.observe( toggle.value ) );
+onUnmounted( () => headerLayout.disconnect() );
+
+async function toggleMenu() {
+    menuOpen.value = !menuOpen.value;
+    if ( menuOpen.value ) {
+        await nextTick();
+        menu.value.firstElementChild.focus();
+    }
+}
+
+function closeOnBlur( event ) {
+    // WebKit can clear focus before it sends the click for a tapped menu link.
+    if ( event.relatedTarget && !event.currentTarget.contains( event.relatedTarget ) ) {
+        menuOpen.value = false;
+    }
+}
+
+function escapeMenu( event ) {
+    if ( !menuOpen.value ) return;
+    event.preventDefault();
+    menuOpen.value = false;
+    toggle.value.focus();
+}
+
+watch( menuOpen, ( open, _, onCleanup ) => {
+    if ( !open ) return;
+    function closeOnClick( event ) {
+        if ( toggle.value.contains( event.target ) ) return;
+        menuOpen.value = false;
+        if ( event.target.closest( '#menu a' )?.href === location.href ) toggle.value.focus();
+    }
+    document.addEventListener( 'click', closeOnClick );
+    onCleanup( () => document.removeEventListener( 'click', closeOnClick ) );
+} );
+</script>
+
+<template>
+    <header @focusout="closeOnBlur" @keydown.esc="escapeMenu">
+        <div class="wrap navbar">
+            <a class="brand" href="#home" aria-label="CM³ at Columbia University, home">
+                <img width="47" height="49" src="../../img/cm3.svg" alt="" />
+                <span>CM³</span>
+                <span class="university">Columbia University</span>
+            </a>
+            <nav id="menu" ref="menu" aria-label="Main" :class="{ open: menuOpen }">
+                <a
+                    v-for="[ label, href ] in sections"
+                    :key="href"
+                    :href="href"
+                    :aria-current="href === '#' + activeSection ? 'page' : null"
+                >
+                    {{ label }}
+                </a>
+            </nav>
+            <button
+                type="button"
+                id="open-search"
+                aria-keyshortcuts="Control+k Meta+k"
+                aria-label="Search website"
+                aria-haspopup="dialog"
+                @click="emit( 'search' )"
+            >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="10" cy="10" r="7.3" />
+                    <path d="m15.5 15.5 6 6" />
+                </svg>
+            </button>
+            <button
+                type="button"
+                id="menu-toggle"
+                ref="toggle"
+                aria-label="Menu"
+                :aria-expanded="menuOpen"
+                aria-controls="menu"
+                @click="toggleMenu"
+            >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path :d="menuOpen ? 'm5 5 14 14M19 5 5 19' : 'M2 5h20M2 12h20M2 19h20'" />
+                </svg>
+            </button>
+        </div>
+    </header>
+</template>

@@ -1,3 +1,4 @@
+import { publications } from '../data/publications.js';
 import { researchers, researcherById } from '../data/people.js';
 
 // Match the full published name or a verified variant. Different people can share a surname.
@@ -8,6 +9,23 @@ for ( const person of researchers ) {
 
 export const displayName = ( name ) => name.split( ', ' ).reverse().join( ' ' );
 export const authorProfile = ( name ) => profiles.get( displayName( name ) );
+
+export function thesisCitation( thesis ) {
+    return { ...thesis, authors: [ thesis.author ], school: 'Columbia University' };
+}
+
+export function thesisText( thesis ) {
+    const person = researcherById.get( thesis.person );
+    return [
+        thesis.title,
+        thesis.author,
+        displayName( thesis.author ),
+        person.name,
+        ...( person.publishedAs || [] ),
+        thesis.doi,
+        thesis.year,
+    ].join( ' ' );
+}
 
 export function paperResearchers( p ) {
     const names = p.authors || p.editorNames || [];
@@ -84,6 +102,7 @@ export function publicationId( p ) {
     );
 }
 
+export const publicationById = new Map( publications.map( ( paper ) => [ publicationId( paper ), paper ] ) );
 export const publicationLink = ( p ) => '#publications/' + publicationId( p );
 
 function tex( text ) {

@@ -1,3 +1,11 @@
+.page:has(> .seminar-overview, > .seminar-archive),
+.meeting {
+    container: seminars / inline-size;
+}
+.seminar-overview,
+.term-list {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+}
 .seminar-overview .block {
     margin-top: 26px;
     padding-top: 22px;
@@ -6,18 +14,20 @@
 .term-list a {
     color: var(--blue);
 }
-.seminar-overview .photo img {
-    aspect-ratio: auto;
+.seminar-overview .photo span,
+.meeting .photo span,
+.meeting .schedule-topic {
+    text-wrap: balance;
 }
 .term-list {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
     column-gap: var(--column-gap);
     margin-top: 24px;
 }
 .term-list section {
-    display: grid;
-    grid-template-columns: 1fr auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
     align-content: start;
     align-items: baseline;
     gap: 8px 16px;
@@ -29,7 +39,7 @@
     color: var(--text);
 }
 .term-list p {
-    grid-column: 1 / -1;
+    flex-basis: 100%;
     margin: 0;
     font-size: 0.91rem;
 }
@@ -41,25 +51,90 @@
 .seminar-archive .result-info {
     padding-block: 8px;
 }
+.seminar-archive .result-info > [role='status'] {
+    flex-basis: auto;
+}
+.seminar-archive .result-action {
+    margin-inline-start: auto;
+}
+.seminar-archive .schedule-note {
+    margin: 12px 0;
+    padding-inline-start: 12px;
+    border-inline-start: 2px solid var(--line);
+    font-size: 0.93rem;
+}
 .seminar-archive .copy {
+    min-height: 44px;
     padding: 5px 11px;
 }
 .seminar-archive .more {
     margin-top: 18px;
 }
+.schedule-group + .schedule-group {
+    margin-top: 1.5rem;
+}
+.schedule-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: 1rem;
+    padding-block: 6px;
+    border-bottom: 1px solid #b7cada;
+}
+.schedule-heading h2 {
+    padding-block: 8px;
+    margin: 0;
+    font-size: clamp(1.2rem, 15cqi, 1.4rem);
+}
 .schedule-row {
     display: grid;
-    grid-template-columns: 1.35fr 1fr 1.1fr 1fr;
     align-items: baseline;
     gap: 5px 20px;
     border-bottom: 1px solid var(--line);
     padding-block: 14px;
     font-size: 0.94rem;
 }
-.schedule-row > time {
+.schedule-group .schedule-row {
+    grid-template-columns: minmax(18rem, 2fr) minmax(7rem, 1fr) minmax(9rem, 1fr);
+    align-items: center;
+    gap: 0 1rem;
+    padding-block: 6px;
+    line-height: 1.5;
+    scroll-margin-block: 1.5rem min(5rem, 12vh);
+}
+.schedule-group .schedule-row:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 3px;
+}
+.schedule-row > time,
+.schedule-date time {
     margin: 0;
     font-size: 1rem;
+}
+.schedule-row > time {
     color: var(--ink);
+}
+.schedule-date {
+    display: grid;
+    grid-template-columns: minmax(10.5rem, 1.5fr) 1fr;
+    column-gap: 0.75rem;
+    align-items: center;
+    min-height: 44px;
+}
+.schedule-date span {
+    color: var(--text);
+}
+.schedule-date time {
+    justify-self: start;
+    text-decoration: underline;
+    text-decoration-color: #9ebed9;
+}
+.schedule-date:hover {
+    text-decoration: none;
+}
+.schedule-date:hover time {
+    text-decoration-color: currentColor;
 }
 .schedule-time {
     font-variant-numeric: tabular-nums;
@@ -69,9 +144,6 @@
     display: inline;
     color: inherit;
     font: inherit;
-}
-.schedule-term {
-    justify-self: end;
 }
 .schedule-place small,
 .schedule-topic span {
@@ -88,6 +160,39 @@
 .schedule-topic strong {
     color: var(--ink);
     font-weight: 560;
+}
+@container catalog-rows (max-width: 38em) {
+    .schedule-group .schedule-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: start;
+        column-gap: 0.625rem;
+        padding-block: 10px;
+    }
+    .schedule-date {
+        grid-template-columns: 1fr;
+        grid-row: span 2;
+        align-self: start;
+    }
+    .schedule-date span,
+    .schedule-group .schedule-place {
+        font-size: 0.875rem;
+    }
+    .schedule-group .schedule-time,
+    .schedule-group .schedule-place {
+        text-align: end;
+    }
+}
+@container catalog-rows (max-width: 17em) {
+    .schedule-group .schedule-row {
+        grid-template-columns: 1fr;
+    }
+    .schedule-group .schedule-time,
+    .schedule-group .schedule-place {
+        text-align: start;
+    }
+}
+.meeting-program {
+    container: meeting-program / inline-size;
 }
 .meeting-program .schedule-row {
     grid-template-columns: 1.3fr 1fr 1fr;
@@ -115,39 +220,66 @@
 .meeting-details .block {
     margin-top: 0;
 }
+.meeting-details .project-row {
+    padding-block: 0;
+}
 .meeting-details .photo img {
     height: auto;
     max-height: min(50vh, 28rem);
     aspect-ratio: auto;
 }
-@media (max-width: 780px) {
-    .schedule-row,
+@container meeting-program (max-width: 27em) {
     .meeting-program .schedule-row {
         grid-template-columns: 1fr auto;
         gap: 4px 10px;
-    }
-    .schedule-row > time,
-    .schedule-time {
-        font-size: 0.92rem;
-    }
-    .schedule-term,
-    .schedule-place {
-        font-size: 0.86rem;
-    }
-    .schedule-time {
-        justify-self: end;
     }
     .meeting-program .schedule-place {
         grid-column: 1 / -1;
     }
 }
-@media (max-width: 360px) {
-    .schedule-row,
+@container meeting-program (max-width: 16em) {
     .meeting-program .schedule-row {
         grid-template-columns: 1fr;
     }
-    .schedule-time,
+    .meeting-program .schedule-row > time {
+        font-size: inherit;
+    }
+}
+@container seminars (max-width: 13em) {
+    .page h1 {
+        font-size: clamp(1.75rem, 22cqi, 2.3rem);
+    }
+    .meeting h1 {
+        font-size: clamp(1.32rem, 16.5cqi, 2rem);
+    }
+    .meeting h2 {
+        font-size: clamp(1.25rem, 15cqi, 1.6rem);
+    }
+    .seminar-overview h3,
+    .meeting-program .schedule-topic strong {
+        font-size: clamp(1.125rem, 14cqi, 1.22rem);
+    }
+}
+@media screen and (any-pointer: coarse) {
+    .meeting > .back {
+        margin-bottom: 1rem;
+    }
+    .term-list {
+        margin-top: 14px;
+    }
+    .term-list section {
+        padding-top: 10px;
+        row-gap: 2px;
+    }
+    .seminar-overview h3 a,
+    .seminar-overview + .block > .arrow,
+    .term-list a,
+    .meeting > .back,
+    .meeting .arrow,
+    .meeting .project-row a,
     .schedule-term {
-        justify-self: start;
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
     }
 }

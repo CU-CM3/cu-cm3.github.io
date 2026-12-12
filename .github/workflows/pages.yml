@@ -18,10 +18,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Prepare static site
-        run: |
-          mkdir dist
-          cp -R index.html css data img js licenses LICENSE dist/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist

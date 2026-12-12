@@ -1,4 +1,5 @@
 import { researcherById } from './people.js';
+import { dateText } from '../js/dates.js';
 
 // Dates indicate publication. An empty date means the original link gave no publication date.
 export const news = [
@@ -853,3 +854,22 @@ export const news = [
         images: [],
     },
 ];
+
+export function newsNames( story ) {
+    return ( story.people || [] ).flatMap( ( id ) => {
+        const person = researcherById.get( id );
+        return [ person.name, ...( person.publishedAs || [] ) ];
+    } );
+}
+
+export function newsText( story ) {
+    return [
+        story.title,
+        story.date,
+        dateText( story.date ),
+        ...story.paragraphs,
+        ...story.images.map( ( [ , caption ] ) => caption ),
+        ...story.links.map( ( [ label ] ) => label ),
+        ...newsNames( story ),
+    ].join( ' ' );
+}

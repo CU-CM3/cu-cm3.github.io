@@ -99,12 +99,9 @@ function draw( ctx, sites, edges, axes ) {
     ctx.restore();
 }
 
-export function drawVoronoiSphere( canvas ) {
-    const ctx = canvas.getContext( '2d' );
-    if ( !ctx ) {
-        canvas.hidden = true;
-        return;
-    }
+let mesh;
+function sphereMesh() {
+    if ( mesh ) return mesh;
     const sites = generators( 128 );
     const edges = [];
     for ( let i = 0; i < sites.length; i++ ) {
@@ -113,11 +110,29 @@ export function drawVoronoiSphere( canvas ) {
             if ( edge ) edges.push( edge );
         }
     }
-    const axes = [
+    mesh = { sites, edges };
+    return mesh;
+}
+
+function initialAxes() {
+    return [
         [ 1, 0, 0 ],
         [ 0, 1, 0 ],
         [ 0, 0, 1 ],
     ];
+}
+
+export function attachVoronoiSphere( canvas ) {
+    let ctx;
+    try {
+        ctx = canvas.getContext( '2d' );
+    } catch {
+        return null;
+    }
+    if ( !ctx ) return null;
+
+    const { sites, edges } = sphereMesh();
+    let axes = initialAxes();
     draw( ctx, sites, edges, axes );
 
     function rotate( yaw, pitch ) {
@@ -138,16 +153,14 @@ export function drawVoronoiSphere( canvas ) {
     const reducedMotion = window.matchMedia( '(prefers-reduced-motion: reduce)' );
     const frictionTime = 460; // Milliseconds for spin speed to fall to 1/e.
     const minSpeed = 0.00005; // Radians per millisecond.
+    const events = new AbortController();
     let spin;
-    let framePending = false;
+    let frame = null;
     function requestFrame() {
-        if ( framePending ) return;
-        framePending = true;
-        requestAnimationFrame( render );
+        if ( frame === null && !document.hidden ) frame = requestAnimationFrame( render );
     }
     function render( now ) {
-        framePending = false;
-        if ( !canvas.isConnected ) return;
+        frame = null;
         if ( spin ) {
             const elapsed = Math.max( 0, now - spin.time );
             if ( reducedMotion.matches ) spin = null;
@@ -166,7 +179,7 @@ export function drawVoronoiSphere( canvas ) {
     }
 
     let drag;
-    canvas.onpointerdown = ( event ) => {
+    function startDrag( event ) {
         if ( !event.isPrimary || event.button !== 0 || drag ) return;
         spin = null;
         canvas.setPointerCapture( event.pointerId );
@@ -178,14 +191,22 @@ export function drawVoronoiSphere( canvas ) {
             time: event.timeStamp,
             yaw: 0,
             pitch: 0,
+            rotating: event.pointerType !== 'touch',
         };
-    };
+    }
     function moveDrag( event ) {
         if ( event.pointerId !== drag?.id ) return;
+        const dx = event.clientX - drag.x;
+        const dy = event.clientY - drag.y;
+        if ( !dx && !dy ) return;
+        // Leave an initial vertical touch gesture to the page scroll.
+        if ( !drag.rotating ) {
+            if ( Math.abs( dx ) < 6 || Math.abs( dx ) <= Math.abs( dy ) ) return;
+            drag.rotating = true;
+        }
         const radians = Math.PI / canvas.getBoundingClientRect().width;
-        const yaw = ( event.clientX - drag.x ) * radians;
-        const pitch = ( event.clientY - drag.y ) * radians;
-        if ( !yaw && !pitch ) return;
+        const yaw = dx * radians;
+        const pitch = dy * radians;
         const elapsed = Math.max( 1, event.timeStamp - drag.time );
         const weight = 1 - Math.exp( -elapsed / 35 );
         drag.yaw += weight * ( yaw / elapsed - drag.yaw );
@@ -196,8 +217,7 @@ export function drawVoronoiSphere( canvas ) {
         rotate( yaw, pitch );
         requestFrame();
     }
-    canvas.onpointermove = moveDrag;
-    canvas.onpointerup = ( event ) => {
+    function finishDrag( event ) {
         if ( event.pointerId !== drag?.id ) return;
         moveDrag( event );
         const speed = Math.hypot( drag.yaw, drag.pitch );
@@ -209,10 +229,14 @@ export function drawVoronoiSphere( canvas ) {
             requestFrame();
         }
         drag = null;
-    };
-    canvas.onpointercancel = canvas.onlostpointercapture = ( event ) => {
+    }
+    function cancelDrag( event ) {
         if ( event.pointerId === drag?.id ) drag = null;
-    };
+    }
+    function stopDrag() {
+        if ( drag && canvas.hasPointerCapture( drag.id ) ) canvas.releasePointerCapture( drag.id );
+        drag = null;
+    }
     const step = Math.PI / 12;
     const turns = {
         ArrowLeft: [ -step, 0 ],
@@ -220,12 +244,52 @@ export function drawVoronoiSphere( canvas ) {
         ArrowUp: [ 0, -step ],
         ArrowDown: [ 0, step ],
     };
-    canvas.onkeydown = ( event ) => {
-        if ( event.altKey || event.ctrlKey || event.metaKey || !Object.hasOwn( turns, event.key ) )
-            return;
-        event.preventDefault();
+    function turn( key ) {
+        if ( events.signal.aborted || !Object.hasOwn( turns, key ) ) return;
+        stopDrag();
         spin = null;
-        rotate( ...turns[ event.key ] );
+        rotate( ...turns[ key ] );
         requestFrame();
-    };
+    }
+    function reset() {
+        if ( events.signal.aborted ) return;
+        stopDrag();
+        spin = null;
+        axes = initialAxes();
+        requestFrame();
+    }
+    function handleKey( event ) {
+        if ( event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ) return;
+        if ( event.key === 'Home' ) reset();
+        else if ( Object.hasOwn( turns, event.key ) ) turn( event.key );
+        else return;
+        event.preventDefault();
+    }
+    function stopMotion() {
+        spin = null;
+        stopDrag();
+        if ( frame !== null ) cancelAnimationFrame( frame );
+        frame = null;
+    }
+    function visibilityChanged() {
+        if ( document.hidden ) stopMotion();
+        else requestFrame();
+    }
+    function motionPreferenceChanged() {
+        if ( reducedMotion.matches ) spin = null;
+    }
+    const { signal } = events;
+    canvas.addEventListener( 'pointerdown', startDrag, { signal } );
+    canvas.addEventListener( 'pointermove', moveDrag, { signal } );
+    canvas.addEventListener( 'pointerup', finishDrag, { signal } );
+    canvas.addEventListener( 'pointercancel', cancelDrag, { signal } );
+    canvas.addEventListener( 'lostpointercapture', cancelDrag, { signal } );
+    canvas.addEventListener( 'keydown', handleKey, { signal } );
+    document.addEventListener( 'visibilitychange', visibilityChanged, { signal } );
+    reducedMotion.addEventListener( 'change', motionPreferenceChanged, { signal } );
+    function destroy() {
+        events.abort();
+        stopMotion();
+    }
+    return { turn, reset, destroy };
 }

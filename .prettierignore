@@ -6,6 +6,7 @@ img/cm3.svg
 css/fonts/
 package-lock.json
 
-# Use npm run format for the project's JavaScript delimiter spacing.
+# Use npm run format for JavaScript and Vue delimiter spacing.
 *.js
 *.mjs
+*.vue

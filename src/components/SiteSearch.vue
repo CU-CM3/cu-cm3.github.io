@@ -1,0 +1,275 @@
+<script setup>
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { findResults, searchIndex } from '../../js/search.js';
+
+const props = defineProps( { pages: { type: Array, required: true } } );
+const dialog = ref( null );
+const input = ref( null );
+const list = ref( null );
+const results = ref( null );
+const more = ref( null );
+const allMatches = ref( null );
+const touchInput = window.matchMedia( '(any-pointer: coarse)' );
+const visibleArea = ref( null );
+const viewportStyle = computed(
+    () =>
+        visibleArea.value && {
+            '--search-visible-top': visibleArea.value.top + 'px',
+            '--search-visible-height': visibleArea.value.height + 'px',
+        },
+);
+const query = ref( '' );
+const scope = ref( '' );
+const batch = 15;
+const limit = ref( batch );
+const index = computed( () => searchIndex( props.pages ) );
+const shortcuts = computed( () => props.pages.map( ( [ label, url ] ) => ( { label, url, type: 'Page' } ) ) );
+const rows = computed( () => {
+    const text = query.value.trim();
+    return text || scope.value ? findResults( index.value, text, scope.value ) : shortcuts.value;
+} );
+const remaining = computed( () => Math.max( 0, rows.value.length - limit.value ) );
+const papers = computed( () => rows.value.filter( ( row ) => row.scope === 'publications' ).length );
+const allPapers = computed( () => {
+    const text = query.value.trim();
+    return text ? '#publications?' + new URLSearchParams( { q: text } ) : '#publications';
+} );
+const count = computed( () =>
+    !query.value.trim() && !scope.value
+        ? 'Main pages'
+        : rows.value.length + ( rows.value.length === 1 ? ' result' : ' results' ),
+);
+
+function resetList() {
+    limit.value = batch;
+    list.value.scrollTop = 0;
+}
+watch( [ query, scope ], resetList, { flush: 'sync' } );
+
+async function showMore() {
+    const start = limit.value;
+    limit.value += batch;
+    await nextTick();
+    results.value?.children[ start ]?.focus();
+}
+
+// The on-screen keyboard can cover part of a fixed dialog without resizing the page.
+function fitViewport() {
+    const viewport = window.visualViewport;
+    visibleArea.value =
+        dialog.value?.open && touchInput.matches && viewport?.scale === 1 && viewport.height > 0
+            ? { top: viewport.offsetTop, height: viewport.height }
+            : null;
+}
+
+function showDialog() {
+    dialog.value.showModal();
+    fitViewport();
+}
+
+function open() {
+    query.value = scope.value = '';
+    resetList();
+    showDialog();
+    input.value.focus();
+}
+
+async function restore( saved ) {
+    query.value = saved.query;
+    scope.value = saved.scope;
+    limit.value = saved.limit;
+    await nextTick();
+    document.getElementById( 'open-search' )?.focus( { preventScroll: true } );
+    showDialog();
+    list.value.scrollTop = saved.scrollTop;
+    const target =
+        saved.resultIndex === -1 ? allMatches.value : results.value.children[ saved.resultIndex ];
+    ( target && !target.hidden ? target : input.value ).focus();
+}
+
+function forgetResults() {
+    if ( history.state?.searchResults ) {
+        history.replaceState( { ...history.state, searchResults: null }, '' );
+    }
+}
+defineExpose( { open, restore } );
+
+function shortcut( event ) {
+    if (
+        !( event.metaKey || event.ctrlKey ) ||
+        event.altKey ||
+        event.shiftKey ||
+        event.key.toLowerCase() !== 'k'
+    )
+        return;
+    if ( document.querySelector( '#viewer[open]' ) ) return;
+    event.preventDefault();
+    if ( dialog.value.open ) input.value.select();
+    else open();
+}
+
+function navigateResults( event ) {
+    if ( event.isComposing || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey )
+        return;
+    const active = event.target;
+    if ( active === input.value && event.key === 'Enter' ) {
+        event.preventDefault();
+        results.value.querySelector( 'a' )?.click();
+        return;
+    }
+    if ( ![ 'ArrowDown', 'ArrowUp' ].includes( event.key ) || !rows.value.length ) return;
+    const down = event.key === 'ArrowDown';
+    let next;
+    if ( active === input.value )
+        next = down ? results.value.firstElementChild : results.value.lastElementChild;
+    else if ( active === more.value ) next = down ? input.value : results.value.lastElementChild;
+    else if ( active.parentElement === results.value ) {
+        const sibling = down ? active.nextElementSibling : active.previousElementSibling;
+        next = sibling || ( down && remaining.value ? more.value : input.value );
+    }
+    if ( next ) {
+        event.preventDefault();
+        next.focus();
+    }
+}
+
+let pendingFocus;
+function follow( event, label, resultIndex = -1 ) {
+    if ( event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ) return;
+    const hash = event.currentTarget.hash;
+    if ( hash === location.hash ) {
+        forgetResults();
+    } else {
+        const searchResults = {
+            query: query.value,
+            scope: scope.value,
+            limit: limit.value,
+            scrollTop: list.value.scrollTop,
+            resultIndex,
+        };
+        history.replaceState( { ...history.state, searchResults }, '' );
+    }
+    dialog.value.close();
+    if ( !label ) return;
+    // A visitor or resource can share a destination page with other results.
+    const focusResult = async () => {
+        await nextTick();
+        if ( location.hash !== hash ) return;
+        const result = Array.from(
+            document.querySelectorAll(
+                'main h1, main h2, main h3, main summary, main a, main .schedule-topic strong, main .schedule-date time',
+            ),
+        ).find( ( node ) => node.textContent.trim() === label );
+        const match =
+            result?.closest( '.schedule-row' ) || result || document.querySelector( 'main h1' );
+        if ( !match ) return;
+        if ( match.tagName === 'SUMMARY' ) match.parentElement.open = true;
+        if ( match.tabIndex < 0 ) match.tabIndex = -1;
+        match.focus( { preventScroll: true } );
+        if ( match.tagName === 'H1' ) window.scrollTo( 0, 0 );
+        else match.scrollIntoView( { block: 'center' } );
+    };
+    window.removeEventListener( 'hashchange', pendingFocus );
+    if ( location.hash === hash ) focusResult();
+    else {
+        pendingFocus = focusResult;
+        window.addEventListener( 'hashchange', pendingFocus, { once: true } );
+    }
+}
+
+const events = new AbortController();
+onMounted( () => {
+    const { signal } = events;
+    document.addEventListener( 'keydown', shortcut, { signal } );
+    window.visualViewport?.addEventListener( 'resize', fitViewport, { signal } );
+    window.visualViewport?.addEventListener( 'scroll', fitViewport, { signal } );
+} );
+onUnmounted( () => {
+    events.abort();
+    window.removeEventListener( 'hashchange', pendingFocus );
+} );
+</script>
+
+<template>
+    <dialog
+        id="search"
+        ref="dialog"
+        aria-labelledby="search-title"
+        :class="{
+            'search-in-viewport': visibleArea,
+            'search-compact': visibleArea && visibleArea.height <= 480,
+            'search-short': visibleArea && visibleArea.height <= 280,
+        }"
+        :style="viewportStyle"
+        @keydown="navigateResults"
+        @cancel="forgetResults"
+        @close="fitViewport"
+    >
+        <div class="dialog-top">
+            <h2 id="search-title">Search CM³</h2>
+            <form method="dialog" @submit="forgetResults">
+                <button class="close" aria-label="Close search">×</button>
+            </form>
+        </div>
+        <div class="search-fields">
+            <input
+                ref="input"
+                v-model="query"
+                type="search"
+                autocapitalize="none"
+                autocorrect="off"
+                enterkeyhint="go"
+                aria-label="Search the website"
+                placeholder="Search names, topics, titles or DOIs"
+                autofocus
+            />
+            <div class="search-scope">
+                <select v-model="scope" aria-label="Search section">
+                    <option value="">All sections</option>
+                    <option value="people">People</option>
+                    <option value="publications">Publications</option>
+                    <option value="projects">Projects</option>
+                    <option value="gallery">Gallery</option>
+                    <option value="news">News</option>
+                    <option value="seminars">Seminars</option>
+                    <option value="pages">Pages and resources</option>
+                </select>
+            </div>
+        </div>
+        <div class="search-summary">
+            <span role="status">{{ count }}</span>
+            <a
+                ref="allMatches"
+                class="all-matches"
+                :hidden="papers <= 6"
+                :href="allPapers"
+                @click="follow( $event )"
+                >View all {{ papers }} publications</a
+            >
+        </div>
+        <div ref="list" class="search-list">
+            <div ref="results" id="results">
+                <a
+                    v-for="( row, i ) in rows.slice( 0, limit )"
+                    :key="i"
+                    :href="row.url"
+                    @click="follow( $event, row.label, i )"
+                    ><small>{{ row.type }}</small
+                    >{{ row.label }}</a
+                >
+                <p v-if="!rows.length" class="empty">
+                    No matches. Try another term or search all sections.
+                </p>
+            </div>
+            <button
+                ref="more"
+                class="search-more"
+                type="button"
+                :hidden="!remaining"
+                @click="showMore"
+            >
+                Show {{ Math.min( remaining, batch ) }} more
+            </button>
+        </div>
+    </dialog>
+</template>

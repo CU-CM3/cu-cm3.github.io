@@ -71,3 +71,5 @@ export const dissertations = [
         doi: '10.7916/d8zg6xwn',
     },
 ];
+
+export const dissertationLink = ( thesis ) => '#people/dissertations/' + thesis.person;

@@ -1,0 +1,294 @@
+.news-list {
+    --entry-width: 21.5rem;
+}
+.news-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-bottom: 2rem;
+}
+.news-heading h1,
+.news-heading .sources {
+    margin: 0;
+}
+.news-heading .sources a {
+    display: inline-flex;
+    align-items: center;
+}
+.news-heading .sources a,
+.news-heading .copy,
+.news-list .copy,
+.story-tools .copy {
+    min-height: 44px;
+}
+.news-list .result-info > [role='status'] {
+    flex-basis: auto;
+}
+.news-list .result-action {
+    margin-inline-start: auto;
+}
+.news-list .news-row {
+    container: news-row / inline-size;
+    align-items: start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+}
+.news-list .news-row > div {
+    flex: 1;
+    min-width: 0;
+}
+.news-list .news-row h2 {
+    margin: 0;
+    font-size: clamp(1.1rem, 5cqi, 1.35rem);
+    line-height: 1.3;
+}
+.news-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.125rem 0.875rem;
+    overflow: hidden;
+}
+.news-meta time {
+    margin: 0;
+}
+.news-meta span {
+    color: var(--text);
+    font-weight: 450;
+}
+.news-meta time + span {
+    position: relative;
+}
+.news-meta time + span::before {
+    content: '';
+    position: absolute;
+    inset: 0.25em auto 0.25em -0.4375rem;
+    border-inline-start: 1px solid #b7cada;
+}
+.news-row .news-excerpt {
+    flex-basis: 100%;
+    order: 2;
+    margin: 0;
+    color: var(--text);
+    font-size: 0.92rem;
+    line-height: 1.5;
+}
+.news-excerpt mark {
+    background: #e2f0fc;
+    color: var(--ink);
+    font-weight: 600;
+}
+.news-list .thumbnail {
+    order: 1;
+    width: min(27%, 9rem);
+    aspect-ratio: 1.32;
+}
+.news-list .thumbnail.portrait {
+    aspect-ratio: 1.1;
+}
+.news-row img.thumbnail:not(.portrait) {
+    object-fit: contain;
+    background: var(--tint);
+}
+.news-letters {
+    display: grid;
+    place-items: center;
+    container-type: inline-size;
+    background: var(--tint) url('../img/news-mesh.svg') center / auto 100%;
+    color: var(--blue);
+    user-select: none;
+}
+.news-letters span {
+    font: 550 39cqi/1 var(--serif);
+    letter-spacing: -0.045em;
+    white-space: nowrap;
+}
+.news-letters .initial {
+    font-size: 46cqi;
+    letter-spacing: normal;
+}
+@container (max-width: 16em) {
+    :is(.news-list, .home-overview) .news-row {
+        flex-flow: column nowrap;
+        align-items: start;
+        gap: 0.625rem;
+    }
+    .news-list .news-row > div,
+    .news-row .news-excerpt {
+        flex: auto;
+        order: 0;
+    }
+    .news-row .thumbnail {
+        order: 1;
+        width: min(65%, 8rem);
+    }
+    .news-row .news-letters {
+        width: min(45%, 5rem);
+    }
+    .news-list .news-row h2,
+    .home-overview .news-row h3 {
+        font-size: 1rem;
+        hyphens: auto;
+        -webkit-hyphenate-limit-before: 5;
+        -webkit-hyphenate-limit-after: 5;
+    }
+}
+.story {
+    container: story / inline-size;
+}
+.story-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 1.25rem var(--column-gap);
+}
+.story h1 {
+    max-width: 38ch;
+    margin: 0;
+    font-size: clamp(2rem, 3.3vw, 3rem);
+    text-wrap: balance;
+}
+.story time {
+    font-size: 0.92rem;
+    margin: 0.8rem 0 0;
+}
+.story-text p {
+    font-size: 1.07rem;
+    line-height: 1.8;
+}
+.story-text > :last-child {
+    margin-bottom: 0;
+}
+.story > .section-columns {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+    margin-top: 2.5rem;
+}
+.story > .photos {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 2rem;
+}
+.story .photo {
+    cursor: zoom-in;
+}
+.story .photo img {
+    margin-inline: auto;
+    width: auto;
+    aspect-ratio: auto;
+    max-height: min(65svh, 32rem);
+}
+.story .photo span {
+    text-wrap: balance;
+}
+@container story (min-width: 41em) {
+    .story-layout:has(.photos) {
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    }
+    .story-heading {
+        grid-column: 1 / -1;
+    }
+    .story-layout .photos {
+        grid-column: 2;
+        grid-row: 2;
+    }
+    .story > .photos {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .story > .photos .photo img {
+        width: 100%;
+        aspect-ratio: 1.32;
+        border: 0;
+    }
+}
+@container story (min-width: 62em) {
+    .story-layout {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .story-layout:has(.photos) {
+        grid-template-rows: auto 1fr;
+    }
+    .story-heading {
+        grid-column: 1;
+    }
+    .story-layout .photos {
+        grid-row: 1 / 3;
+    }
+    .story > .photos:has(.photo:nth-child(5)) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+@container story (max-width: 16em) {
+    .story h1 {
+        font-size: clamp(1.2rem, 13cqi, 2rem);
+        hyphens: auto;
+        -webkit-hyphenate-limit-before: 5;
+        -webkit-hyphenate-limit-after: 5;
+    }
+    .story h2 {
+        font-size: clamp(1.15rem, 13cqi, 1.6rem);
+    }
+    .story-text p {
+        font-size: 1rem;
+    }
+}
+@media screen and (any-pointer: coarse) {
+    .story > .back,
+    .story .links a,
+    .story .topics .arrow {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+    .story > .back {
+        margin-bottom: 1rem;
+    }
+    .story .links li {
+        margin: 0;
+    }
+    .story .topics {
+        row-gap: 0;
+    }
+}
+.story-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 2.5rem;
+    padding-block: 1rem;
+    gap: 0.5rem 1rem;
+    border-top: 1px solid #b7cada;
+    font-size: 0.92rem;
+    font-weight: 550;
+}
+.story-steps {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0 var(--column-gap);
+}
+.story-steps a {
+    border-top: 1px solid var(--line);
+    padding-block: 1rem;
+    color: var(--ink);
+    font: 550 1.15rem/1.35 var(--serif);
+    text-wrap: pretty;
+}
+.story-steps span {
+    display: block;
+    margin-bottom: 0.4rem;
+    color: var(--blue);
+    font:
+        580 0.9rem/1.5 Inter,
+        sans-serif;
+}
+@container story (min-width: 36em) {
+    .story-steps {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .story-steps [rel='next'] {
+        grid-column: 2;
+        text-align: right;
+    }
+}

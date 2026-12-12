@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+    <title>Default profile portrait</title>
+    <defs>
+        <linearGradient id="background" x2="0" y2="1">
+            <stop stop-color="#eef5fb" />
+            <stop offset="1" stop-color="#d9e7f4" />
+        </linearGradient>
+        <linearGradient id="silhouette" y1="18" x2="0" y2="120" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#91afc9" />
+            <stop offset="1" stop-color="#6589ac" />
+        </linearGradient>
+    </defs>
+    <path fill="url(#background)" d="M0 0h120v120H0z" />
+    <g fill="url(#silhouette)">
+        <circle cx="60" cy="41" r="22" />
+        <path d="M12 120v-6c0-26 21-43 48-43s48 17 48 43v6Z" />
+    </g>
+</svg>

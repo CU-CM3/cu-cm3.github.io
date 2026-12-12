@@ -1,6 +1,15 @@
+.people-tabs {
+    container: people-tabs / inline-size;
+}
+@container people-tabs (min-width: 17rem) and (max-width: 27rem) {
+    .people-tabs a {
+        min-width: 26%;
+    }
+}
 .group-leader,
 .person {
     display: grid;
+    container: person / inline-size;
     align-content: start;
     align-items: start;
     grid-template-columns: min(24%, 16rem) minmax(0, 1fr);
@@ -26,12 +35,10 @@
     margin: 8px 0 14px;
     font-size: clamp(2rem, 3.6vw, 3rem);
 }
-.group-leader:not(:has(img)) {
-    grid-template-columns: minmax(0, 1fr);
-}
 .leader-info address,
 .profile-links {
     display: flex;
+    align-items: center;
     flex-wrap: wrap;
     gap: 6px 24px;
 }
@@ -43,10 +50,13 @@
     margin-top: 18px;
 }
 .member-list,
-.people-list,
-.graduate-grid {
+.people-list .entries {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--column-width)), 1fr));
+}
+.member-list,
+.people-list .entries,
+.graduate-grid {
     column-gap: clamp(24px, 3vw, 48px);
 }
 .member-list {
@@ -58,9 +68,6 @@
     padding-block: 28px;
     border-top: 1px solid var(--line);
     font-size: 0.93rem;
-}
-.person:not(:has(img)) {
-    grid-template-columns: 1fr;
 }
 .person h2,
 .person h3 {
@@ -80,26 +87,113 @@
 .past-contact address {
     padding-top: 6px;
 }
-.alumni-section + .alumni-section {
-    margin-top: 26px;
+.alumni-section {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    padding-top: 1.5rem;
+}
+.alumni-section h2 {
+    margin: 0;
+}
+.alumni-section > a {
+    font-size: 0.9rem;
+    text-wrap: balance;
 }
 .alumni-section .member-list {
-    margin-top: 18px;
+    flex-basis: 100%;
+    min-width: 0;
+}
+@media (min-width: 581px) and (max-width: 79.999rem) {
+    .alumni-directory .catalog-panel {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: end;
+    }
+    .alumni-directory .catalog-panel > label {
+        flex: 1 1 14rem;
+    }
+    .alumni-directory .catalog-panel .filter-fields {
+        display: block;
+        flex: 1 1 12rem;
+        min-width: 0;
+        padding: 0;
+    }
+    .alumni-directory .filter-toggle,
+    .alumni-directory .filter-summary {
+        display: none;
+    }
 }
 .people-list {
     --column-width: 18rem;
     margin-top: 18px;
 }
+.people-list .catalog-panel {
+    grid-template-columns: minmax(0, 32rem) auto;
+    align-items: end;
+    padding-bottom: 1rem;
+}
+.people-list .catalog-panel > label {
+    grid-column: auto;
+}
+.people-list .clear-filters {
+    min-height: 44px;
+}
+.people-list .result-info,
+.alumni-directory .result-info {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+@container catalog (max-width: 17em) {
+    :is(.people-list, .alumni-directory) .result-info {
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: start;
+    }
+}
+.people-list .copy {
+    min-height: 44px;
+}
 .people-list .record {
     padding: 17px 0;
-    margin: 0;
+    border-bottom: 1px solid var(--line);
 }
 .people-list h3 {
     font-size: 1.25rem;
 }
+@media (min-width: 80rem) {
+    .people-list .catalog-panel {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
 .person-name a,
 .leader-name a {
     color: var(--blue);
+}
+@media screen and (any-pointer: coarse) {
+    .researcher > .back {
+        margin-bottom: 1rem;
+    }
+    .researcher > .back,
+    .researcher .arrow,
+    .researcher .publication h3 a,
+    .profile-news a,
+    .recent-graduates .arrow,
+    .recent-graduates + .arrow,
+    .alumni-section > a,
+    .leader-info address a,
+    .person-info address a,
+    .profile-links a,
+    .person-name a,
+    .leader-name a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+    .researcher summary {
+        padding-block: 12px;
+    }
 }
 .researcher .group-leader {
     padding: 0;
@@ -134,11 +228,13 @@
     grid-column: 2;
 }
 .recent-graduates {
+    container: graduates / inline-size;
     padding: 28px 0;
     border-top: 1px solid var(--line);
 }
 .graduate-grid {
-    --column-width: 17rem;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     row-gap: 24px;
     margin-top: 26px;
 }
@@ -192,7 +288,7 @@
     .researcher-work > :first-child {
         margin-top: 0;
     }
-    .graduate-grid a:has(img) {
+    .graduate-grid a {
         display: grid;
         grid-template-columns: min(25%, 7.5rem) minmax(0, 1fr);
         grid-template-rows: auto 1fr;
@@ -212,18 +308,24 @@
         padding-block: 22px;
     }
 }
-@media (max-width: 740px) {
-    .graduate-grid a:has(img) {
+@container graduates (max-width: 43em) {
+    .graduate-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .graduate-grid a {
         display: grid;
         grid-template-columns: min(22%, 96px) minmax(0, 1fr);
         column-gap: 18px;
     }
     .graduate-grid img {
         grid-row: span 2;
+        width: 100%;
     }
     .graduate-grid h3 {
         margin-top: 0;
     }
+}
+@media (max-width: 740px) {
     .profile-news li {
         display: block;
     }
@@ -233,13 +335,16 @@
     }
 }
 @media (max-width: 580px) {
+    .page h1:has(+ .people-tabs) {
+        margin-bottom: 1rem;
+    }
     .group-leader,
     .person {
         align-items: center;
         gap: 12px 18px;
     }
     .group-leader {
-        grid-template-columns: min(32%, 130px) 1fr;
+        grid-template-columns: min(32%, 130px) minmax(0, 1fr);
         padding: 0 0 24px;
     }
     .group-leader img,
@@ -266,6 +371,32 @@
         gap: 4px;
     }
     .person {
-        grid-template-columns: min(23%, 84px) 1fr;
+        grid-template-columns: min(23%, 84px) minmax(0, 1fr);
+    }
+}
+@container person (max-width: 17em) {
+    .group-leader img,
+    .person img {
+        grid-column: 1 / -1;
+        grid-row: 1;
+        width: min(40%, 8rem);
+    }
+    .leader-name,
+    .leader-info,
+    .person-name,
+    .person-info {
+        grid-column: 1 / -1;
+    }
+    .leader-name h1 {
+        font-size: clamp(1.5rem, 17cqi, 2rem);
+    }
+}
+@container graduates (max-width: 17em) {
+    .graduate-grid a {
+        display: block;
+    }
+    .graduate-grid img {
+        width: min(40%, 6rem);
+        margin-bottom: 0.5rem;
     }
 }
