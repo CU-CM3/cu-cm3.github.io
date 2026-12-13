@@ -306,6 +306,7 @@ TSWLatexianTemp*
 
 # Temporary files and local-only tooling
 /feed/
+/img/addition_buffer/
 /.preview/
 /tmp/
 /temp/

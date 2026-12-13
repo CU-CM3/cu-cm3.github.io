@@ -14,6 +14,7 @@ const year = new Date().getFullYear();
                     <h2>CM³</h2>
                     <p>{{ group.title }}</p>
                     <a href="https://www.columbia.edu/">{{ group.university }}</a>
+                    <a href="https://github.com/CU-CM3">CM³ on GitHub</a>
                     <a href="#sitemap">Site map</a>
                 </section>
                 <section>

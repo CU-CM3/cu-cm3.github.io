@@ -84,11 +84,16 @@ function yearRange( range ) {
     return Array.from( { length: last - first + 1 }, ( _, i ) => first + i );
 }
 
+export function phdLabel( person, columbiaDegree = 'Columbia PhD' ) {
+    if ( person.phdInstitution ) return 'PhD ' + person.phdYear + ' · ' + person.phdInstitution;
+    return columbiaDegree + ' · ' + person.phdYear;
+}
+
 export function directoryText( record ) {
     const text = [
         record.name,
         record.role,
-        record.phdYear,
+        record.phdYear && phdLabel( record ),
         record.detail,
         record.bio,
         ...( record.publishedAs || [] ),

@@ -41,7 +41,7 @@ const recentWork = dissertations
     .slice( 0, 3 );
 const roleFilter = {
     key: 'role',
-    field: 'Role at CM³',
+    field: 'Role',
     label: 'All',
     options: memberRoles.map( ( group ) => [ group.key, group.label ] ),
     test: ( person, key ) =>
@@ -78,7 +78,7 @@ function alumniText( person ) {
             :items="formerMembers"
             :text="alumniText"
             search-label="Search alumni"
-            placeholder="Name, topic or year"
+            placeholder="Name, school or year"
             :filters="[ roleFilter ]"
         >
             <template #filters="{ selected }">
@@ -102,7 +102,9 @@ function alumniText( person ) {
                     {{ memberRoles.find( ( group ) => group.key === selected.role ).label }} alumni
                     profiles.
                 </template>
-                <template v-else>No matches. Try another name, topic or year.</template>
+                <template v-else
+                    >No matches. Try another name, institution, topic or year.</template
+                >
             </template>
         </RecordCatalog>
         <template v-else-if="id === 'dissertations'">

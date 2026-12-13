@@ -47,8 +47,8 @@ const filters = [
     },
     {
         key: 'author',
-        field: 'CM³ coauthor',
-        label: 'All CM³ coauthors',
+        field: 'Coauthor',
+        label: 'All coauthors',
         options: researchers
             .filter( ( person ) => !person.leader && worksByPerson.has( person.id ) )
             .map( ( person ) => [ person.id, person.name ] )

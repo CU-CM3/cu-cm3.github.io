@@ -6,7 +6,10 @@ export const people = [
         id: 'qiang-du',
         publishedAs: [ 'Q. Du' ],
         orcid: '0000-0002-1067-8937',
-        links: [ [ 'Academic biography', 'https://www.columbia.edu/~qd2125/bio.html' ] ],
+        links: [
+            [ 'Personal website', 'https://www.columbia.edu/~qd2125/' ],
+            [ 'Academic biography', 'https://www.columbia.edu/~qd2125/bio.html' ],
+        ],
         leader: true,
         name: 'Qiang Du',
         role: 'Faculty',
@@ -15,7 +18,62 @@ export const people = [
         email: 'qd2125@columbia.edu',
         office: '535C Mudd, MC 4701',
         url: 'https://www.engineering.columbia.edu/faculty-staff/directory/qiang-du',
-        bio: 'Qiang Du leads the Computational Mathematics and Multiscale Modeling group at Columbia University and studies nonlocal models and numerical methods.',
+        bio: 'Qiang Du leads Columbia’s Computational Mathematics and Multiscale Modeling group. He develops nonlocal models and numerical methods to study how materials change phase and how biological membranes deform.',
+    },
+    {
+        id: 'qihao-ye',
+        name: 'Qihao Ye',
+        role: 'Faculty',
+        academicTitle: 'Chu Assistant Professor',
+        image: 'people/qihao-ye.webp',
+        url: 'https://yee172.com/',
+        bio: 'Ye’s research spans numerical analysis, scientific computing and machine learning. He develops computational methods for PDEs, nonlocal models, stochastic dynamics and data-driven inference. He also studies how AI can accelerate mathematical research. Ye joined CM³ in 2026 after earning his PhD in mathematics at UC San Diego under the supervision of Prof. Xiaochuan Tian.',
+    },
+    {
+        id: 'baoming-shi',
+        orcid: '0009-0007-4082-6682',
+        name: 'Baoming Shi',
+        role: 'Postdoctoral Researcher',
+        image: 'people/baoming-shi.webp',
+        bio: 'Shi develops algorithms to find saddle points on energy landscapes. These points help explain how physical systems move between stable states. Before joining CM³ in 2025, Shi earned a PhD in mathematics at Peking University under Prof. Lei Zhang.',
+    },
+    {
+        id: 'tian-yi-zhou',
+        name: 'Tian-Yi Zhou',
+        role: 'Postdoctoral Researcher',
+        image: 'people/tian-yi-zhou.webp',
+        url: 'https://tianyizhougt.github.io/',
+        bio: 'Zhou studies how synthetic data can help machine learning systems detect new types of cyberattacks. A postdoctoral fellow at Columbia’s Data Science Institute, Zhou joined CM³ in 2025.',
+    },
+    {
+        id: 'beiji-chen',
+        name: 'Beiji Chen',
+        role: 'PhD Student',
+        image: 'people/beiji-chen.webp',
+        bio: 'Chen is a fourth-year PhD student in applied mathematics who studies inverse problems.',
+    },
+    {
+        id: 'peter-jin',
+        name: 'Peter Jin',
+        role: 'PhD Student',
+        image: 'people/peter-jin.webp',
+        url: 'https://sites.stat.columbia.edu/tzheng/author/peter-jin/',
+        bio: 'Jin is a fourth-year PhD student who develops reduced-order models of physical systems and studies uncertainty in climate predictions. He earned his bachelor’s degree in applied mathematics at Columbia in 2023.',
+    },
+    {
+        id: 'winston-yu',
+        orcid: '0009-0003-6262-6471',
+        name: 'Winston Yu',
+        role: 'PhD Student',
+        image: 'people/winston-yu.webp',
+        bio: 'Yu is a fourth-year PhD student who studies stochastic control and mean field games. As an undergraduate, Yu worked with the Geometric Data Analysis Group at UC San Diego.',
+    },
+    {
+        id: 'jin-hu',
+        name: 'Jin Hu',
+        role: 'MS Student',
+        image: 'people/jin-hu.webp',
+        bio: 'Hu is a master’s student at Columbia University and a member of Qiang Du’s Computational Mathematics and Multiscale Modeling group.',
     },
     {
         id: 'zirui-xu',
@@ -139,8 +197,12 @@ export const people = [
     },
 ];
 
-export const genealogy = 'https://www.mathgenealogy.org/id.php?id=15587&fChrono=1';
+const genealogyPage = 'https://www.mathgenealogy.org/id.php?id=';
+export const genealogy = genealogyPage + '15587&fChrono=1';
 export const jointProjects = 'http://www.columbia.edu/~qd2125/bio.html#proj';
+
+const pennState = 'Pennsylvania State University';
+const genealogyLink = ( id ) => [ 'Mathematics Genealogy Project', genealogyPage + id ];
 
 export const alumni = [
     {
@@ -175,6 +237,163 @@ export const alumni = [
         name: 'Yunzhe Tao',
         newsId: 'tao-defended-thesis',
         bio: 'Tao studied how to couple local and nonlocal models. He also worked on machine learning and joined Amazon as a research scientist in 2019.',
+    },
+    // Qiang Du’s advisees at other institutions. Years follow the Mathematics Genealogy Project.
+    {
+        id: 'xiaoxuan-yu',
+        name: 'Xiaoxuan Yu',
+        phdYear: 2022,
+        phdInstitution: 'University of Science and Technology of China',
+        links: [ genealogyLink( 292526 ) ],
+        bio: 'Yu analyzed and simulated nonlocal conservation laws in which the range of interactions varies. Yan Xu and Qiang Du co-supervised the research.',
+    },
+    {
+        id: 'liming-yuan',
+        name: 'Liming Yuan',
+        phdYear: 2017,
+        phdInstitution: pennState,
+        links: [ genealogyLink( 253245 ) ],
+        bio: 'Yuan studied nonlinear peridynamics and the kernels that describe interactions between points in a material.',
+    },
+    {
+        id: 'zhan-huang',
+        name: 'Zhan Huang',
+        phdYear: 2015,
+        phdInstitution: pennState,
+        links: [ genealogyLink( 194981 ) ],
+        bio: 'Huang studied how to account for convection in nonlocal models.',
+    },
+    {
+        id: 'thinh-le',
+        name: 'Thinh Le',
+        phdYear: 2012,
+        phdInstitution: pennState,
+        url: 'https://www.is.vnu.edu.vn/en/phd-le-duc-thinh/',
+        links: [ genealogyLink( 166792 ) ],
+        bio: 'Le studied a nonlocal form of exterior calculus on Riemannian manifolds.',
+    },
+    {
+        id: 'jingyan-zhang',
+        name: 'Jingyan Zhang',
+        phdYear: 2012,
+        phdInstitution: pennState,
+        links: [ genealogyLink( 170160 ) ],
+        bio: 'Zhang studied how to use shrinking dimer dynamics to find saddle points on energy landscapes.',
+    },
+    {
+        id: 'yanping-ma',
+        name: 'Yanping Ma',
+        phdYear: 2011,
+        phdInstitution: pennState,
+        url: 'https://sites.google.com/view/yanping-ma',
+        links: [ genealogyLink( 156780 ) ],
+        bio: 'Ma modeled how cells of different types form clusters and studied how to estimate the model parameters. Qiang Du and Cheng Dong co-supervised the research.',
+    },
+    {
+        id: 'yanxiang-zhao',
+        name: 'Yanxiang Zhao',
+        phdYear: 2011,
+        phdInstitution: pennState,
+        url: 'https://blogs.gwu.edu/yxzhao/',
+        links: [ genealogyLink( 156136 ) ],
+        bio: 'Zhao used a diffuse interface model to study how vesicles with several membrane components adhere to one another and fuse.',
+    },
+    {
+        id: 'kun-zhou',
+        name: 'Kun Zhou',
+        phdYear: 2011,
+        phdInstitution: pennState,
+        links: [ genealogyLink( 163336 ) ],
+        bio: 'Zhou studied peridynamics, a nonlocal theory of solid mechanics.',
+    },
+    {
+        id: 'manlin-li',
+        name: 'Manlin Li',
+        phdYear: 2010,
+        phdInstitution: pennState,
+        links: [ genealogyLink( 144108 ) ],
+        bio: 'Li analyzed deterministic and stochastic models of how fluids interact with moving interfaces.',
+    },
+    {
+        id: 'tianjiang-li',
+        name: 'Tianjiang Li',
+        publishedAs: [ 'TianJiang Li' ],
+        phdYear: 2009,
+        phdInstitution: pennState,
+        links: [ genealogyLink( 140013 ) ],
+        bio: 'Li studied how to use principal component analysis to reduce the number of variables in mathematical models.',
+    },
+    {
+        id: 'lei-zhang',
+        name: 'Lei Zhang',
+        phdYear: 2008,
+        phdInstitution: pennState,
+        url: 'https://faculty.bicmr.pku.edu.cn/~zhanglei/',
+        links: [ genealogyLink( 138251 ) ],
+        bio: 'Zhang used phase-field models to study how new phases form in solids.',
+    },
+    {
+        id: 'jiakou-wang',
+        name: 'Jiakou Wang',
+        phdYear: 2007,
+        phdInstitution: pennState,
+        links: [ genealogyLink( 110496 ) ],
+        bio: 'Wang studied numerical methods for deterministic and stochastic coagulation models and applied them to cell aggregation.',
+    },
+    {
+        id: 'liyong-zhu',
+        name: 'Liyong Zhu',
+        phdYear: 2007,
+        phdInstitution: 'Chinese Academy of Sciences',
+        url: 'https://shi.buaa.edu.cn/zhuliyong/en/index.htm',
+        links: [ genealogyLink( 146790 ) ],
+        bio: 'Zhu studied a mixed finite element method for a phase-field model of vesicle membranes.',
+    },
+    {
+        id: 'maria-emelianenko',
+        name: 'Maria Emelianenko',
+        phdYear: 2005,
+        phdInstitution: pennState,
+        url: 'https://math.gmu.edu/~memelian/',
+        links: [ genealogyLink( 92885 ) ],
+        bio: 'Emelianenko studied multilevel and adaptive methods for solving nonlinear optimization problems.',
+    },
+    {
+        id: 'xiaoqiang-wang',
+        name: 'Xiaoqiang Wang',
+        phdYear: 2005,
+        phdInstitution: pennState,
+        url: 'https://people.sc.fsu.edu/~wwang3/',
+        links: [ genealogyLink( 93836 ) ],
+        bio: 'Wang used phase-field models to simulate how vesicle membranes change shape.',
+    },
+    {
+        id: 'lili-ju',
+        name: 'Lili Ju',
+        publishedAs: [ 'L. Ju' ],
+        phdYear: 2002,
+        phdInstitution: 'Iowa State University',
+        url: 'https://hillhawk74.github.io/homepage/',
+        links: [ genealogyLink( 78820 ) ],
+        bio: 'Ju studied probabilistic and parallel algorithms for computing centroidal Voronoi tessellations. Max Gunzburger and Qiang Du co-supervised the research.',
+    },
+    {
+        id: 'joan-remski',
+        name: 'Joan Remski',
+        publishedAs: [ 'J. Remski' ],
+        phdYear: 1997,
+        phdInstitution: 'Michigan State University',
+        url: 'https://umdearborn.edu/people-um-dearborn/joan-remski',
+        links: [ genealogyLink( 15571 ) ],
+        bio: 'Remski modeled superconductivity in a Josephson junction with a thin layer of normal material between two superconductors.',
+    },
+    {
+        id: 'paul-gray',
+        name: 'Paul Gray',
+        phdYear: 1996,
+        phdInstitution: 'Michigan State University',
+        links: [ genealogyLink( 15552 ) ],
+        bio: 'Gray studied mathematical models of superconductivity and numerical methods for solving them.',
     },
     {
         id: 'johan-patrik-warnegard',
@@ -243,7 +462,7 @@ export const alumni = [
     },
 ];
 
-// A CM³ PhD takes precedence over other roles. Degrees earned elsewhere appear only in biographies.
+// A PhD supervised by Qiang Du takes precedence over other roles.
 const doctoralIds = new Set( dissertations.map( ( thesis ) => thesis.person ) );
 const profiles = new Map();
 for ( const record of [ ...alumni, ...people ] ) {

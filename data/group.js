@@ -90,9 +90,16 @@ export const bibliographies = [
 
 export const seminar = {
     description:
-        'CM³ members and guests present their research at a weekly seminar. Group members, invited collaborators and visitors attend. The group met online during the pandemic.',
+        'CM³ members, collaborators and visitors present their research at group seminars.',
     photo: [
         'group/cm3-group-11-16-2022.webp',
         'CM³ seminar in Mudd 417, November 16, 2022 at 1 p.m.',
     ],
+};
+
+export const groupLunch = {
+    date: '2026-12-09',
+    guest: 'Prof. Yuhua Zhu',
+    venue: 'Nikko Hibachi Asian Fusion',
+    photo: [ 'group/group-lunch-2026-12-09.webp', 'CM³ members and Prof. Yuhua Zhu at lunch' ],
 };

@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { colloquium, seminar } from '../../data/group.js';
+import { colloquium, groupLunch, seminar } from '../../data/group.js';
 import { projects } from '../../data/projects.js';
 import { meeting, scheduleSource, semesters } from '../../data/seminars.js';
 import { ProjectRow } from '../../js/projects.js';
@@ -14,7 +14,7 @@ import {
     sessionText,
     termLink,
 } from '../../js/seminar-schedule.js';
-import { BackLink, SafeLink } from '../../js/ui.js';
+import { BackLink, DateLabel, SafeLink } from '../../js/ui.js';
 import CopyControl from '../components/CopyControl.vue';
 import PhotoGrid from '../components/PhotoGrid.vue';
 import RecordCatalog from '../components/RecordCatalog.vue';
@@ -44,10 +44,14 @@ const hasReturnLink = Boolean( history.state?.fromLabel );
         <BackLink v-if="hasReturnLink" path="#seminars" label="Seminars &amp; Events" />
         <h1>Seminar Archive</h1>
         <SectionTabs :items="seminarTabs" :active="archive" />
-        <p class="schedule-source">
-            The <SafeLink :href="scheduleSource">original CM³ schedule</SafeLink> groups meetings by
-            term. The year filter uses the meeting date. All times are local to New York.
-        </p>
+        <div class="schedule-source">
+            <p>
+                The <SafeLink :href="scheduleSource">original CM³ schedule</SafeLink> groups
+                meetings by term. The year filter uses the meeting date. All times are local to New
+                York.
+            </p>
+            <PhotoGrid :photos="[ seminar.photo ]" />
+        </div>
         <div class="seminar-archive">
             <RecordCatalog
                 name="seminar"
@@ -131,29 +135,38 @@ const hasReturnLink = Boolean( history.state?.fromLabel );
         <h1>Seminars &amp; Events</h1>
         <SectionTabs :items="seminarTabs" active="#seminars" />
         <div class="split seminar-overview">
-            <div>
-                <section>
-                    <h2>Weekly group seminar</h2>
-                    <p>{{ seminar.description }}</p>
-                    <p>
-                        We help host the
-                        <SafeLink :href="colloquium[ 1 ]">{{ colloquium[ 0 ] }}</SafeLink> and
-                        participate in the Numerical Analysis Research Club.
-                    </p>
-                </section>
-                <section class="block">
-                    <h2>Meetings</h2>
-                    <span class="metadata">{{ meeting.date }}</span>
-                    <h3>
-                        <a :href="program">{{ meeting.title }}</a>
-                    </h3>
-                </section>
-            </div>
-            <PhotoGrid :photos="[ seminar.photo ]" />
+            <section>
+                <h2>Group lunch</h2>
+                <DateLabel :date="groupLunch.date" />
+                <p>
+                    {{ groupLunch.guest }} visited Columbia. We had a group lunch together at
+                    <strong>{{ groupLunch.venue }}</strong
+                    >.
+                </p>
+                <PhotoGrid :photos="[ groupLunch.photo ]" />
+            </section>
+            <section>
+                <h2>Meetings</h2>
+                <span class="metadata">{{ meeting.date }}</span>
+                <h3>
+                    <a :href="program">{{ meeting.title }}</a>
+                </h3>
+                <p class="block">{{ seminar.description }}</p>
+                <p>
+                    We help host the
+                    <SafeLink :href="colloquium[ 1 ]">{{ colloquium[ 0 ] }}</SafeLink> and participate
+                    in the Numerical Analysis Research Club.
+                </p>
+            </section>
         </div>
         <section class="block">
-            <h2>Past seminars</h2>
-            <a :href="archive" class="arrow">Browse all {{ count }} seminar dates</a>
+            <div class="schedule-source">
+                <div>
+                    <h2>Past seminars</h2>
+                    <a :href="archive" class="arrow">Browse all {{ count }} seminar dates</a>
+                </div>
+                <PhotoGrid :photos="[ seminar.photo ]" />
+            </div>
             <div class="term-list">
                 <section v-for="term in semesters" :key="term.id">
                     <h3>

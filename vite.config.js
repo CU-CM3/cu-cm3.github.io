@@ -37,7 +37,9 @@ export default defineConfig( {
                 for ( const entry of [ 'img', 'licenses', 'LICENSE' ] ) {
                     cpSync( entry, join( dir, entry ), {
                         recursive: true,
-                        filter: ( file ) => !basename( file ).startsWith( '.' ),
+                        filter: ( file ) =>
+                            file !== join( 'img', 'addition_buffer' ) &&
+                            !basename( file ).startsWith( '.' ),
                     } );
                 }
             },

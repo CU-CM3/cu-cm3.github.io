@@ -28,11 +28,21 @@ export const memberRoles = [
     },
 ];
 
+const faculty = { key: 'faculty', role: 'Faculty', current: 'Faculty' };
+
 export function memberGroups( people ) {
-    return memberRoles.map( ( group ) => {
-        const members = people.filter( ( person ) => person.role === group.role );
-        if ( group.key === 'doctoral' ) members.sort( ( a, b ) => ( b.phdYear || 0 ) - ( a.phdYear || 0 ) );
-        return { ...group, members };
+    return [ faculty, ...memberRoles ].flatMap( ( group ) => {
+        const members = people.filter( ( person ) => !person.leader && person.role === group.role );
+        if ( group.key !== 'doctoral' ) return { ...group, members };
+        members.sort( ( a, b ) => ( b.phdYear || 0 ) - ( a.phdYear || 0 ) );
+        return [
+            { ...group, members: members.filter( ( person ) => !person.phdInstitution ) },
+            {
+                key: 'other-doctoral',
+                alumni: 'Qiang Du’s PhD advisees at other institutions',
+                members: members.filter( ( person ) => person.phdInstitution ),
+            },
+        ];
     } );
 }
 

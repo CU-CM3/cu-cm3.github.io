@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { formerMembers } from '../../data/people.js';
+import { phdLabel } from '../../js/catalog.js';
 import { publicationReference } from '../../js/directory.js';
 import { SafeLink } from '../../js/ui.js';
 import PersonContact from './PersonContact.vue';
@@ -16,7 +17,7 @@ const formerRoles = {
 };
 const role = computed( () => {
     const person = props.person;
-    if ( person.phdYear ) return 'Applied Mathematics PhD · ' + person.phdYear;
+    if ( person.phdYear ) return phdLabel( person, 'Applied Mathematics PhD' );
     if ( person.leader ) return 'Group leader';
     return former.value ? formerRoles[ person.role ] : person.role;
 } );

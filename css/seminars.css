@@ -43,10 +43,33 @@
     margin: 0;
     font-size: 0.91rem;
 }
-.page .schedule-source {
-    max-width: none;
-    font-size: 0.93rem;
+.schedule-source {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem var(--column-gap);
     margin-bottom: 24px;
+}
+.schedule-source p {
+    flex: 1 1 24rem;
+    margin: 0;
+    font-size: 0.93rem;
+}
+.schedule-source .photo {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    max-width: 23rem;
+    text-align: left;
+}
+.schedule-source .photo img {
+    width: 42%;
+    aspect-ratio: 4 / 3;
+}
+.schedule-source .photo span {
+    margin-top: 0;
+    text-wrap: balance;
 }
 .seminar-archive .result-info {
     padding-block: 8px;
@@ -272,7 +295,7 @@
         row-gap: 2px;
     }
     .seminar-overview h3 a,
-    .seminar-overview + .block > .arrow,
+    .schedule-source .arrow,
     .term-list a,
     .meeting > .back,
     .meeting .arrow,

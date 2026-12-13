@@ -1,4 +1,4 @@
-import { normalize, matchesQuery, directoryText, projectText } from './catalog.js';
+import { normalize, matchesQuery, directoryText, phdLabel, projectText } from './catalog.js';
 import { sections } from './sections.js';
 import { lead, researchers, formerMembers, visitors, collaborators } from '../data/people.js';
 import { dissertationLink, dissertations } from '../data/dissertations.js';
@@ -22,7 +22,7 @@ import {
 function profileLabel( person ) {
     if ( person.leader ) return 'Group leader';
     if ( !formerMembers.includes( person ) ) return person.role;
-    return 'Alumni · ' + ( person.phdYear ? 'PhD ' + person.phdYear : person.role );
+    return 'Alumni · ' + ( person.phdYear ? phdLabel( person ) : person.role );
 }
 
 const pageDetails = {
@@ -30,7 +30,7 @@ const pageDetails = {
     '#people/visitors': 'Visiting scientists and students',
     '#people/collaborators': 'Collaborating institutions',
     '#publications/saved': 'Saved papers',
-    [ archive ]: 'Weekly group seminar ' + seminar.description,
+    [ archive ]: seminar.description,
 };
 
 export function searchIndex() {
