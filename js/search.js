@@ -1,4 +1,5 @@
 import { normalize, matchesQuery, directoryText, projectText } from './catalog.js';
+import { sections } from './sections.js';
 import { lead, researchers, formerMembers, visitors, collaborators } from '../data/people.js';
 import { dissertationLink, dissertations } from '../data/dissertations.js';
 import { publicationLink, publicationText, thesisText } from './bibliography.js';
@@ -24,13 +25,21 @@ function profileLabel( person ) {
     return 'Alumni · ' + ( person.phdYear ? 'PhD ' + person.phdYear : person.role );
 }
 
-// Include the same page destinations as the main menu.
-export function searchIndex( pages ) {
+const pageDetails = {
+    '#people/dissertations': 'Doctoral dissertations',
+    '#people/visitors': 'Visiting scientists and students',
+    '#people/collaborators': 'Collaborating institutions',
+    '#publications/saved': 'Saved papers',
+    [ archive ]: 'Weekly group seminar ' + seminar.description,
+};
+
+export function searchIndex() {
     const entries = [];
-    function add( scope, rows ) {
+    function add( scope, rows, sectionPage = false ) {
         for ( const [ label, url, type, ...fields ] of rows ) {
             entries.push( {
                 scope,
+                sectionPage,
                 label,
                 url,
                 type,
@@ -40,16 +49,25 @@ export function searchIndex( pages ) {
         }
     }
     add( 'pages', [
-        ...pages.map( ( [ name, url ] ) => [
+        ...sections.map( ( [ name, url ] ) => [
             name,
             url,
             'Page',
             url === '#contact' ? [ lead.email, group.phone, ...group.address ].join( ' ' ) : '',
         ] ),
-        [ 'Funded projects', '#projects', 'Research' ],
-        [ 'Research gallery', '#gallery', 'Research' ],
-        [ 'Resources', '#resources', 'Research' ],
-        [ 'Reading list', '#publications/saved', 'Publications', 'Saved papers' ],
+        [ 'Site map', '#sitemap', 'Page', 'Navigation sitemap' ],
+    ] );
+    for ( const [ name, path, pages ] of sections ) {
+        if ( !pages ) continue;
+        // Keep the directories and archive in their original search scopes as well as Pages.
+        const scope = [ '#people', '#seminars' ].includes( path ) ? path.slice( 1 ) : 'pages';
+        add(
+            scope,
+            pages.map( ( [ label, url ] ) => [ label, url, name, pageDetails[ url ] ] ),
+            true,
+        );
+    }
+    add( 'pages', [
         ...areas.map( ( a ) => [
             a.title,
             '#research/' + a.id,
@@ -61,10 +79,6 @@ export function searchIndex( pages ) {
         ...resources.map( ( [ label ] ) => [ label, '#resources', 'Resources' ] ),
     ] );
     add( 'people', [
-        [ 'Alumni', '#people/alumni', 'People' ],
-        [ 'Doctoral dissertations', '#people/dissertations', 'People' ],
-        [ 'Visiting scientists and students', '#people/visitors', 'People' ],
-        [ 'Collaborating institutions', '#people/collaborators', 'People' ],
         ...researchers.map( ( p ) => [
             p.name,
             '#people/' + p.id,
@@ -121,7 +135,6 @@ export function searchIndex( pages ) {
         ] ),
     );
     add( 'seminars', [
-        [ 'Seminar archive', archive, 'Seminars', 'Weekly group seminar', seminar.description ],
         [
             meeting.title,
             program,
@@ -179,6 +192,8 @@ export function findResults( index, query, scope = '' ) {
         if ( item.title.startsWith( exact ) ) return 2;
         return Number( matches( item.title ) );
     };
-    const results = index.filter( ( item ) => ( !scope || scope === item.scope ) && matches( item.text ) );
+    const inScope = ( item ) =>
+        !scope || scope === item.scope || ( scope === 'pages' && item.sectionPage );
+    const results = index.filter( ( item ) => inScope( item ) && matches( item.text ) );
     return results.sort( ( a, b ) => rank( b ) - rank( a ) );
 }

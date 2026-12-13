@@ -22,7 +22,6 @@ const paper = computed( () => {
         publicationById.get( key ) || publications.find( ( paper ) => paper.doi?.toLowerCase() === key )
     );
 } );
-const hasReturnLink = Boolean( history.state?.fromLabel );
 const titleOrder = new Intl.Collator( 'en', { sensitivity: 'base', numeric: true } );
 const sortOptions = [
     { key: '', label: 'Newest first' },
@@ -67,7 +66,7 @@ const filters = [
         <a class="arrow" href="#publications">Browse all publications</a>
     </div>
     <div v-else class="wrap page publication-list">
-        <BackLink v-if="hasReturnLink" />
+        <BackLink />
         <div class="publication-header">
             <h1>Publications</h1>
             <a class="reading-link" href="#publications/saved"

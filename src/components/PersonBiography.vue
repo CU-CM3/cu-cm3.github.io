@@ -10,6 +10,7 @@ const props = defineProps( { person: { type: Object, required: true }, detail: B
 const former = computed( () => formerMembers.includes( props.person ) );
 const formerRoles = {
     'PhD Student': 'Former doctoral student',
+    'MS Student': 'Former MS student',
     'Undergraduate Student': 'Former undergraduate student',
     'Postdoctoral Researcher': 'Former postdoctoral researcher',
 };

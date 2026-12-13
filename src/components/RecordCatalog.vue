@@ -104,7 +104,7 @@ updateAddress();
 
 let catalogObserver;
 onMounted( () => {
-    if ( !filterToggle.value || !( 'IntersectionObserver' in window ) ) return;
+    if ( !hasFilterPanel || !( 'IntersectionObserver' in window ) ) return;
     let listInView = false;
     catalogObserver = new IntersectionObserver( ( changes ) => {
         for ( const change of changes ) {
@@ -124,7 +124,9 @@ onUnmounted( () => catalogObserver?.disconnect() );
 async function returnToFilters() {
     filtersOpen.value = true;
     await nextTick();
-    const target = filterToggle.value.getClientRects().length ? filterToggle.value : controls.value;
+    const target = filterToggle.value?.getClientRects().length
+        ? filterToggle.value
+        : controls.value;
     target.focus( { preventScroll: true } );
     controls.value.scrollIntoView( { block: 'start' } );
 }
@@ -187,7 +189,7 @@ async function showMore() {
                 />
             </component>
             <button
-                v-if="hasFilterPanel"
+                v-if="hasFilterPanel && !$slots.filters"
                 ref="filterToggle"
                 class="filter-toggle"
                 :aria-controls="catalogId + '-filters'"
@@ -199,8 +201,9 @@ async function showMore() {
             >
                 {{ activeLabels.length ? 'Filters (' + activeLabels.length + ')' : 'Filters' }}
             </button>
+            <slot v-if="$slots.filters" name="filters" :selected="selected" />
             <component
-                v-if="selectors.length"
+                v-else-if="selectors.length"
                 :is="searchLabel ? 'div' : Contents"
                 class="filter-fields"
                 :id="catalogId + '-filters'"
@@ -237,7 +240,7 @@ async function showMore() {
                 {{ selectors.length ? 'Clear filters' : 'Clear search' }}
             </button>
             <p
-                v-if="searchLabel && !filtersOpen && activeLabels.length"
+                v-if="searchLabel && !$slots.filters && !filtersOpen && activeLabels.length"
                 :id="catalogId + '-filter-summary'"
                 class="filter-summary"
             >
@@ -297,11 +300,13 @@ async function showMore() {
                         />
                     </template>
                     <p v-if="!visible.length" class="empty">
-                        {{
-                            selectors.length
-                                ? 'No matches. Try another term or clear the filters.'
-                                : 'No matches. Try another search.'
-                        }}
+                        <slot name="empty" :selected="selected" :search="search">
+                            {{
+                                selectors.length
+                                    ? 'No matches. Try another term or clear the filters.'
+                                    : 'No matches. Try another search.'
+                            }}
+                        </slot>
                     </p>
                 </div>
             </component>

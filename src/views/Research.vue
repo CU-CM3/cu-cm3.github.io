@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { areas, group } from '../../data/group.js';
 import { lead, jointProjects } from '../../data/people.js';
-import { LinkList } from '../../js/ui.js';
+import { BackLink, LinkList } from '../../js/ui.js';
 import AreaRow from '../components/AreaRow.vue';
 import ResearchArea from '../components/ResearchArea.vue';
 import ResearchTabs from '../components/ResearchTabs.vue';
@@ -31,6 +31,7 @@ const collaborations = [
         <a href="#research" class="arrow">Browse research areas</a>
     </div>
     <div v-else class="wrap page research-overview">
+        <BackLink />
         <h1>Research</h1>
         <ResearchTabs active="#research" />
         <p class="lede">{{ group.overview[ 0 ] }}</p>

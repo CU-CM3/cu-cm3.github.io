@@ -45,3 +45,25 @@ Use the image folder that matches the data file, such as `img/people/` for portr
 ## Sources and credits
 
 The [original CM3 site](https://cm3.apam.columbia.edu/) supplied the content.
+
+## Site map
+
+The footer on every [CM³ page](https://cu-cm3.github.io/) links to the [site map](https://cu-cm3.github.io/#sitemap). Press **Ctrl+K** or **⌘K** to search from any page.
+
+```mermaid
+---
+config:
+    flowchart: { nodeSpacing: 8, padding: 6, rankSpacing: 72, wrappingWidth: 300 }
+---
+flowchart LR
+    accTitle: CM³ site map
+    accDescr: The site map lists seven sections and their pages. It also links to three research areas.
+    site[Site map] --> home[Home]
+    site --> research[Research] --> researchPages["Funded projects<br/>Research gallery<br/>Resources"]
+    site --> people[People] --> directory["Alumni<br/>Dissertations<br/>Visitors<br/>Collaborators"]
+    site --> publications[Publications] --> saved[Reading list]
+    site --> news[News]
+    site --> seminars[Seminars] --> archive[Seminar archive]
+    site --> contact[Contact]
+    site --> areas[Research areas] --> topics["Numerical analysis and computation<br/>Physical and biological systems<br/>Data science and machine learning"]
+```

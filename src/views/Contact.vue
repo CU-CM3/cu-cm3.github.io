@@ -1,12 +1,13 @@
 <script setup>
 import { group } from '../../data/group.js';
 import { lead } from '../../data/people.js';
-import { LinkList } from '../../js/ui.js';
+import { BackLink, LinkList } from '../../js/ui.js';
 import GroupContact from '../components/GroupContact.vue';
 </script>
 
 <template>
     <div class="wrap page">
+        <BackLink />
         <h1>Contact</h1>
         <div class="split">
             <section>

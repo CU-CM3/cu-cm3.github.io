@@ -1,6 +1,6 @@
 <script setup>
 import { resources } from '../../data/group.js';
-import { LinkList } from '../../js/ui.js';
+import { BackLink, LinkList } from '../../js/ui.js';
 import ResearchTabs from '../components/ResearchTabs.vue';
 
 const sections = [
@@ -11,6 +11,7 @@ const sections = [
 
 <template>
     <div class="wrap page">
+        <BackLink />
         <h1>Resources</h1>
         <ResearchTabs active="#resources" />
         <div class="section-columns">

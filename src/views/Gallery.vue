@@ -9,7 +9,6 @@ import ResearchTabs from '../components/ResearchTabs.vue';
 import GalleryFigure from './GalleryFigure.vue';
 
 const props = defineProps( { id: { type: String, default: '' } } );
-const hasReturnLink = Boolean( history.state?.fromLabel );
 const isFigure = computed( () => props.id.startsWith( 'figure/' ) );
 const figure = computed( () => gallery.find( ( item ) => item.id === props.id.slice( 7 ) ) );
 const validTopic = computed(
@@ -50,7 +49,7 @@ function clearFilters() {
         <a class="arrow" href="#gallery">Browse the gallery</a>
     </div>
     <div v-else class="wrap page">
-        <BackLink v-if="hasReturnLink" />
+        <BackLink />
         <h1>Research Gallery</h1>
         <ResearchTabs active="#gallery" />
         <div class="filters" role="search" aria-label="Research gallery">

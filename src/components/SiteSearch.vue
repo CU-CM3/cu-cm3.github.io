@@ -1,12 +1,11 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { findResults, searchIndex } from '../../js/search.js';
+import SiteMapLinks from './SiteMapLinks.vue';
 
-const props = defineProps( { pages: { type: Array, required: true } } );
 const dialog = ref( null );
 const input = ref( null );
 const list = ref( null );
-const results = ref( null );
 const more = ref( null );
 const allMatches = ref( null );
 const touchInput = window.matchMedia( '(any-pointer: coarse)' );
@@ -22,12 +21,11 @@ const query = ref( '' );
 const scope = ref( '' );
 const batch = 15;
 const limit = ref( batch );
-const index = computed( () => searchIndex( props.pages ) );
-const shortcuts = computed( () => props.pages.map( ( [ label, url ] ) => ( { label, url, type: 'Page' } ) ) );
-const rows = computed( () => {
-    const text = query.value.trim();
-    return text || scope.value ? findResults( index.value, text, scope.value ) : shortcuts.value;
-} );
+const index = computed( searchIndex );
+const showMap = computed( () => !query.value.trim() && !scope.value );
+const rows = computed( () =>
+    showMap.value ? [] : findResults( index.value, query.value.trim(), scope.value ),
+);
 const remaining = computed( () => Math.max( 0, rows.value.length - limit.value ) );
 const papers = computed( () => rows.value.filter( ( row ) => row.scope === 'publications' ).length );
 const allPapers = computed( () => {
@@ -35,10 +33,15 @@ const allPapers = computed( () => {
     return text ? '#publications?' + new URLSearchParams( { q: text } ) : '#publications';
 } );
 const count = computed( () =>
-    !query.value.trim() && !scope.value
-        ? 'Main pages'
+    showMap.value
+        ? 'Site map'
         : rows.value.length + ( rows.value.length === 1 ? ' result' : ' results' ),
 );
+
+// The map groups links by section. Keyboard navigation follows their document order.
+function resultLinks() {
+    return Array.from( list.value.querySelectorAll( 'a' ) );
+}
 
 function resetList() {
     limit.value = batch;
@@ -50,7 +53,7 @@ async function showMore() {
     const start = limit.value;
     limit.value += batch;
     await nextTick();
-    results.value?.children[ start ]?.focus();
+    resultLinks()[ start ]?.focus();
 }
 
 // The on-screen keyboard can cover part of a fixed dialog without resizing the page.
@@ -82,8 +85,7 @@ async function restore( saved ) {
     document.getElementById( 'open-search' )?.focus( { preventScroll: true } );
     showDialog();
     list.value.scrollTop = saved.scrollTop;
-    const target =
-        saved.resultIndex === -1 ? allMatches.value : results.value.children[ saved.resultIndex ];
+    const target = saved.resultIndex === -1 ? allMatches.value : resultLinks()[ saved.resultIndex ];
     ( target && !target.hidden ? target : input.value ).focus();
 }
 
@@ -112,19 +114,21 @@ function navigateResults( event ) {
     if ( event.isComposing || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey )
         return;
     const active = event.target;
-    if ( active === input.value && event.key === 'Enter' ) {
+    if ( active === input.value && event.key === 'Enter' && !showMap.value ) {
         event.preventDefault();
-        results.value.querySelector( 'a' )?.click();
+        resultLinks()[ 0 ]?.click();
         return;
     }
-    if ( ![ 'ArrowDown', 'ArrowUp' ].includes( event.key ) || !rows.value.length ) return;
+    if ( ![ 'ArrowDown', 'ArrowUp' ].includes( event.key ) ) return;
+    const links = resultLinks();
+    if ( !links.length ) return;
     const down = event.key === 'ArrowDown';
+    const position = links.indexOf( active );
     let next;
-    if ( active === input.value )
-        next = down ? results.value.firstElementChild : results.value.lastElementChild;
-    else if ( active === more.value ) next = down ? input.value : results.value.lastElementChild;
-    else if ( active.parentElement === results.value ) {
-        const sibling = down ? active.nextElementSibling : active.previousElementSibling;
+    if ( active === input.value ) next = down ? links[ 0 ] : links.at( -1 );
+    else if ( active === more.value ) next = down ? input.value : links.at( -1 );
+    else if ( position !== -1 ) {
+        const sibling = links[ position + ( down ? 1 : -1 ) ];
         next = sibling || ( down && remaining.value ? more.value : input.value );
     }
     if ( next ) {
@@ -134,9 +138,13 @@ function navigateResults( event ) {
 }
 
 let pendingFocus;
-function follow( event, label, resultIndex = -1 ) {
+function follow( event ) {
     if ( event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ) return;
-    const hash = event.currentTarget.hash;
+    const anchor = event.target.closest( 'a' );
+    if ( !anchor ) return;
+    const hash = anchor.hash;
+    const resultIndex = resultLinks().indexOf( anchor );
+    const label = rows.value[ resultIndex ]?.label;
     if ( hash === location.hash ) {
         forgetResults();
     } else {
@@ -150,7 +158,7 @@ function follow( event, label, resultIndex = -1 ) {
         history.replaceState( { ...history.state, searchResults }, '' );
     }
     dialog.value.close();
-    if ( !label ) return;
+    if ( !label && hash !== location.hash ) return;
     // A visitor or resource can share a destination page with other results.
     const focusResult = async () => {
         await nextTick();
@@ -220,7 +228,7 @@ onUnmounted( () => {
                 autocorrect="off"
                 enterkeyhint="go"
                 aria-label="Search the website"
-                placeholder="Search names, topics, titles or DOIs"
+                placeholder="Name, topic, title or DOI"
                 autofocus
             />
             <div class="search-scope">
@@ -243,17 +251,14 @@ onUnmounted( () => {
                 class="all-matches"
                 :hidden="papers <= 6"
                 :href="allPapers"
-                @click="follow( $event )"
+                @click="follow"
                 >View all {{ papers }} publications</a
             >
         </div>
-        <div ref="list" class="search-list">
-            <div ref="results" id="results">
-                <a
-                    v-for="( row, i ) in rows.slice( 0, limit )"
-                    :key="i"
-                    :href="row.url"
-                    @click="follow( $event, row.label, i )"
+        <div ref="list" class="search-list" @click="follow">
+            <SiteMapLinks v-if="showMap" />
+            <div v-else id="results">
+                <a v-for="( row, i ) in rows.slice( 0, limit )" :key="i" :href="row.url"
                     ><small>{{ row.type }}</small
                     >{{ row.label }}</a
                 >

@@ -15,17 +15,9 @@ import Publications from './views/Publications.vue';
 import Research from './views/Research.vue';
 import Resources from './views/Resources.vue';
 import Seminars from './views/Seminars.vue';
+import SiteMap from './views/SiteMap.vue';
 import { initReadingList } from '../js/reading-list.js';
-
-const sections = [
-    [ 'Home', '#home' ],
-    [ 'Research', '#research' ],
-    [ 'People', '#people' ],
-    [ 'Publications', '#publications' ],
-    [ 'News', '#news' ],
-    [ 'Seminars', '#seminars' ],
-    [ 'Contact', '#contact' ],
-];
+import { sections } from '../js/sections.js';
 
 const routes = {
     home: Home,
@@ -38,6 +30,7 @@ const routes = {
     news: News,
     seminars: Seminars,
     contact: Contact,
+    sitemap: SiteMap,
 };
 const main = ref( null );
 const search = ref( null );
@@ -55,9 +48,15 @@ onUnmounted( stopReadingList );
     <a class="skip" href="#main" @click.prevent="main.focus()">Skip to content</a>
     <SiteHeader :sections="sections" :active-section="active" @search="search.open()" />
     <main id="main" ref="main" tabindex="-1">
-        <component :is="route.view" :key="route.key" v-bind="route.id ? { id: route.id } : {}" />
+        <component
+            v-if="route.view"
+            :is="route.view"
+            :key="route.key"
+            v-bind="route.id ? { id: route.id } : {}"
+        />
+        <SiteMap v-else missing />
     </main>
     <SiteFooter />
-    <SiteSearch ref="search" :pages="sections" />
+    <SiteSearch ref="search" />
     <ImageViewer />
 </template>

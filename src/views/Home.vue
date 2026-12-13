@@ -11,6 +11,7 @@ import NewsRow from '../components/NewsRow.vue';
 import SectionTitle from '../components/SectionTitle.vue';
 import FigureGrid from '../components/FigureGrid.vue';
 import { ProjectRow } from '../../js/projects.js';
+import { BackLink } from '../../js/ui.js';
 import PublicationRow from '../components/PublicationRow.vue';
 import VoronoiSphere from '../components/VoronoiSphere.vue';
 
@@ -34,6 +35,7 @@ const featuredPaper = publications.find( ( paper ) => paper.featured ) || public
     <section class="hero">
         <div class="wrap hero-grid">
             <div class="intro">
+                <BackLink />
                 <div class="eyebrow">{{ group.department }}</div>
                 <h1>{{ group.title }}</h1>
                 <Introduction />

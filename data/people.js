@@ -1,5 +1,6 @@
-// Roles describe each person's work at CM³. Graduation notices and alumni records identify former members.
+import { dissertations } from './dissertations.js';
 
+// Roles describe each person's work at CM³. Graduation notices and alumni records identify former members.
 export const people = [
     {
         id: 'qiang-du',
@@ -203,6 +204,7 @@ export const alumni = [
     {
         id: 'xiaochuan-tian',
         phdYear: 2017,
+        role: 'Postdoctoral Researcher',
         links: [ [ 'Appointments and awards', 'https://mathweb.ucsd.edu/~xatian/bio.html' ] ],
         image: 'people/Xiaochuan_Tian_816.webp',
         name: 'Xiaochuan Tian',
@@ -241,17 +243,26 @@ export const alumni = [
     },
 ];
 
-export const members = people.filter( ( person ) => !person.alumnus );
-export const lead = members.find( ( person ) => person.leader );
-
-// The original directory and the postdoctoral alumni list share two profiles.
-const formerById = new Map(
-    alumni.map( ( person ) => [ person.id, { role: 'Postdoctoral Researcher', ...person } ] ),
-);
-for ( const person of people ) {
-    if ( person.alumnus ) formerById.set( person.id, { ...formerById.get( person.id ), ...person } );
+// A CM³ PhD takes precedence over other roles. Degrees earned elsewhere appear only in biographies.
+const doctoralIds = new Set( dissertations.map( ( thesis ) => thesis.person ) );
+const profiles = new Map();
+for ( const record of [ ...alumni, ...people ] ) {
+    if ( record.phdYear || record.role === 'PhD Student' ) doctoralIds.add( record.id );
+    const profile = { ...profiles.get( record.id ), ...record };
+    if ( doctoralIds.has( record.id ) ) profile.role = 'PhD Student';
+    profiles.set( record.id, profile );
 }
-export const formerMembers = [ ...formerById.values() ];
+
+// The main directory determines current status when a person also has a past appointment.
+export const members = people
+    .filter( ( person ) => !person.alumnus )
+    .map( ( person ) => profiles.get( person.id ) );
+export const lead = members.find( ( person ) => person.leader );
+for ( const member of members ) profiles.delete( member.id );
+export const formerMembers = [ ...profiles.values() ].map( ( person ) => ( {
+    role: 'Postdoctoral Researcher',
+    ...person,
+} ) );
 export const researchers = [ ...members, ...formerMembers ];
 export const researcherById = new Map( researchers.map( ( person ) => [ person.id, person ] ) );
 

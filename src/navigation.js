@@ -13,7 +13,7 @@ const recordLabels = {
 function readRoute( routes ) {
     const [ section, ...parts ] = ( location.hash.slice( 1 ).split( '?' )[ 0 ] || 'home' ).split( '/' );
     // A catalog can edit the current fragment in place between two visits to the same page.
-    const view = Object.hasOwn( routes, section ) ? routes[ section ] : routes.home;
+    const view = Object.hasOwn( routes, section ) ? routes[ section ] : null;
     const id = Object.hasOwn( recordLabels, section ) ? parts.join( '/' ) : '';
     return { section, id, view, key: Symbol( section ) };
 }
@@ -62,17 +62,22 @@ export function useNavigation( main, routes, restoreSearch ) {
         );
 
         pendingNavigation = null;
-        if ( anchor.closest( '#search' ) ) {
+        const fromSearch = Boolean( anchor.closest( '#search' ) );
+        const fromMap = fromSearch
+            ? Boolean( anchor.closest( '.site-map' ) )
+            : route.value.section === 'sitemap' && main.value.contains( anchor );
+        if ( fromSearch || fromMap ) {
             pendingNavigation = {
                 from: location.hash,
-                fromLabel: 'Back to search results',
-                fromSearch: true,
+                returnPath: fromMap ? '#sitemap' : null,
+                fromLabel: fromMap ? 'Back to site map' : 'Back to search results',
+                fromSearch,
                 destination: anchor.href,
             };
             return;
         }
         const page = anchor.closest( 'main > .page' );
-        if ( !page || anchor.closest( '.back, .tabs' ) ) return;
+        if ( !page || anchor.closest( '.back, .tabs, .site-map' ) ) return;
         const from = location.hash;
         const record = page.matches( 'article' );
         const destination = anchor.hash.split( '?' )[ 0 ];
@@ -155,8 +160,11 @@ export function useNavigation( main, routes, restoreSearch ) {
             new URL( event.oldURL ).hash === pendingNavigation.from &&
             !history.state
         ) {
-            const { from, fromLabel, fromSearch } = pendingNavigation;
-            history.replaceState( { from: from || '#home', fromLabel, fromSearch }, '' );
+            const { from, returnPath, fromLabel, fromSearch } = pendingNavigation;
+            history.replaceState(
+                { from: returnPath || from || '#home', fromLabel, fromSearch },
+                '',
+            );
         }
         pendingNavigation = null;
         document.querySelectorAll( 'dialog[open]' ).forEach( ( dialog ) => dialog.close() );
@@ -197,6 +205,10 @@ export function useNavigation( main, routes, restoreSearch ) {
             focus?.focus( { preventScroll: true } );
         } else if ( anchor.href !== location.href ) {
             rememberDeparture( anchor );
+        } else if ( anchor.closest( 'footer' ) ) {
+            event.preventDefault();
+            window.scrollTo( 0, 0 );
+            main.value.focus( { preventScroll: true } );
         }
     }
 

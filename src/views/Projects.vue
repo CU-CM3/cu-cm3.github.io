@@ -12,7 +12,6 @@ import ResearchTabs from '../components/ResearchTabs.vue';
 
 const props = defineProps( { id: String } );
 const project = computed( () => projects.find( ( item ) => item.id === props.id ) );
-const hasBackLink = Boolean( history.state?.fromLabel );
 const names = { columbia: funders.columbia, sandia: 'Sandia Labs' };
 const filters = [
     {
@@ -43,7 +42,7 @@ const currentUrl = () => location.href;
         <a class="arrow" href="#projects">Browse funded projects</a>
     </div>
     <div v-else class="wrap page">
-        <BackLink v-if="hasBackLink" />
+        <BackLink />
         <h1>Funded Projects</h1>
         <ResearchTabs active="#projects" />
         <div class="project-list">

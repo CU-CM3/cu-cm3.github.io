@@ -81,6 +81,7 @@ watch( menuOpen, ( open, _, onCleanup ) => {
                 id="open-search"
                 aria-keyshortcuts="Control+k Meta+k"
                 aria-label="Search website"
+                title="Search or browse the site map (Ctrl+K or ⌘K)"
                 aria-haspopup="dialog"
                 @click="emit( 'search' )"
             >

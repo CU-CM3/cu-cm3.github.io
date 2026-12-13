@@ -4,6 +4,7 @@ import { colloquium, seminar } from '../../data/group.js';
 import { projects } from '../../data/projects.js';
 import { meeting, scheduleSource, semesters } from '../../data/seminars.js';
 import { ProjectRow } from '../../js/projects.js';
+import { seminarTabs } from '../../js/sections.js';
 import {
     archive,
     locationFilter,
@@ -21,10 +22,6 @@ import SectionTabs from '../components/SectionTabs.vue';
 import SeminarScheduleRow from '../components/SeminarScheduleRow.vue';
 
 defineProps( { id: String } );
-const navigation = [
-    [ 'Overview', '#seminars' ],
-    [ 'Seminar archive', archive ],
-];
 const dates = computed( seminarDates );
 const count = semesters.reduce( ( total, term ) => total + term.entries.length, 0 );
 const project = projects.find( ( item ) => item.id === meeting.id );
@@ -46,7 +43,7 @@ const hasReturnLink = Boolean( history.state?.fromLabel );
     <div v-if="id === 'archive'" class="wrap page">
         <BackLink v-if="hasReturnLink" path="#seminars" label="Seminars &amp; Events" />
         <h1>Seminar Archive</h1>
-        <SectionTabs :items="navigation" :active="archive" />
+        <SectionTabs :items="seminarTabs" :active="archive" />
         <p class="schedule-source">
             The <SafeLink :href="scheduleSource">original CM³ schedule</SafeLink> groups meetings by
             term. The year filter uses the meeting date. All times are local to New York.
@@ -130,8 +127,9 @@ const hasReturnLink = Boolean( history.state?.fromLabel );
         <a href="#seminars" class="arrow">Browse seminars and events</a>
     </div>
     <div v-else class="wrap page">
+        <BackLink />
         <h1>Seminars &amp; Events</h1>
-        <SectionTabs :items="navigation" active="#seminars" />
+        <SectionTabs :items="seminarTabs" active="#seminars" />
         <div class="split seminar-overview">
             <div>
                 <section>

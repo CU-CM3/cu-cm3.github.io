@@ -49,9 +49,10 @@ export function openViewer( photos, index = 0 ) {
     viewerRequest.value = { photos, index };
 }
 
-// Reuse the previous list entry when available. Direct visits still have a normal link.
+// Reuse the previous list entry. Direct visits only show a link if the page supplies a path.
 export function backToList( path, label ) {
     const { from, fromLabel, fromSearch } = history.state || {};
+    if ( !path && ( !from || !fromLabel ) ) return null;
     const fallback = from?.includes( '?' ) ? 'Back to results' : label;
     const text = fromLabel && ( fromSearch || from !== path ) ? fromLabel : fallback;
     return link( '← ' + text, from || path, {

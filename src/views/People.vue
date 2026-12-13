@@ -7,13 +7,13 @@ import {
     researcherById,
     visitors,
     collaborators,
-    genealogy,
     jointProjects,
 } from '../../data/people.js';
 import { dissertations, dissertationLink } from '../../data/dissertations.js';
 import { thesisCitation, thesisText } from '../../js/bibliography.js';
 import { directoryText } from '../../js/catalog.js';
-import { peopleTabs, thesisByPerson } from '../../js/directory.js';
+import { memberRoles, thesisByPerson } from '../../js/directory.js';
+import { peopleTabs } from '../../js/sections.js';
 import BibliographyDownload from '../components/BibliographyDownload.vue';
 import { BackLink, SafeLink } from '../../js/ui.js';
 import CopyControl from '../components/CopyControl.vue';
@@ -21,8 +21,8 @@ import SectionTabs from '../components/SectionTabs.vue';
 import RecordCatalog from '../components/RecordCatalog.vue';
 import SectionTitle from '../components/SectionTitle.vue';
 import PersonBiography from '../components/PersonBiography.vue';
-import PersonCard from '../components/PersonCard.vue';
-import PersonPortrait from '../components/PersonPortrait.vue';
+import PersonHeading from '../components/PersonHeading.vue';
+import MemberGroups from '../components/MemberGroups.vue';
 import DissertationRow from '../components/DissertationRow.vue';
 import DissertationDetail from './DissertationDetail.vue';
 import PersonProfile from './PersonProfile.vue';
@@ -32,47 +32,27 @@ const person = computed( () => researcherById.get( props.id ) );
 const path = computed( () => ( props.id ? '#people/' + props.id : '#people' ) );
 const thesis = computed( () => dissertations.find( ( item ) => dissertationLink( item ) === path.value ) );
 const validSection = computed( () => peopleTabs.some( ( [ , url ] ) => url === path.value ) );
-const hasReturnLink = Boolean( history.state?.fromLabel );
 const currentUrl = () => location.href;
 const currentMembers = members.filter( ( person ) => !person.leader );
 const recentWork = dissertations
-    .slice( 0, 3 )
-    .map( ( thesis ) => ( { thesis, author: researcherById.get( thesis.person ) } ) );
-const alumniRoles = {
-    doctoral: { role: 'PhD Student', label: 'PhD student', title: 'Doctoral alumni' },
-    postdoc: {
-        role: 'Postdoctoral Researcher',
-        label: 'Postdoc',
-        title: 'Former postdoctoral researchers',
-    },
-    undergraduate: {
-        role: 'Undergraduate Student',
-        label: 'Undergrad',
-        title: 'Undergraduate alumni',
-    },
-};
+    .map( ( thesis ) => ( { thesis, author: researcherById.get( thesis.person ) } ) )
+    .filter( ( { author } ) => formerMembers.includes( author ) )
+    .sort( ( a, b ) => ( b.author.phdYear || b.thesis.year ) - ( a.author.phdYear || a.thesis.year ) )
+    .slice( 0, 3 );
 const roleFilter = {
     key: 'role',
     field: 'Role at CM³',
-    label: 'All roles',
-    options: Object.entries( alumniRoles ).map( ( [ key, group ] ) => [ key, group.label ] ),
-    test: ( person, key ) => person.role === alumniRoles[ key ].role,
+    label: 'All',
+    options: memberRoles.map( ( group ) => [ group.key, group.label ] ),
+    test: ( person, key ) =>
+        memberRoles.some( ( group ) => group.key === key && group.role === person.role ),
 };
+const roleOptions = [ [ '', roleFilter.label ], ...roleFilter.options ];
 
 function alumniText( person ) {
     const thesis = thesisByPerson.get( person.id );
-    const group = Object.values( alumniRoles ).find( ( group ) => group.role === person.role );
-    return [ directoryText( person ), group.title, thesis && thesisText( thesis ) ].join( ' ' );
-}
-
-function alumniGroups( people ) {
-    return Object.values( alumniRoles )
-        .map( ( { role, title } ) => {
-            const members = people.filter( ( person ) => person.role === role );
-            if ( role === 'PhD Student' ) members.sort( ( a, b ) => ( b.phdYear || 0 ) - ( a.phdYear || 0 ) );
-            return { role, title, members };
-        } )
-        .filter( ( group ) => group.members.length );
+    const group = memberRoles.find( ( group ) => group.role === person.role );
+    return [ directoryText( person ), group.alumni, thesis && thesisText( thesis ) ].join( ' ' );
 }
 </script>
 
@@ -88,7 +68,7 @@ function alumniGroups( people ) {
         <a href="#people" class="arrow">Browse the directory</a>
     </div>
     <div v-else class="wrap page">
-        <BackLink v-if="hasReturnLink" />
+        <BackLink />
         <h1>People</h1>
         <SectionTabs class="people-tabs" :items="peopleTabs" :active="path" />
         <RecordCatalog
@@ -101,26 +81,28 @@ function alumniGroups( people ) {
             placeholder="Name, topic or year"
             :filters="[ roleFilter ]"
         >
+            <template #filters="{ selected }">
+                <fieldset class="role-filter">
+                    <legend>{{ roleFilter.field }}</legend>
+                    <div>
+                        <label v-for="[ key, label ] in roleOptions" :key="key">
+                            <input v-model="selected.role" type="radio" name="role" :value="key" />
+                            <span>{{ label }}</span>
+                        </label>
+                    </div>
+                </fieldset>
+            </template>
             <template #action><CopyControl label="Copy link" :value="currentUrl" /></template>
             <template #results="{ items }">
-                <section
-                    v-for="group in alumniGroups( items )"
-                    :key="group.role"
-                    class="alumni-section"
-                >
-                    <h2>{{ group.title }}</h2>
-                    <a v-if="group.role === 'PhD Student'" :href="genealogy"
-                        >Doctoral students in the Mathematics Genealogy Project</a
-                    >
-                    <div class="member-list">
-                        <PersonCard
-                            v-for="person in group.members"
-                            :key="person.id"
-                            :person="person"
-                            former
-                        />
-                    </div>
-                </section>
+                <MemberGroups :people="items" former />
+            </template>
+            <template #empty="{ selected, search }">
+                <template v-if="selected.role && !search.trim()">
+                    The directory has no
+                    {{ memberRoles.find( ( group ) => group.key === selected.role ).label }} alumni
+                    profiles.
+                </template>
+                <template v-else>No matches. Try another name, topic or year.</template>
             </template>
         </RecordCatalog>
         <template v-else-if="id === 'dissertations'">
@@ -183,28 +165,22 @@ function alumniGroups( people ) {
         </template>
         <template v-else>
             <PersonBiography :person="lead" />
-            <div class="member-list">
-                <PersonCard v-for="person in currentMembers" :key="person.id" :person="person" />
-            </div>
-            <section class="recent-graduates">
+            <MemberGroups :people="currentMembers" />
+            <section v-if="recentWork.length" class="recent-work">
                 <SectionTitle
-                    title="Recent doctoral work"
-                    label="All dissertations"
-                    url="#people/dissertations"
+                    title="Recent PhD alumni"
+                    label="All PhD alumni"
+                    url="#people/alumni?role=doctoral"
                 />
-                <div class="graduate-grid">
-                    <a
-                        v-for="{ thesis, author } in recentWork"
-                        :key="thesis.person"
-                        :href="'#people/' + author.id"
-                    >
-                        <PersonPortrait :person="author" loading="lazy" />
-                        <h3>{{ author.name }}</h3>
-                        <p>{{ thesis.title }}</p>
-                    </a>
-                </div>
+                <article
+                    v-for="{ thesis, author } in recentWork"
+                    :key="author.id"
+                    class="recent-thesis"
+                >
+                    <PersonHeading :person="author" />
+                    <a class="thesis-link" :href="dissertationLink( thesis )">{{ thesis.title }}</a>
+                </article>
             </section>
-            <a href="#people/alumni" class="arrow">Meet our alumni</a>
         </template>
     </div>
 </template>
