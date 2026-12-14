@@ -1,6 +1,7 @@
 import { publications } from '../data/publications.js';
 import { researcherById } from '../data/people.js';
 import { element as el, link, copy } from './ui.js';
+import { site } from './urls.js';
 import {
     byline,
     venue,
@@ -29,7 +30,8 @@ export function PublicationSources( { paper: p, detail = false }, { slots } ) {
     if ( p.url ) links.push( [ p.url.endsWith( '.pdf' ) ? 'PDF' : 'Article', p.url ] );
     if ( !detail ) {
         const url = publicationLink( p );
-        links.push( citationType( p ) ? [ 'Cite', url + '?cite' ] : [ 'Details', url ] );
+        const cite = p.preprintYear ? 'Cite preprint' : 'Cite';
+        links.push( citationType( p ) ? [ cite, url + '?cite' ] : [ 'Details', url ] );
     }
     if ( !links.length && !slots.default ) return null;
     return el(
@@ -59,11 +61,14 @@ function linkedByline( p ) {
 }
 
 export function PublicationDescription( { paper: p, detail = false } ) {
+    const recordUrl = !p.doi && !p.arxiv && !p.url && new URL( publicationLink( p ), site ).href;
     return el(
         'div',
         'description',
         copy( detail ? linkedByline( p ) : byline( p ) ),
         venue( p ) && el( 'p', 'venue', venue( p ) ),
+        detail && p.isbn && el( 'p', 'isbn', 'ISBN ' + p.isbn ),
+        recordUrl && link( 'CM³ record ' + recordUrl, recordUrl, 'print-only' ),
     );
 }
 

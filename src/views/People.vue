@@ -3,16 +3,24 @@ import { computed } from 'vue';
 import {
     lead,
     members,
-    formerMembers,
     researcherById,
     visitors,
     collaborators,
     jointProjects,
 } from '../../data/people.js';
 import { dissertations, dissertationLink } from '../../data/dissertations.js';
-import { thesisCitation, thesisText } from '../../js/bibliography.js';
+import { thesisCitation } from '../../js/bibliography.js';
+import { dissertationCatalog } from '../../js/publication-lists.js';
 import { directoryText } from '../../js/catalog.js';
-import { memberRoles, thesisByPerson } from '../../js/directory.js';
+import {
+    alumniCatalog,
+    currentProfiles,
+    memberRoles,
+    portraitOwner,
+    recentGraduates,
+    recentWork,
+    roleFilter,
+} from '../../js/directory.js';
 import { peopleTabs } from '../../js/sections.js';
 import BibliographyDownload from '../components/BibliographyDownload.vue';
 import { BackLink, SafeLink } from '../../js/ui.js';
@@ -22,6 +30,7 @@ import RecordCatalog from '../components/RecordCatalog.vue';
 import SectionTitle from '../components/SectionTitle.vue';
 import PersonBiography from '../components/PersonBiography.vue';
 import PersonHeading from '../components/PersonHeading.vue';
+import PersonPortrait from '../components/PersonPortrait.vue';
 import MemberGroups from '../components/MemberGroups.vue';
 import DissertationRow from '../components/DissertationRow.vue';
 import DissertationDetail from './DissertationDetail.vue';
@@ -33,27 +42,7 @@ const path = computed( () => ( props.id ? '#people/' + props.id : '#people' ) );
 const thesis = computed( () => dissertations.find( ( item ) => dissertationLink( item ) === path.value ) );
 const validSection = computed( () => peopleTabs.some( ( [ , url ] ) => url === path.value ) );
 const currentUrl = () => location.href;
-const currentMembers = members.filter( ( person ) => !person.leader );
-const recentWork = dissertations
-    .map( ( thesis ) => ( { thesis, author: researcherById.get( thesis.person ) } ) )
-    .filter( ( { author } ) => formerMembers.includes( author ) )
-    .sort( ( a, b ) => ( b.author.phdYear || b.thesis.year ) - ( a.author.phdYear || a.thesis.year ) )
-    .slice( 0, 3 );
-const roleFilter = {
-    key: 'role',
-    field: 'Role',
-    label: 'All',
-    options: memberRoles.map( ( group ) => [ group.key, group.label ] ),
-    test: ( person, key ) =>
-        memberRoles.some( ( group ) => group.key === key && group.role === person.role ),
-};
 const roleOptions = [ [ '', roleFilter.label ], ...roleFilter.options ];
-
-function alumniText( person ) {
-    const thesis = thesisByPerson.get( person.id );
-    const group = memberRoles.find( ( group ) => group.role === person.role );
-    return [ directoryText( person ), group.alumni, thesis && thesisText( thesis ) ].join( ' ' );
-}
 </script>
 
 <template>
@@ -67,7 +56,7 @@ function alumniText( person ) {
         <h1>Profile not found</h1>
         <a href="#people" class="arrow">Browse the directory</a>
     </div>
-    <div v-else class="wrap page">
+    <div v-else class="wrap page" :class="{ 'dissertation-list': id === 'dissertations' }">
         <BackLink />
         <h1>People</h1>
         <SectionTabs class="people-tabs" :items="peopleTabs" :active="path" />
@@ -75,11 +64,9 @@ function alumniText( person ) {
             v-if="id === 'alumni'"
             class="alumni-directory"
             name="profile"
-            :items="formerMembers"
-            :text="alumniText"
+            v-bind="alumniCatalog"
             search-label="Search alumni"
             placeholder="Name, school or year"
-            :filters="[ roleFilter ]"
         >
             <template #filters="{ selected }">
                 <fieldset class="role-filter">
@@ -110,22 +97,22 @@ function alumniText( person ) {
         <template v-else-if="id === 'dissertations'">
             <h2>Doctoral dissertations</h2>
             <p>
-                Dissertations at Columbia University, listed by citation year. Select a title to
-                open the record in Academic Commons.
+                Columbia University dissertations appear in order of citation year, newest first.
+                Select a title for details and citations. The DOI opens Academic Commons.
             </p>
             <RecordCatalog
                 name="dissertation"
-                :items="dissertations"
-                :years="( thesis ) => [ thesis.year ]"
+                printable
+                v-bind="dissertationCatalog"
                 placeholder="Search by author, title or DOI"
-                :text="thesisText"
             >
                 <template #row="{ item }"><DissertationRow :thesis="item" /></template>
-                <template #action="{ items }">
+                <template #action="{ items, resultsUrl }">
                     <BibliographyDownload
                         :papers="items.map( thesisCitation )"
                         filename="cm3-dissertations"
                     />
+                    <CopyControl v-if="resultsUrl" label="Copy results link" :value="resultsUrl" />
                 </template>
             </RecordCatalog>
         </template>
@@ -149,25 +136,37 @@ function alumniText( person ) {
                 :text="directoryText"
             >
                 <template #action><CopyControl label="Copy link" :value="currentUrl" /></template>
-                <template #row="{ item: record }">
-                    <article class="record">
-                        <h3>
-                            <a v-if="record.person" :href="'#people/' + record.person">
-                                {{ researcherById.get( record.person ).name }}
-                            </a>
-                            <SafeLink v-else-if="record.url" :href="record.url">
-                                {{ record.name }}
-                            </SafeLink>
-                            <template v-else>{{ record.name }}</template>
-                        </h3>
-                        <p v-if="record.detail">{{ record.detail }}</p>
+                <template #results="{ items }">
+                    <article
+                        v-for="record in items"
+                        :key="record.name"
+                        class="record"
+                        :class="{ visitor: id === 'visitors' }"
+                    >
+                        <div v-if="id === 'visitors'" class="visitor-photo">
+                            <PersonPortrait
+                                :person="portraitOwner( record )"
+                                :collection="items"
+                                loading="lazy"
+                            />
+                        </div>
+                        <div>
+                            <h3>
+                                <SafeLink
+                                    :href="record.person ? '#people/' + record.person : record.url"
+                                >
+                                    {{ record.name }}
+                                </SafeLink>
+                            </h3>
+                            <p v-if="record.detail">{{ record.detail }}</p>
+                        </div>
                     </article>
                 </template>
             </RecordCatalog>
         </template>
         <template v-else>
-            <PersonBiography :person="lead" />
-            <MemberGroups :people="currentMembers" />
+            <PersonBiography :person="lead" :collection="currentProfiles" />
+            <MemberGroups :people="members" />
             <section v-if="recentWork.length" class="recent-work">
                 <SectionTitle
                     title="Recent PhD alumni"
@@ -179,7 +178,7 @@ function alumniText( person ) {
                     :key="author.id"
                     class="recent-thesis"
                 >
-                    <PersonHeading :person="author" />
+                    <PersonHeading :person="author" :collection="recentGraduates" />
                     <a class="thesis-link" :href="dissertationLink( thesis )">{{ thesis.title }}</a>
                 </article>
             </section>

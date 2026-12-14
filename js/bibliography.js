@@ -1,5 +1,6 @@
 import { publications } from '../data/publications.js';
 import { researchers, researcherById } from '../data/people.js';
+import { abbreviatedName } from './catalog.js';
 
 // Match the full published name or a verified variant. Different people can share a surname.
 const profiles = new Map();
@@ -9,6 +10,21 @@ for ( const person of researchers ) {
 
 export const displayName = ( name ) => name.split( ', ' ).reverse().join( ' ' );
 export const authorProfile = ( name ) => profiles.get( displayName( name ) );
+
+function authorTerms( name ) {
+    const [ family, given ] = name.split( ', ' );
+    const terms = [
+        given[ 0 ] + ' ' + family,
+        given.split( ' ' )[ 0 ] + ' ' + family,
+        abbreviatedName( displayName( name ), family ),
+    ];
+    // Also match citations that replace the apostrophe with a space, as in “M. D Elia”.
+    if ( /['’]/.test( family ) ) {
+        const spaced = family.replace( /['’]/g, ' ' );
+        terms.push( given + ' ' + spaced, given[ 0 ] + ' ' + spaced );
+    }
+    return terms;
+}
 
 export function thesisCitation( thesis ) {
     return { ...thesis, authors: [ thesis.author ], school: 'Columbia University' };
@@ -20,6 +36,7 @@ export function thesisText( thesis ) {
         thesis.title,
         thesis.author,
         displayName( thesis.author ),
+        ...authorTerms( thesis.author ),
         person.name,
         ...( person.publishedAs || [] ),
         thesis.doi,
@@ -63,26 +80,31 @@ export function venue( p ) {
         ];
     } else return '';
     const description = parts.filter( Boolean ).join( ', ' );
-    return p.note ? description + '. ' + p.note : description;
+    // Only bibliographic notes belong in citations. Keep web highlights on the site.
+    const notes = [ p.note, p.highlight ].filter( Boolean ).join( ' ' );
+    return notes ? description + '. ' + notes : description;
 }
 
 export function publicationText( p ) {
-    const names = ( p.authors || p.editorNames || [] ).flatMap( ( name ) => {
-        const [ family, given ] = name.split( ', ' );
-        return [ given[ 0 ] + ' ' + family, given.split( ' ' )[ 0 ] + ' ' + family ];
-    } );
+    const names = ( p.authors || p.editorNames || [] ).flatMap( authorTerms );
     return [
         p.title,
         p.alternateTitle,
         p.preprintTitle,
         byline( p ),
         ...names,
-        ...paperResearchers( p ).map( ( person ) => person.name ),
+        ...paperResearchers( p ).flatMap( ( person ) => [ person.name, abbreviatedName( person.name ) ] ),
         p.authors ? '' : 'Q Du',
         p.journal,
+        p.booktitle,
+        p.book && 'Books',
+        p.publisher,
+        p.isbn && 'ISBN ' + p.isbn.replaceAll( '-', '' ),
+        p.preprintYear && 'Preprint ' + p.preprintYear,
         venue( p ),
         p.year,
         p.status,
+        p.id?.startsWith( '10.' ) ? p.id : '',
         p.doi && 'DOI ' + p.doi,
         p.arxiv && 'arXiv ' + p.arxiv,
     ].join( ' ' );
@@ -102,8 +124,41 @@ export function publicationId( p ) {
     );
 }
 
-export const publicationById = new Map( publications.map( ( paper ) => [ publicationId( paper ), paper ] ) );
+// A paper can gain a DOI after readers have saved its arXiv link or its original record ID.
+export const publicationById = new Map();
+for ( const paper of publications ) {
+    publicationById.set( publicationId( paper ), paper );
+    if ( paper.doi ) publicationById.set( paper.doi.toLowerCase(), paper );
+    if ( paper.arxiv ) publicationById.set( 'arxiv-' + paper.arxiv, paper );
+}
 export const publicationLink = ( p ) => '#publications/' + publicationId( p );
+
+function sourceLinks( paper ) {
+    return [
+        paper.doi && 'https://doi.org/' + paper.doi,
+        paper.arxiv && 'https://arxiv.org/abs/' + paper.arxiv,
+        paper.url,
+    ].filter( Boolean );
+}
+
+// Plain text can show the available details without assuming an author order.
+export function recordText( paper, baseUrl ) {
+    const links = sourceLinks( paper );
+    if ( !links.length ) links.push( new URL( publicationLink( paper ), baseUrl ).href );
+    return [
+        paper.title,
+        byline( paper ),
+        venue( paper ) || [ paper.status, paper.year ].filter( Boolean ).join( ', ' ),
+        paper.isbn && 'ISBN ' + paper.isbn,
+        ...links,
+    ]
+        .filter( Boolean )
+        .join( '\n' );
+}
+
+export function readingListText( papers, baseUrl ) {
+    return papers.map( ( paper, index ) => index + 1 + '. ' + recordText( paper, baseUrl ) ).join( '\n\n' );
+}
 
 function tex( text ) {
     return String( text )
@@ -126,6 +181,22 @@ export function citationType( p ) {
     return null;
 }
 
+// Cite the same version as the two download formats. A reading list can include other versions.
+export function citationText( p ) {
+    const kind = citationType( p );
+    if ( !kind ) return null;
+    let source;
+    if ( kind === 'phdthesis' ) source = 'Doctoral dissertation, ' + p.school + ', ' + p.year;
+    else if ( kind === 'misc' ) source = 'arXiv preprint, ' + p.preprintYear;
+    else source = venue( { ...p, highlight: null } );
+    const parts = [ byline( p ), p.preprintTitle || p.title, source, p.isbn && 'ISBN ' + p.isbn ]
+        .filter( Boolean )
+        .map( ( part ) => ( /[.?!]$/.test( part ) ? part : part + '.' ) );
+    const [ link ] = sourceLinks( p );
+    if ( link ) parts.push( link );
+    return parts.join( ' ' );
+}
+
 export function bibtex( p ) {
     const kind = citationType( p );
     if ( !kind ) return null;
@@ -138,16 +209,18 @@ export function bibtex( p ) {
         title: '{' + ( p.preprintTitle || p.title ) + '}',
         year: p.preprintYear || p.year,
         journal: p.journal,
-        booktitle: p.booktitle,
+        booktitle: p.booktitle && '{' + p.booktitle + '}',
         publisher: p.publisher,
         school: p.school,
-        series: p.series,
+        series: p.series && '{' + p.series + '}',
         volume: p.volume,
         number: p.issue,
         chapter: p.chapter,
         pages: p.pages,
         isbn: p.isbn,
         doi: p.doi,
+        // Traditional BibTeX styles ignore eprint and archivePrefix.
+        howpublished: p.preprintYear && 'arXiv:' + p.arxiv,
         archivePrefix: p.arxiv && 'arXiv',
         eprint: p.arxiv,
         url: !p.doi && !p.arxiv && p.url,
@@ -200,12 +273,8 @@ export function ris( p ) {
         SN: p.isbn,
         M3: p.school ? 'Doctoral dissertation' : p.preprintYear && 'Preprint',
         DO: p.doi,
-        UR: p.doi
-            ? 'https://doi.org/' + p.doi
-            : p.arxiv
-              ? 'https://arxiv.org/abs/' + p.arxiv
-              : p.url,
-        N1: [ p.preprintYear && 'arXiv:' + p.arxiv, p.note ],
+        UR: sourceLinks( p )[ 0 ],
+        N1: [ p.arxiv && 'arXiv:' + p.arxiv, p.note ],
     };
     const lines = [];
     for ( const [ tag, values ] of Object.entries( fields ) ) {

@@ -117,7 +117,7 @@ export const projects = [
                 url: 'https://pamspublic.science.energy.gov/WebPAMSExternal/Interface/Common/ViewPublicAbstract.aspx?rv=a5268205-82c4-4790-ac99-efe70a28043c&rtc=24&PRoleId=10',
             },
         ],
-        news: [ 'cm3-host-sdaml' ],
+        news: [ 'cm3-host-sdaml', 'cm3-teams-roboticists' ],
         url: 'https://pamspublic.science.energy.gov/WebPAMSExternal/Interface/Common/ViewPublicAbstract.aspx?rv=a5268205-82c4-4790-ac99-efe70a28043c&rtc=24&PRoleId=10',
     },
     {
@@ -494,7 +494,11 @@ export const projects = [
                 'https://arxiv.org/pdf/1701.00996#page=1',
             ],
         ],
-        news: [ 'cm3-hosts-muri-project-review', 'muri-review-120516' ],
+        news: [
+            'cm3-hosts-muri-project-review',
+            'muri-review-120516',
+            'professor-qiang-du-and-colleagues-win-muri-grant',
+        ],
         url: 'https://sites.brown.edu/muri-fractional-pde/highlights/',
     },
     {
@@ -532,7 +536,7 @@ export const projects = [
         sponsor: 'AFRL-STTR',
         title: 'Data Infrastructure for Materials Genome with Innovation and Certification (DiMAGIC)',
         summary:
-            'DiMAGIC addressed a problem in alloy design. Measurements for different combinations of elements often reside in separate databases. The team studied how to combine those data and speed up thermodynamic assessments of alloys.',
+            'DiMAGIC addressed a problem in alloy design. Measurements for different combinations of elements often reside in separate databases. The team studied how to combine those data and accelerate thermodynamic assessments of alloys.',
         areas: [ 'materials', 'data' ],
         paragraphs: [
             'Materials Genome Inc. received the Phase I award. Qiang Du led the Columbia contribution under tracking number F15A-T30-0280.',
@@ -723,7 +727,7 @@ export const projects = [
         sponsor: 'NSF-DMS',
         title: 'Mathematical and computational studies of interfaces and defects',
         summary:
-            'The project investigates energy landscapes associated with material interfaces and defects, including microstructures formed during phase transitions and quantized vortices. Its numerical methods address stochastic dynamics and the identification of important structures.',
+            'The project investigates energy landscapes associated with material interfaces and defects. Examples include quantized vortices and microstructures that form during phase transitions. The project’s numerical methods help researchers study stochastic dynamics and identify important structures.',
         areas: [ 'analysis', 'materials' ],
         awards: [
             {

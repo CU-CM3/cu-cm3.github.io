@@ -14,6 +14,7 @@ import { BackLink, LinkList } from '../../js/ui.js';
 import CopyControl from '../components/CopyControl.vue';
 import CitationPanel from '../components/CitationPanel.vue';
 import PrintControl from '../components/PrintControl.vue';
+import RecordNavigation from '../components/RecordNavigation.vue';
 
 const props = defineProps( { paper: { type: Object, required: true } } );
 const id = computed( () => publicationId( props.paper ) );
@@ -59,7 +60,14 @@ const sections = computed( () =>
 
 <template>
     <article class="wrap page paper">
-        <BackLink path="#publications" :label="back" />
+        <RecordNavigation
+            :record="paper"
+            type="publication"
+            :link="publicationLink"
+            collection="#publications"
+        >
+            <BackLink path="#publications" :label="back" />
+        </RecordNavigation>
         <div class="detail-overview">
             <div>
                 <PublicationMetadata :paper="paper" />

@@ -1,6 +1,8 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
-import { matchesQuery, normalize } from '../../js/catalog.js';
+import { createCatalog, filterSummary } from '../../js/catalog.js';
+import { useTitleContext } from '../navigation.js';
+import PrintControl from './PrintControl.vue';
 
 const props = defineProps( {
     name: String,
@@ -8,6 +10,7 @@ const props = defineProps( {
     placeholder: String,
     searchLabel: String,
     section: String,
+    printable: Boolean,
     text: Function,
     years: Function,
     filters: { type: Array, default: () => [] },
@@ -19,35 +22,17 @@ const [ path, query ] = location.hash.split( '?' );
 const params = new URLSearchParams( query );
 // A shared section link must still land on the list after its filters are cleared.
 const baseHash = props.section && params.has( props.section ) ? path + '?' + props.section : path;
-const entries = props.items.map( ( item, key ) => ( {
-    item,
-    key,
-    text: normalize( props.text( item ) ),
-    years: props.years ? props.years( item ).map( String ).filter( Boolean ) : [],
-} ) );
-const years = [ ...new Set( entries.flatMap( ( entry ) => entry.years ) ) ].sort().reverse();
-const selectors = [ ...props.filters ];
-if ( props.years ) {
-    selectors.push( {
-        key: 'year',
-        field: 'Year',
-        label: 'All years',
-        options: years.map( ( year ) => [ year, year ] ),
-    } );
-}
+const catalog = createCatalog( props, params );
+const { selectors } = catalog;
 const hasFilterPanel = Boolean( props.searchLabel && selectors.length );
 const catalogId = props.name.replace( /\s+/g, '-' );
 const listHash = ref( path );
-const selected = reactive(
-    Object.fromEntries(
-        selectors.map( ( { key, options } ) => {
-            const initial = params.get( key );
-            return [ key, options.some( ( [ value ] ) => value === initial ) ? initial : '' ];
-        } ),
-    ),
+const resultsUrl = computed( () =>
+    listHash.value === path ? '' : new URL( listHash.value, location.href ).href,
 );
-const search = ref( params.get( 'q' ) || '' );
-const sort = ref( props.sortOptions.find( ( option ) => option.key === params.get( 'sort' ) )?.key || '' );
+const selected = reactive( catalog.selected );
+const search = ref( catalog.search );
+const sort = ref( catalog.sort );
 const page = ref( parseInt( params.get( 'page' ), 10 ) || 1 );
 const filtersOpen = ref( history.state?.filtersOpen === true );
 const showReturn = ref( false );
@@ -56,25 +41,21 @@ const filterToggle = ref( null );
 const input = ref( null );
 const info = ref( null );
 const list = ref( null );
+const printing = ref( false );
+const preparingPrint = ref( false );
 
-const matches = computed( () => {
-    const test = matchesQuery( search.value );
-    const filtered = entries.filter(
-        ( entry ) =>
-            test( entry.text ) &&
-            ( !selected.year || entry.years.includes( selected.year ) ) &&
-            props.filters.every(
-                ( { key, test } ) => !selected[ key ] || test( entry.item, selected[ key ], selected ),
-            ),
-    );
-    const compare = props.sortOptions.find( ( option ) => option.key === sort.value )?.compare;
-    return compare ? filtered.sort( ( a, b ) => compare( a.item, b.item ) ) : filtered;
-} );
-const visible = computed( () => matches.value.slice( 0, page.value * props.limit ) );
+const searchMatches = computed( () => catalog.find( search.value ) );
+const matches = computed( () => catalog.filter( searchMatches.value, selected, sort.value ) );
+const alternatives = computed( () => catalog.alternatives( searchMatches.value, selected ) );
+const visible = computed( () =>
+    printing.value || preparingPrint.value
+        ? matches.value
+        : matches.value.slice( 0, page.value * props.limit ),
+);
 const remaining = computed( () => matches.value.length - visible.value.length );
+const itemCount = ( count ) => count + ' ' + props.name + ( count === 1 ? '' : 's' );
 const resultSummary = computed( () => {
-    const count = matches.value.length;
-    const total = count + ' ' + props.name + ( count === 1 ? '' : 's' );
+    const total = itemCount( matches.value.length );
     return remaining.value ? 'Showing ' + visible.value.length + ' of ' + total : total;
 } );
 const activeLabels = computed( () =>
@@ -83,6 +64,14 @@ const activeLabels = computed( () =>
         .filter( Boolean ),
 );
 const canClear = computed( () => search.value.trim() || activeLabels.value.length );
+const summary = computed( () =>
+    filterSummary(
+        search.value,
+        ...activeLabels.value,
+        sort.value && props.sortOptions.find( ( option ) => option.key === sort.value )?.label,
+    ),
+);
+useTitleContext( () => summary.value );
 
 // A compact catalog has no sidebar or extra wrappers around its controls and results.
 const Contents = ( _, { slots } ) => slots.default();
@@ -103,7 +92,18 @@ function updateAddress() {
 updateAddress();
 
 let catalogObserver;
+function startPrint() {
+    printing.value = true;
+}
+function endPrint() {
+    printing.value = false;
+}
 onMounted( () => {
+    // Printing includes every match without changing the shared URL or the on-screen page.
+    if ( props.printable && Number.isFinite( props.limit ) ) {
+        window.addEventListener( 'beforeprint', startPrint );
+        window.addEventListener( 'afterprint', endPrint );
+    }
     if ( !hasFilterPanel || !( 'IntersectionObserver' in window ) ) return;
     let listInView = false;
     catalogObserver = new IntersectionObserver( ( changes ) => {
@@ -119,14 +119,16 @@ onMounted( () => {
     catalogObserver.observe( info.value );
     catalogObserver.observe( list.value );
 } );
-onUnmounted( () => catalogObserver?.disconnect() );
+onUnmounted( () => {
+    window.removeEventListener( 'beforeprint', startPrint );
+    window.removeEventListener( 'afterprint', endPrint );
+    catalogObserver?.disconnect();
+} );
 
 async function returnToFilters() {
     filtersOpen.value = true;
     await nextTick();
-    const target = filterToggle.value?.getClientRects().length
-        ? filterToggle.value
-        : controls.value;
+    const target = filterToggle.value?.getClientRects().length ? filterToggle.value : input.value;
     target.focus( { preventScroll: true } );
     controls.value.scrollIntoView( { block: 'start' } );
 }
@@ -143,10 +145,13 @@ watch( [ search, selected, sort ], async () => {
         info.value.scrollIntoView( { block: 'start' } );
     }
 } );
+function removeSelections( field ) {
+    for ( const { key } of selectors ) if ( !field || key === field ) selected[ key ] = '';
+    input.value.focus();
+}
 function clearFilters() {
     search.value = '';
-    for ( const { key } of selectors ) selected[ key ] = '';
-    input.value.focus();
+    removeSelections();
 }
 async function showMore() {
     const next = visible.value.length;
@@ -159,6 +164,9 @@ async function showMore() {
     if ( first ) {
         first.tabIndex = -1;
         first.focus( { preventScroll: true } );
+        if ( first.getBoundingClientRect().bottom > window.innerHeight ) {
+            first.scrollIntoView( { block: 'start' } );
+        }
     }
 }
 </script>
@@ -175,8 +183,7 @@ async function showMore() {
             ref="controls"
             :class="searchLabel ? 'catalog-panel' : 'filters'"
             role="search"
-            :aria-label="searchLabel"
-            :tabindex="hasFilterPanel ? -1 : undefined"
+            :aria-label="searchLabel || placeholder"
         >
             <component :is="searchLabel ? 'label' : Contents" class="filter-field">
                 {{ searchLabel
@@ -248,9 +255,10 @@ async function showMore() {
             </p>
         </div>
         <component :is="searchLabel ? 'div' : Contents" class="catalog-results">
+            <p v-if="printable && summary" class="print-only">{{ summary }}</p>
             <div ref="info" class="result-info">
                 <span role="status">{{ resultSummary }}</span>
-                <label v-if="sortOptions.length" class="catalog-sort">
+                <label v-if="sortOptions.length && matchedItems.length > 1" class="catalog-sort">
                     Sort by
                     <select v-model="sort">
                         <option v-for="option in sortOptions" :key="option.key" :value="option.key">
@@ -259,8 +267,20 @@ async function showMore() {
                     </select>
                 </label>
                 <!-- Clear copy feedback and manual links when the results change. -->
-                <div v-if="$slots.action" :key="listHash" class="result-action">
-                    <slot name="action" :items="matchedItems" />
+                <div
+                    v-if="$slots.action && matchedItems.length"
+                    :key="listHash"
+                    class="result-action"
+                >
+                    <slot name="action" :items="matchedItems" :results-url="resultsUrl" />
+                    <!-- Some browsers return from window.print() before they finish printing. -->
+                    <PrintControl
+                        v-if="printable"
+                        @prepare="preparingPrint = true"
+                        @finish="preparingPrint = false"
+                    >
+                        Print {{ itemCount( matchedItems.length ) }}
+                    </PrintControl>
                 </div>
                 <button
                     v-if="!searchLabel"
@@ -300,7 +320,30 @@ async function showMore() {
                         />
                     </template>
                     <p v-if="!visible.length" class="empty">
-                        <slot name="empty" :selected="selected" :search="search">
+                        <template
+                            v-if="alternatives.length || ( search.trim() && searchMatches.length )"
+                        >
+                            No matches with these filters.
+                            <button
+                                v-for="{ key, field, count } in alternatives"
+                                :key="key"
+                                type="button"
+                                class="broaden-search"
+                                @click="removeSelections( key )"
+                            >
+                                Show {{ itemCount( count ) }} without the
+                                {{ field.toLowerCase() }} filter
+                            </button>
+                            <button
+                                v-if="search.trim()"
+                                type="button"
+                                class="broaden-search"
+                                @click="removeSelections()"
+                            >
+                                Show {{ itemCount( searchMatches.length ) }} without filters
+                            </button>
+                        </template>
+                        <slot v-else name="empty" :selected="selected" :search="search">
                             {{
                                 selectors.length
                                     ? 'No matches. Try another term or clear the filters.'

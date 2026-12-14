@@ -1,10 +1,12 @@
 <script setup>
 import { computed } from 'vue';
-import { figureLink, gallerySections } from '../../data/gallery.js';
+import { figureLink, gallery, gallerySections } from '../../data/gallery.js';
 import { matchingGalleryGroups } from '../../js/gallery-filter.js';
-import { BackLink, imageUrl, openViewer } from '../../js/ui.js';
+import { searchSequence } from '../../js/search.js';
+import { BackLink, openViewer } from '../../js/ui.js';
 import CopyControl from '../components/CopyControl.vue';
 import GalleryRelated from '../components/GalleryRelated.vue';
+import SiteImage from '../components/SiteImage.vue';
 
 const props = defineProps( { figure: { type: Object, required: true } } );
 const topic = computed( () =>
@@ -14,21 +16,27 @@ const topic = computed( () =>
 const [ path, params ] = ( history.state?.from || '' ).split( '?' );
 const [ section, topicId, detail ] = path.split( '/' );
 const query = new URLSearchParams( params ).get( 'q' )?.trim();
-const matches =
-    section === '#gallery' && !detail && query && !history.state?.fromSearch
-        ? matchingGalleryGroups( topicId, query ).flatMap( ( group ) => group.figures )
-        : [];
+const matches = history.state?.fromSearch
+    ? searchSequence( gallery, figureLink, history.state.searchQuery )
+    : section === '#gallery' && !detail && query
+      ? matchingGalleryGroups( topicId, query ).flatMap( ( group ) => group.figures )
+      : [];
 const fromResults = computed( () => matches.includes( props.figure ) );
 const photos = computed( () => ( fromResults.value ? matches : topic.value.photos ) );
 const index = computed( () => photos.value.indexOf( props.figure ) );
 function adjacent( offset ) {
     const series = photos.value;
-    return figureLink( series[ ( index.value + offset + series.length ) % series.length ] );
+    return series[ ( index.value + offset + series.length ) % series.length ];
 }
+const previous = computed( () => adjacent( -1 ) );
+const next = computed( () => adjacent( 1 ) );
 
 function enlarge( event ) {
     event.currentTarget.focus( { preventScroll: true } );
-    const images = photos.value.map( ( figure ) => [ figure.file, figure.caption ] );
+    const images = photos.value.map( ( { file, caption, credit } ) => [
+        file,
+        credit ? caption + ' · ' + credit : caption,
+    ] );
     openViewer( images, index.value );
 }
 
@@ -44,11 +52,27 @@ const permalink = computed( () => new URL( figureLink( props.figure ), location.
                 class="figure-steps"
                 :aria-label="fromResults ? 'Matching figures' : 'Figures in this topic'"
             >
-                <a :href="adjacent( -1 )" class="figure-prev">← Previous</a>
+                <a
+                    :href="figureLink( previous )"
+                    class="figure-prev"
+                    rel="prev"
+                    :title="previous.caption"
+                    :aria-label="'Previous figure, ' + previous.caption"
+                    aria-keyshortcuts="ArrowLeft"
+                    >← Previous</a
+                >
                 <span
                     >{{ index + 1 }} of {{ photos.length }}{{ fromResults ? ' matches' : '' }}</span
                 >
-                <a :href="adjacent( 1 )" class="figure-next">Next →</a>
+                <a
+                    :href="figureLink( next )"
+                    class="figure-next"
+                    rel="next"
+                    :title="next.caption"
+                    :aria-label="'Next figure, ' + next.caption"
+                    aria-keyshortcuts="ArrowRight"
+                    >Next →</a
+                >
             </nav>
             <span v-else-if="fromResults">1 matching figure</span>
         </div>
@@ -63,7 +87,13 @@ const permalink = computed( () => new URL( figureLink( props.figure ), location.
                         aria-haspopup="dialog"
                         @click="enlarge"
                     >
-                        <img loading="eager" :src="imageUrl( figure.file )" :alt="figure.caption" />
+                        <SiteImage
+                            loading="eager"
+                            size="original"
+                            :file="figure.file"
+                            :alt="figure.caption"
+                            fallback="Preview unavailable"
+                        />
                         <span>Enlarge</span>
                     </button>
                     <figcaption>
@@ -94,20 +124,26 @@ const permalink = computed( () => new URL( figureLink( props.figure ), location.
                     "
                 >
                     <a
-                        v-for="item in photos"
+                        v-for="( item, position ) in photos"
                         :key="item.id"
                         :href="figureLink( item )"
                         :title="item.caption"
+                        :aria-label="item.caption"
                         :aria-current="item === figure ? 'page' : undefined"
                     >
-                        <img loading="lazy" :src="imageUrl( item.file )" :alt="item.caption" />
+                        <SiteImage
+                            loading="lazy"
+                            :file="item.file"
+                            alt=""
+                            :fallback="String( position + 1 )"
+                        />
                     </a>
                 </nav>
             </div>
-            <aside>
+            <div>
                 <p>{{ topic.summary }}</p>
                 <GalleryRelated :topic="topic" :figure="figure" />
-            </aside>
+            </div>
         </div>
     </article>
 </template>

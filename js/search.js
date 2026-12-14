@@ -1,13 +1,31 @@
-import { normalize, matchesQuery, directoryText, phdLabel, projectText } from './catalog.js';
+import {
+    normalize,
+    matchesQuery,
+    matchingPassage,
+    directoryText,
+    nameInitials,
+    phdLabel,
+    profileNames,
+    projectText,
+} from './catalog.js';
+import { dateText } from './dates.js';
+import { newsPreview } from './news-preview.js';
 import { sections } from './sections.js';
 import { lead, researchers, formerMembers, visitors, collaborators } from '../data/people.js';
 import { dissertationLink, dissertations } from '../data/dissertations.js';
-import { publicationLink, publicationText, thesisText } from './bibliography.js';
+import {
+    byline,
+    displayName,
+    publicationLink,
+    publicationText,
+    thesisText,
+} from './bibliography.js';
 import { publications } from '../data/publications.js';
-import { areas, group, resources, seminar } from '../data/group.js';
+import { areas, bibliographies, group, groupLunch, resources, seminar } from '../data/group.js';
 import { news, newsText } from '../data/news.js';
 import { projects, projectLink } from '../data/projects.js';
 import { gallerySections, figureLink } from '../data/gallery.js';
+import { figureText } from './gallery-filter.js';
 import { meeting, semesters } from '../data/seminars.js';
 import {
     archive,
@@ -21,40 +39,76 @@ import {
 
 function profileLabel( person ) {
     if ( person.leader ) return 'Group leader';
-    if ( !formerMembers.includes( person ) ) return person.role;
+    if ( !formerMembers.includes( person ) ) return person.academicTitle || person.role;
     return 'Alumni · ' + ( person.phdYear ? phdLabel( person ) : person.role );
 }
 
+function contextPreview( query, heading, details ) {
+    if ( !query ) return;
+    const matches = matchesQuery( query );
+    const shown = normalize( heading );
+    if ( matches( shown ) ) return;
+    return matchingPassage( details, ( text ) => matches( shown + ' ' + normalize( text ) ) );
+}
+
 const pageDetails = {
+    '#home': [
+        'CM³ group website',
+        group.title,
+        group.department,
+        group.university,
+        group.focus,
+        'Spherical Voronoi mesh',
+    ].join( ' ' ),
+    '#research': [
+        ...group.overview,
+        'Collaborations',
+        'Student and postdoctoral research opportunities',
+    ].join( ' ' ),
+    '#people': 'Current members, faculty, postdocs and students',
     '#people/dissertations': 'Doctoral dissertations',
     '#people/visitors': 'Visiting scientists and students',
     '#people/collaborators': 'Collaborating institutions',
     '#publications/saved': 'Saved papers',
+    '#publications': bibliographies.map( ( [ name ] ) => name ).join( ' ' ),
+    '#news': 'RSS feed',
+    '#seminars': 'Seminars and events',
+    '#contact': [
+        'Email, office phone and address',
+        lead.name,
+        lead.email,
+        group.phone,
+        group.phone.replace( /\D/g, '' ),
+        'Building map and accessibility',
+        ...group.address,
+        ...group.affiliations.map( ( [ name ] ) => name ),
+    ].join( ' ' ),
     [ archive ]: seminar.description,
 };
 
+let cachedIndex;
 export function searchIndex() {
+    if ( cachedIndex ) return cachedIndex;
     const entries = [];
+    // Collections with a results link must match the same records as their catalog.
+    function addRecord( scope, label, url, type, text, options ) {
+        entries.push( {
+            scope,
+            label,
+            url,
+            type,
+            text: normalize( text ),
+            title: normalize( label ),
+            ...options,
+        } );
+    }
     function add( scope, rows, sectionPage = false ) {
         for ( const [ label, url, type, ...fields ] of rows ) {
-            entries.push( {
-                scope,
-                sectionPage,
-                label,
-                url,
-                type,
-                title: normalize( label ),
-                text: normalize( [ label, type, ...fields ].join( ' ' ) ),
-            } );
+            addRecord( scope, label, url, type, [ label, type, ...fields ].join( ' ' ), { sectionPage } );
         }
     }
     add( 'pages', [
-        ...sections.map( ( [ name, url ] ) => [
-            name,
-            url,
-            'Page',
-            url === '#contact' ? [ lead.email, group.phone, ...group.address ].join( ' ' ) : '',
-        ] ),
+        ...sections.map( ( [ name, url ] ) => [ name, url, 'Page', pageDetails[ url ] ] ),
         [ 'Site map', '#sitemap', 'Page', 'Navigation sitemap' ],
     ] );
     for ( const [ name, path, pages ] of sections ) {
@@ -78,20 +132,29 @@ export function searchIndex() {
         ] ),
         ...resources.map( ( [ label ] ) => [ label, '#resources', 'Resources' ] ),
     ] );
+    for ( const person of researchers ) {
+        const type = profileLabel( person );
+        addRecord(
+            'people',
+            person.name,
+            '#people/' + person.id,
+            type,
+            [ directoryText( person ), type, person.leader ? person.email : '' ].join( ' ' ),
+            {
+                preview: ( query ) =>
+                    contextPreview( query, person.name + ' ' + type, [
+                        person.detail,
+                        person.bio,
+                        person.academicTitle,
+                    ] ),
+            },
+        );
+    }
     add( 'people', [
-        ...researchers.map( ( p ) => [
-            p.name,
-            '#people/' + p.id,
-            profileLabel( p ),
-            directoryText( p ),
-            p.academicTitle,
-            p.orcid,
-            p.leader ? p.email : '',
-        ] ),
         ...dissertations.map( ( thesis ) => [
             thesis.title,
             dissertationLink( thesis ),
-            'Dissertation · ' + thesis.year,
+            'Dissertation · ' + thesis.year + ' · ' + displayName( thesis.author ),
             thesisText( thesis ),
         ] ),
         ...visitors.map( ( p ) => [
@@ -107,19 +170,37 @@ export function searchIndex() {
             directoryText( p ),
         ] ),
     ] );
-    add(
-        'news',
-        news.map( ( story ) => [
+    for ( const story of news ) {
+        addRecord(
+            'news',
             story.title,
             '#news/' + story.id,
-            story.date ? 'News · ' + story.date.slice( 0, 4 ) : 'News',
+            story.date ? 'News · ' + dateText( story.date ) : 'News',
             newsText( story ),
-        ] ),
-    );
-    add(
-        'projects',
-        projects.map( ( p ) => [ p.title, projectLink( p ), 'Project · ' + p.years, projectText( p ) ] ),
-    );
+            { preview: ( query ) => newsPreview( story, query )?.text },
+        );
+    }
+    for ( const project of projects ) {
+        const type = [ 'Project', project.years, project.sponsor ].join( ' · ' );
+        addRecord( 'projects', project.title, projectLink( project ), type, projectText( project ), {
+            preview: ( query ) =>
+                contextPreview( query, project.title + ' ' + type, [
+                    ...( project.awards || [] ).map( ( award ) =>
+                        [
+                            award.label || 'Award ' + award.id,
+                            award.pi,
+                            award.coPi,
+                            award.institution,
+                        ]
+                            .filter( Boolean )
+                            .join( ' · ' ),
+                    ),
+                    project.summary,
+                    ...( project.paragraphs || [] ),
+                    project.paperNote,
+                ] ),
+        } );
+    }
     add(
         'gallery',
         gallerySections.flatMap( ( section ) => [
@@ -128,13 +209,20 @@ export function searchIndex() {
                 figure.caption,
                 figureLink( figure ),
                 'Figure · ' + ( section.label || section.title ),
-                section.title,
-                figure.description,
-                figure.credit,
+                figureText( section, figure ),
             ] ),
         ] ),
     );
     add( 'seminars', [
+        [
+            'Group lunch',
+            '#seminars',
+            'Events · ' + seminarDateLabel( groupLunch.date ) + ' · ' + groupLunch.guest,
+            groupLunch.date,
+            groupLunch.venue,
+            groupLunch.photo[ 1 ],
+            ...nameInitials( groupLunch.guest.replace( /^Prof\. /, '' ) ),
+        ],
         [
             meeting.title,
             program,
@@ -151,6 +239,7 @@ export function searchIndex() {
                 entry.title && date,
                 entry.start,
                 entry.online ? 'Online' : entry.room,
+                entry.speaker,
             ];
             return [
                 entry.title || date,
@@ -161,39 +250,59 @@ export function searchIndex() {
             ];
         } ),
     ] );
-    // Use exactly the same matching text as the full publication list.
     for ( const paper of publications ) {
-        entries.push( {
-            scope: 'publications',
-            label: paper.title,
-            url: publicationLink( paper ),
-            type: 'Publication · ' + paper.year,
-            title: normalize( paper.title ),
-            text: normalize( publicationText( paper ) ),
-        } );
+        const kind = paper.book ? 'Book' : paper.status || 'Publication';
+        addRecord(
+            'publications',
+            paper.title,
+            publicationLink( paper ),
+            [ kind, paper.year, paper.journal ].filter( Boolean ).join( ' · ' ),
+            publicationText( paper ),
+            { preview: () => byline( paper ) },
+        );
     }
+    cachedIndex = entries;
     return entries;
 }
 
-const variants = new Map(
-    researchers.flatMap( ( person ) =>
-        ( person.publishedAs || [] ).map( ( name ) => [ normalize( name ), '#people/' + person.id ] ),
-    ),
+// Keep the search ranking while moving between records of the same kind.
+export function searchSequence( items, link, query ) {
+    if ( !query?.trim() ) return items;
+    const records = new Map( items.map( ( item ) => [ link( item ), item ] ) );
+    return findResults( searchIndex(), query )
+        .map( ( result ) => records.get( result.url ) )
+        .filter( Boolean );
+}
+
+const profileTerms = new Map(
+    researchers.map( ( person ) => [
+        '#people/' + person.id,
+        new Set( profileNames( person ).map( normalize ) ),
+    ] ),
 );
+
+export function inSection( rows, scope ) {
+    if ( !scope ) return rows;
+    return rows.filter( ( item ) => scope === item.scope || ( scope === 'pages' && item.sectionPage ) );
+}
 
 export function findResults( index, query, scope = '' ) {
     if ( !query.trim() && !scope ) return index.filter( ( item ) => item.type === 'Page' );
     const matches = matchesQuery( query );
     const exact = normalize( query );
-    const profile = variants.get( exact );
+    const words = ' ' + exact + ' ';
     const rank = ( item ) => {
-        if ( item.label === query.trim() ) return 4;
-        if ( item.title === exact || profile === item.url ) return 3;
+        if ( item.label === query.trim() ) return 5;
+        if ( item.title === exact || profileTerms.get( item.url )?.has( exact ) ) return 4;
+        // Prefer a complete word (Lin) over the start of a different name (Ling).
+        if ( ( ' ' + item.title + ' ' ).includes( words ) ) return 3;
         if ( item.title.startsWith( exact ) ) return 2;
         return Number( matches( item.title ) );
     };
-    const inScope = ( item ) =>
-        !scope || scope === item.scope || ( scope === 'pages' && item.sectionPage );
-    const results = index.filter( ( item ) => inScope( item ) && matches( item.text ) );
-    return results.sort( ( a, b ) => rank( b ) - rank( a ) );
+    const results = inSection( index, scope ).filter( ( item ) => matches( item.text ) );
+    if ( !exact ) return results;
+    return results
+        .map( ( item ) => ( { item, rank: rank( item ) } ) )
+        .sort( ( a, b ) => b.rank - a.rank )
+        .map( ( row ) => row.item );
 }

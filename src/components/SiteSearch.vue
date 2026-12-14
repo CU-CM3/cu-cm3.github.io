@@ -1,12 +1,14 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
-import { findResults, searchIndex } from '../../js/search.js';
+import { findResults, inSection, searchIndex } from '../../js/search.js';
+import { SearchText } from '../../js/ui.js';
 import SiteMapLinks from './SiteMapLinks.vue';
 
 const dialog = ref( null );
 const input = ref( null );
 const list = ref( null );
 const more = ref( null );
+const otherSections = ref( null );
 const allMatches = ref( null );
 const touchInput = window.matchMedia( '(any-pointer: coarse)' );
 const visibleArea = ref( null );
@@ -19,18 +21,46 @@ const viewportStyle = computed(
 );
 const query = ref( '' );
 const scope = ref( '' );
+const sections = [
+    [ '', 'All sections' ],
+    [ 'people', 'People' ],
+    [ 'publications', 'Publications' ],
+    [ 'projects', 'Projects' ],
+    [ 'gallery', 'Gallery' ],
+    [ 'news', 'News' ],
+    [ 'seminars', 'Seminars' ],
+    [ 'pages', 'Pages and resources' ],
+];
 const batch = 15;
 const limit = ref( batch );
 const index = computed( searchIndex );
-const showMap = computed( () => !query.value.trim() && !scope.value );
-const rows = computed( () =>
-    showMap.value ? [] : findResults( index.value, query.value.trim(), scope.value ),
+const text = computed( () => query.value.trim() );
+const showMap = computed( () => !text.value && !scope.value );
+const matches = computed( () => {
+    if ( showMap.value ) return [];
+    return text.value ? findResults( index.value, text.value ) : index.value;
+} );
+const options = computed( () =>
+    sections.map( ( [ value, name ] ) => ( {
+        value,
+        label: text.value ? name + ' (' + inSection( matches.value, value ).length + ')' : name,
+    } ) ),
 );
+const rows = computed( () => inSection( matches.value, scope.value ) );
+const visible = computed( () =>
+    rows.value.slice( 0, limit.value ).map( ( row ) => ( { ...row, detail: row.preview?.( text.value ) } ) ),
+);
+const otherCount = computed( () => ( rows.value.length ? 0 : matches.value.length ) );
 const remaining = computed( () => Math.max( 0, rows.value.length - limit.value ) );
-const papers = computed( () => rows.value.filter( ( row ) => row.scope === 'publications' ).length );
-const allPapers = computed( () => {
-    const text = query.value.trim();
-    return text ? '#publications?' + new URLSearchParams( { q: text } ) : '#publications';
+const catalog = computed( () => {
+    const section = scope.value || 'publications';
+    if ( ![ 'publications', 'projects', 'news' ].includes( section ) ) return;
+    const count = inSection( rows.value, section ).length;
+    if ( !count || ( !scope.value && count <= 6 ) ) return;
+    const query = text.value ? '?' + new URLSearchParams( { q: text.value } ) : '';
+    const noun = { publications: 'publication', projects: 'project', news: 'news item' }[ section ];
+    const label = count === 1 ? 'View in ' + section : 'View all ' + count + ' ' + noun + 's';
+    return { label, href: '#' + section + query };
 } );
 const count = computed( () =>
     showMap.value
@@ -54,6 +84,12 @@ async function showMore() {
     limit.value += batch;
     await nextTick();
     resultLinks()[ start ]?.focus();
+}
+
+async function showAllSections() {
+    scope.value = '';
+    await nextTick();
+    resultLinks()[ 0 ]?.focus();
 }
 
 // The on-screen keyboard can cover part of a fixed dialog without resizing the page.
@@ -106,13 +142,27 @@ function shortcut( event ) {
         return;
     if ( document.querySelector( '#viewer[open]' ) ) return;
     event.preventDefault();
-    if ( dialog.value.open ) input.value.select();
-    else open();
+    if ( dialog.value.open ) {
+        input.value.focus();
+        input.value.select();
+        return;
+    }
+    // Opening search hides the compact menu, including the link that had focus.
+    if ( document.activeElement.closest( '#menu.open' ) )
+        document.getElementById( 'menu-toggle' ).focus();
+    open();
 }
 
 function navigateResults( event ) {
     if ( event.isComposing || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey )
         return;
+    // Some search inputs otherwise consume the first Escape to clear the text.
+    if ( event.key === 'Escape' ) {
+        event.preventDefault();
+        forgetResults();
+        dialog.value.close();
+        return;
+    }
     const active = event.target;
     if ( active === input.value && event.key === 'Enter' && !showMap.value ) {
         event.preventDefault();
@@ -121,6 +171,7 @@ function navigateResults( event ) {
     }
     if ( ![ 'ArrowDown', 'ArrowUp' ].includes( event.key ) ) return;
     const links = resultLinks();
+    if ( otherSections.value ) links.push( otherSections.value );
     if ( !links.length ) return;
     const down = event.key === 'ArrowDown';
     const position = links.indexOf( active );
@@ -233,38 +284,52 @@ onUnmounted( () => {
             />
             <div class="search-scope">
                 <select v-model="scope" aria-label="Search section">
-                    <option value="">All sections</option>
-                    <option value="people">People</option>
-                    <option value="publications">Publications</option>
-                    <option value="projects">Projects</option>
-                    <option value="gallery">Gallery</option>
-                    <option value="news">News</option>
-                    <option value="seminars">Seminars</option>
-                    <option value="pages">Pages and resources</option>
+                    <option v-for="option in options" :key="option.value" :value="option.value">
+                        {{ option.label }}
+                    </option>
                 </select>
             </div>
         </div>
         <div class="search-summary">
             <span role="status">{{ count }}</span>
             <a
+                v-if="catalog"
                 ref="allMatches"
                 class="all-matches"
-                :hidden="papers <= 6"
-                :href="allPapers"
+                :href="catalog.href"
                 @click="follow"
-                >View all {{ papers }} publications</a
+                >{{ catalog.label }}</a
             >
         </div>
         <div ref="list" class="search-list" @click="follow">
             <SiteMapLinks v-if="showMap" />
             <div v-else id="results">
-                <a v-for="( row, i ) in rows.slice( 0, limit )" :key="i" :href="row.url"
-                    ><small>{{ row.type }}</small
-                    >{{ row.label }}</a
-                >
-                <p v-if="!rows.length" class="empty">
-                    No matches. Try another term or search all sections.
-                </p>
+                <a v-for="row in visible" :key="row.url + row.label" :href="row.url">
+                    <small>{{ row.type }}</small>
+                    <SearchText :text="row.label" :query="text" />
+                    <small v-if="row.detail" class="result-detail">
+                        <SearchText :text="row.detail" :query="text" />
+                    </small>
+                </a>
+                <template v-if="!rows.length">
+                    <p class="empty">
+                        {{
+                            otherCount
+                                ? 'No matches in this section.'
+                                : 'No matches. Check the spelling or try fewer words.'
+                        }}
+                    </p>
+                    <button
+                        v-if="otherCount"
+                        ref="otherSections"
+                        class="search-more"
+                        type="button"
+                        @click="showAllSections"
+                    >
+                        Show {{ otherCount }} {{ otherCount === 1 ? 'result' : 'results' }} across
+                        all sections
+                    </button>
+                </template>
             </div>
             <button
                 ref="more"

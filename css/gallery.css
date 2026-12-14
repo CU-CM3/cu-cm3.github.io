@@ -23,6 +23,7 @@
 .figure-detail {
     padding-top: 30px;
 }
+.gallery-actions,
 .figure-nav,
 .figure-steps,
 .figure-tools {
@@ -78,13 +79,16 @@
 .figure-related li {
     max-width: 76ch;
 }
-.figure-enlarge span {
+.figure-enlarge > span:last-child {
     position: absolute;
     right: 15px;
     bottom: 10px;
     color: var(--blue);
     font-size: 0.86rem;
     font-weight: 550;
+}
+.figure-enlarge .photo-unavailable {
+    padding-block: 4rem;
 }
 .figure-enlarge:hover {
     border-color: var(--blue);
@@ -115,6 +119,7 @@
 .figure-strip a {
     display: grid;
     place-items: center;
+    min-height: 56px;
     padding: 4px;
     border: 1px solid var(--line);
     border-radius: 4px;
@@ -144,6 +149,9 @@
     font-size: 0.92rem;
     line-height: 1.5;
     margin: 0 0 18px;
+}
+.figure-related a:has(+ small) {
+    text-decoration: underline;
 }
 @media (max-width: 60rem) {
     .figure-layout {

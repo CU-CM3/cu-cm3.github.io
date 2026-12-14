@@ -3,7 +3,8 @@ export const group = {
     department: 'Applied Physics and Applied Mathematics',
     university: 'Columbia University',
     address: [ '535C Mudd Building, MC 4701', '500 West 120th Street', 'New York, NY 10027' ],
-    phone: '(212) 854-8257',
+    phone: '(212) 853-0689',
+    building: 'https://operations.cufo.columbia.edu/content/mudd-building',
     focus: 'We develop mathematical models and algorithms to study complex systems across scales.',
     overview: [
         'We study how mathematical models describe systems at different scales. We design algorithms for these models and test how accurately simulations represent physical processes.',
@@ -23,7 +24,7 @@ export const areas = [
         papers: [ '10.1090/mcom/4064', '10.1137/19m1243750', '10.1137/13091631x' ],
         topics: [ 'Nonlocal models', 'Numerical analysis', 'Discretization' ],
         title: 'Numerical analysis and computation',
-        description: 'Nonlocal models, applied analysis, and parallel and adaptive algorithms.',
+        description: 'Parallel and adaptive algorithms, nonlocal models and applied analysis.',
         examples:
             'How can one numerical method describe both local and nonlocal interactions? We study what happens as the mesh spacing and the interaction distance both decrease. We also examine how to impose boundary conditions and couple models across material interfaces.',
     },
@@ -56,7 +57,7 @@ export const areas = [
 
 export const colloquium = [
     'Applied Mathematics Colloquium',
-    'https://apam.columbia.edu/applied-mathematics-colloquium',
+    'https://www.apam.columbia.edu/physics-math/academics/seminars/applied-mathematics-colloquium',
 ];
 
 export const resources = [
@@ -67,7 +68,7 @@ export const resources = [
     colloquium,
     [ 'Columbia SIAM Student Chapter', 'https://columbiasiam.github.io/' ],
     [ 'Columbia NSF TRIPODS Institute', 'https://www.columbia.edu/~jw2966/TRIPODS.html' ],
-    [ 'Lecture slides', 'https://www.youtube.com/watch?v=SsbiyzkEeSs&t=2s' ],
+    [ 'Lecture slides on YouTube', 'https://www.youtube.com/watch?v=SsbiyzkEeSs&t=2s' ],
     [ 'Web of Science', 'https://www.webofscience.com/' ],
     [ 'MathSciNet', 'https://mathscinet.ams.org/' ],
     [ 'Google Scholar', 'https://scholar.google.com/' ],
@@ -78,7 +79,7 @@ export const resources = [
     [ 'Bill Layton’s guide to a 20-minute talk', 'https://www.math.pitt.edu/~wjl/class.html' ],
     [
         'Data Science Institute postdoctoral program',
-        'https://datascience.columbia.edu/post-doctoral-fellows-program',
+        'https://datascience.columbia.edu/research/postdoctoral-fellows-program',
     ],
 ];
 
@@ -93,7 +94,7 @@ export const seminar = {
         'CM³ members, collaborators and visitors present their research at group seminars.',
     photo: [
         'group/cm3-group-11-16-2022.webp',
-        'CM³ seminar in Mudd 417, November 16, 2022 at 1 p.m.',
+        'CM³ seminar in Mudd 417 on November 16, 2022, at 1 p.m.',
     ],
 };
 

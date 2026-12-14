@@ -77,7 +77,7 @@ export const gallerySections = [
                 file: 'gallery/vor15thum_10128.webp',
                 caption: 'Voronoi cells with marked centers',
                 description:
-                    'Each polygon contains a single marked point. Look at the changes in the number of sides from one cell to the next.',
+                    'Each polygon contains a single marked point. The number of sides varies from cell to cell.',
             },
             {
                 id: 'hexagonal-rows',
@@ -91,7 +91,7 @@ export const gallerySections = [
                 file: 'gallery/vor15bn_10125.webp',
                 caption: 'Diagonal and rectangular arrangements of cells',
                 description:
-                    'In the first two panels the cell edges form diagonal bands. In the third, many of the edges align with the sides of the square.',
+                    'In the first two panels, the cell edges form diagonal bands. In the third panel, many edges align with the sides of the square.',
             },
             {
                 id: 'mixed-polygons',
@@ -281,7 +281,7 @@ export const gallerySections = [
                 file: 'gallery/melt_10026.gif',
                 caption: 'Four stages of vortex lattice melting',
                 description:
-                    'In the first panel, the bright spots are separate. In the later panels they spread into broader bands.',
+                    'In the first panel, the bright spots are separate. In the later panels, they spread into broader bands.',
                 credit: 'Simulation by Qiang',
             },
             {

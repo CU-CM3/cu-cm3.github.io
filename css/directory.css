@@ -15,8 +15,37 @@
     column-gap: clamp(24px, 4vw, 52px);
     padding: 8px 0 38px;
 }
-.group-leader .person-portrait {
+.group-leader > :is(.person-portrait, .portrait-open) {
     grid-row: 1 / 3;
+}
+:is(.person-portrait, .portrait-open) {
+    max-width: var(--portrait-limit, 100%);
+}
+.portrait-open {
+    display: block;
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    aspect-ratio: 1;
+    border-radius: 4px;
+    background: var(--tint);
+    cursor: zoom-in;
+}
+.portrait-open svg {
+    position: absolute;
+    inset: auto 5px 5px auto;
+    width: min(30%, 1.75rem);
+    padding: 3px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 94%);
+    stroke: var(--ink);
+    fill: none;
+    stroke-width: 1.6;
+}
+@media (hover: hover) {
+    .portrait-open:not(:hover, :focus-visible) svg {
+        opacity: 0;
+    }
 }
 .person-portrait {
     display: block;
@@ -25,6 +54,22 @@
     object-fit: cover;
     object-position: center 30%;
     border-radius: 4px;
+}
+.portrait-open img {
+    border-radius: 0;
+}
+.portrait-initials,
+.portrait-open:has(.photo-unavailable) {
+    container-type: inline-size;
+    background: #e4f0f9;
+}
+.portrait-initials > span,
+.portrait-open .photo-unavailable {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    color: #245888;
+    font: 400 40cqi/1 var(--serif);
 }
 .leader-name h2 {
     margin: 10px 0 12px;
@@ -48,6 +93,14 @@
 .profile-links {
     margin-top: 18px;
 }
+.profile-links .copy {
+    color: var(--blue);
+    font-weight: 550;
+    min-height: 44px;
+}
+.profile-links .copy:hover {
+    text-decoration: underline;
+}
 .member-list,
 .people-list .entries {
     display: grid;
@@ -65,19 +118,28 @@
     border-top: 1px solid var(--line);
     font-size: 0.93rem;
 }
+.person-heading {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.75rem, 1.4vw, 1.25rem);
+    margin-bottom: 1rem;
+}
+.person-heading > :is(.portrait-open, .person-portrait) {
+    width: min(32%, clamp(5.25rem, 8.5vw, 7.5rem));
+    flex: none;
+}
+.alumni-directory .person-heading > :is(.portrait-open, .person-portrait) {
+    width: min(32%, clamp(5.25rem, 7vw, 6.25rem));
+}
 .person-name {
+    min-width: 0;
     font-size: clamp(1.2rem, 1.5vw, 1.45rem);
-    margin: 0 0 0.85rem;
+    margin: 0;
 }
 .person-name a {
-    display: inline-flex;
-    align-items: center;
-    gap: 1rem;
-    max-width: 100%;
-}
-.person-name .person-portrait {
-    width: clamp(4.75rem, 6.25vw, 6rem);
-    flex: none;
+    display: inline-block;
+    align-content: center;
+    min-height: 44px;
 }
 .person-name .metadata {
     letter-spacing: normal;
@@ -268,6 +330,15 @@
     padding: 17px 0;
     border-bottom: 1px solid var(--line);
 }
+.people-list .record.visitor {
+    display: grid;
+    grid-template-columns: min(28%, 5.5rem) minmax(0, 1fr);
+    align-items: center;
+    gap: 1rem;
+}
+.visitor p {
+    text-wrap: balance;
+}
 .people-list h3 {
     font-size: 1.25rem;
 }
@@ -370,7 +441,7 @@
         grid-template-columns: clamp(10rem, 13vw, 16rem) minmax(12rem, 0.9fr) minmax(0, 2fr);
         column-gap: clamp(24px, 3vw, 60px);
     }
-    .group-leader .person-portrait {
+    .group-leader > :is(.person-portrait, .portrait-open) {
         grid-row: auto;
     }
     .researcher-layout:has(.researcher-work) {
@@ -383,8 +454,8 @@
         grid-template-columns: minmax(0, 1fr);
         gap: 12px;
     }
-    .researcher-layout:has(.researcher-work) .group-leader .person-portrait {
-        max-width: 12rem;
+    .researcher-layout:has(.researcher-work) .group-leader > :is(.person-portrait, .portrait-open) {
+        max-width: min(12rem, var(--portrait-limit, 100%));
     }
     .researcher-work > :first-child {
         margin-top: 0;
@@ -413,7 +484,7 @@
         grid-template-columns: min(32%, 130px) minmax(0, 1fr);
         padding: 0 0 24px;
     }
-    .group-leader .person-portrait {
+    .group-leader > :is(.person-portrait, .portrait-open) {
         grid-row: 1;
     }
     .leader-info {
@@ -436,7 +507,7 @@
     }
 }
 @container person (max-width: 17em) {
-    .group-leader .person-portrait {
+    .group-leader > :is(.person-portrait, .portrait-open) {
         grid-column: 1 / -1;
         grid-row: 1;
         width: min(40%, 8rem);

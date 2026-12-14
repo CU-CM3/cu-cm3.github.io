@@ -1,5 +1,10 @@
 import { dissertations } from './dissertations.js';
 
+const photoProfile = ( url ) => ( { url, imageSource: url } );
+const cm3Directory = 'https://cm3.apam.columbia.edu/people';
+const cm3Archive =
+    'https://web.archive.org/web/20201223015247/https://cm3.apam.columbia.edu/people';
+
 // Roles describe each person's work at CM³. Graduation notices and alumni records identify former members.
 export const people = [
     {
@@ -17,7 +22,7 @@ export const people = [
         image: 'people/qiang-du-columbia-engineering.png',
         email: 'qd2125@columbia.edu',
         office: '535C Mudd, MC 4701',
-        url: 'https://www.engineering.columbia.edu/faculty-staff/directory/qiang-du',
+        ...photoProfile( 'https://www.engineering.columbia.edu/faculty-staff/directory/qiang-du' ),
         bio: 'Qiang Du leads Columbia’s Computational Mathematics and Multiscale Modeling group. He develops nonlocal models and numerical methods to study how materials change phase and how biological membranes deform.',
     },
     {
@@ -26,7 +31,7 @@ export const people = [
         role: 'Faculty',
         academicTitle: 'Chu Assistant Professor',
         image: 'people/qihao-ye.webp',
-        url: 'https://yee172.com/',
+        ...photoProfile( 'https://yee172.com/' ),
         bio: 'Ye’s research spans numerical analysis, scientific computing and machine learning. He develops computational methods for PDEs, nonlocal models, stochastic dynamics and data-driven inference. He also studies how AI can accelerate mathematical research. Ye joined CM³ in 2026 after earning his PhD in mathematics at UC San Diego under the supervision of Prof. Xiaochuan Tian.',
     },
     {
@@ -42,7 +47,7 @@ export const people = [
         name: 'Tian-Yi Zhou',
         role: 'Postdoctoral Researcher',
         image: 'people/tian-yi-zhou.webp',
-        url: 'https://tianyizhougt.github.io/',
+        ...photoProfile( 'https://tianyizhougt.github.io/' ),
         bio: 'Zhou studies how synthetic data can help machine learning systems detect new types of cyberattacks. A postdoctoral fellow at Columbia’s Data Science Institute, Zhou joined CM³ in 2025.',
     },
     {
@@ -57,7 +62,7 @@ export const people = [
         name: 'Peter Jin',
         role: 'PhD Student',
         image: 'people/peter-jin.webp',
-        url: 'https://sites.stat.columbia.edu/tzheng/author/peter-jin/',
+        ...photoProfile( 'https://sites.stat.columbia.edu/tzheng/author/peter-jin/' ),
         bio: 'Jin is a fourth-year PhD student who develops reduced-order models of physical systems and studies uncertainty in climate predictions. He earned his bachelor’s degree in applied mathematics at Columbia in 2023.',
     },
     {
@@ -66,6 +71,7 @@ export const people = [
         name: 'Winston Yu',
         role: 'PhD Student',
         image: 'people/winston-yu.webp',
+        imageSource: 'https://dsc-courses.github.io/dsc80-2022-sp/staff/',
         bio: 'Yu is a fourth-year PhD student who studies stochastic control and mean field games. As an undergraduate, Yu worked with the Geometric Data Analysis Group at UC San Diego.',
     },
     {
@@ -84,6 +90,7 @@ export const people = [
         name: 'Zirui Xu',
         role: 'PhD Student',
         image: 'people/Zirui_Xu_300.webp',
+        imageSource: cm3Directory,
         email: '',
         office: '',
         url: '',
@@ -98,6 +105,9 @@ export const people = [
         name: 'Edith Jin Zhang',
         role: 'PhD Student',
         image: 'people/edith_0.webp',
+        imagePosition: 'center 37%',
+        imageScale: 1.35,
+        imageSource: cm3Directory,
         email: 'ejz2120@columbia.edu',
         office: '535 Mudd',
         url: 'https://www.math.ucla.edu/people/visiting/edith',
@@ -112,6 +122,7 @@ export const people = [
         name: 'Ling Lan',
         role: 'PhD Student',
         image: 'people/LingLan.webp',
+        imageSource: cm3Directory,
         email: 'ling.lan@columbia.edu',
         office: '535 Mudd',
         url: '',
@@ -125,6 +136,7 @@ export const people = [
         name: 'Madison Ann Ihrig',
         role: 'PhD Student',
         image: 'people/madison.webp',
+        imageSource: cm3Directory,
         email: 'mai2127@columbia.edu',
         office: '535 Mudd',
         url: '',
@@ -138,6 +150,9 @@ export const people = [
         name: 'Daozhe Lin',
         role: 'PhD Student',
         image: 'people/daozhe.webp',
+        imagePosition: 'center 40%',
+        imageScale: 1.2,
+        imageSource: cm3Directory,
         email: '',
         office: '',
         url: '',
@@ -151,6 +166,8 @@ export const people = [
         name: 'James M. Scott',
         role: 'Postdoctoral Researcher',
         image: 'people/jame-scott.webp',
+        imageScale: 1.18,
+        imageSource: cm3Directory,
         email: '',
         office: '200 S. W. Mudd, MC 4701, United States',
         url: 'https://cosam.auburn.edu/directory/profile.php?id=jas0422',
@@ -162,6 +179,7 @@ export const people = [
         name: 'Jacek A. Gruca',
         role: 'Postdoctoral Researcher',
         image: 'people/jacek.webp',
+        imageSource: cm3Directory,
         email: '',
         office: '',
         url: 'https://fulbrightscholars.org/grantee/jacek-aleksander-gruca',
@@ -173,10 +191,11 @@ export const people = [
         name: 'Johan Patrik Warnegard',
         role: 'Postdoctoral Researcher',
         image: 'people/Photo_Johan_W.webp',
+        imageSource: cm3Directory,
         email: '',
         office: '',
         url: 'https://www.gu.se/en/about/find-staff/johanwarnegard',
-        bio: 'The Knut and Alice Wallenberg Foundation supported his work through its mathematics program with the Royal Swedish Academy of Sciences.',
+        bio: 'The Knut and Alice Wallenberg Foundation supported Warnegard’s work through its mathematics program with the Royal Swedish Academy of Sciences.',
     },
     {
         id: 'neel-vinod-rakholia',
@@ -189,7 +208,10 @@ export const people = [
         alumnus: true,
         name: 'Neel Vinod Rakholia',
         role: 'Undergraduate Student',
-        image: '',
+        image: 'people/neel-vinod-rakholia.webp',
+        imageSource:
+            'https://www.apam.columbia.edu/sites/default/files/2026-07/fall_2015_newsletter.pdf#page=2',
+        imagePosition: 'center 12%',
         email: '',
         office: '',
         url: '',
@@ -199,7 +221,7 @@ export const people = [
 
 const genealogyPage = 'https://www.mathgenealogy.org/id.php?id=';
 export const genealogy = genealogyPage + '15587&fChrono=1';
-export const jointProjects = 'http://www.columbia.edu/~qd2125/bio.html#proj';
+export const jointProjects = 'https://www.columbia.edu/~qd2125/bio.html#proj';
 
 const pennState = 'Pennsylvania State University';
 const genealogyLink = ( id ) => [ 'Mathematics Genealogy Project', genealogyPage + id ];
@@ -210,14 +232,20 @@ export const alumni = [
         phdYear: 2022,
         role: 'PhD Student',
         name: 'Kuang Huang',
+        image: 'people/kuang-huang.webp',
+        imagePosition: 'center 10%',
+        imageSource: cm3Archive,
         newsId: 'kuang-defended-thesis',
-        bio: 'Huang developed mathematical models of traffic flow for connected and automated vehicles. He also worked on learning physical models from video.',
+        bio: 'Huang developed mathematical models of traffic flow for connected and automated vehicles. He also studied how to learn physical models from video.',
     },
     {
         id: 'hwi-lee',
         phdYear: 2021,
         role: 'PhD Student',
         name: 'Hwi Lee',
+        image: 'people/hwi-lee.webp',
+        imageSource: 'https://www.alphaxiv.org/@hwi-lee',
+        url: 'https://hleemath.github.io/',
         newsId: 'lee-defended-thesis',
         bio: 'Lee studied how nonlocal models can improve particle methods for fluid simulation. He received the Korean Honor Scholarship in 2020.',
     },
@@ -227,6 +255,8 @@ export const alumni = [
         publishedAs: [ 'Rachael T. Keller', 'Rachael Tara Keller' ],
         role: 'PhD Student',
         name: 'Rachael Keller',
+        image: 'people/rachael-keller.webp',
+        imageSource: cm3Archive,
         newsId: 'keller-defended-thesis',
         bio: 'Keller studied how numerical methods can recover dynamical systems from observations. She held an NSF graduate fellowship and interned at Sandia and Fermilab.',
     },
@@ -235,6 +265,10 @@ export const alumni = [
         phdYear: 2019,
         role: 'PhD Student',
         name: 'Yunzhe Tao',
+        image: 'people/yunzhe-tao.webp',
+        imagePosition: 'center 32%',
+        imageScale: 1.25,
+        imageSource: 'https://github.com/yunzhe-tao',
         newsId: 'tao-defended-thesis',
         bio: 'Tao studied how to couple local and nonlocal models. He also worked on machine learning and joined Amazon as a research scientist in 2019.',
     },
@@ -244,12 +278,22 @@ export const alumni = [
         name: 'Xiaoxuan Yu',
         phdYear: 2022,
         phdInstitution: 'University of Science and Technology of China',
-        links: [ genealogyLink( 292526 ) ],
-        bio: 'Yu analyzed and simulated nonlocal conservation laws in which the range of interactions varies. Yan Xu and Qiang Du co-supervised the research.',
+        links: [
+            genealogyLink( 292526 ),
+            [
+                'Yan Xu’s research group',
+                'https://faculty.ustc.edu.cn/yxu/en/zdylm/987554/list/index.htm',
+            ],
+        ],
+        bio: 'Yu analyzed and simulated nonlocal conservation laws. In these models, the range of interactions varies from point to point. Yan Xu and Qiang Du supervised this research.',
     },
     {
         id: 'liming-yuan',
         name: 'Liming Yuan',
+        image: 'people/liming-yuan.webp',
+        imageSource:
+            'https://web.archive.org/web/20160415174257/http://www.math.psu.edu/directory/grad.php#yuan',
+        imageMaxWidth: '114px',
         phdYear: 2017,
         phdInstitution: pennState,
         links: [ genealogyLink( 253245 ) ],
@@ -258,6 +302,11 @@ export const alumni = [
     {
         id: 'zhan-huang',
         name: 'Zhan Huang',
+        image: 'people/zhan-huang.webp',
+        imageSource:
+            'https://web.archive.org/web/20140409171839/http://www.math.psu.edu/directory/grad.php#zhuang',
+        imageMaxWidth: '114px',
+        imagePosition: 'center 90%',
         phdYear: 2015,
         phdInstitution: pennState,
         links: [ genealogyLink( 194981 ) ],
@@ -266,15 +315,21 @@ export const alumni = [
     {
         id: 'thinh-le',
         name: 'Thinh Le',
+        image: 'people/thinh-le.webp',
+        imagePosition: 'center 41%',
+        imageScale: 1.85,
         phdYear: 2012,
         phdInstitution: pennState,
-        url: 'https://www.is.vnu.edu.vn/en/phd-le-duc-thinh/',
+        ...photoProfile( 'https://www.is.vnu.edu.vn/en/phd-le-duc-thinh/' ),
         links: [ genealogyLink( 166792 ) ],
         bio: 'Le studied a nonlocal form of exterior calculus on Riemannian manifolds.',
     },
     {
         id: 'jingyan-zhang',
         name: 'Jingyan Zhang',
+        image: 'people/jingyan-zhang.webp',
+        imageSource:
+            'https://www.pgim.com/us/en/institutional/about/biographies/quantitative-solutions/sophia-jingyan-zhang',
         phdYear: 2012,
         phdInstitution: pennState,
         links: [ genealogyLink( 170160 ) ],
@@ -283,6 +338,9 @@ export const alumni = [
     {
         id: 'yanping-ma',
         name: 'Yanping Ma',
+        image: 'people/yanping-ma.webp',
+        imageSource:
+            'https://newsroom.lmu.edu/campusnews/womens-history-month-featuring-yanping-ma/',
         phdYear: 2011,
         phdInstitution: pennState,
         url: 'https://sites.google.com/view/yanping-ma',
@@ -292,6 +350,9 @@ export const alumni = [
     {
         id: 'yanxiang-zhao',
         name: 'Yanxiang Zhao',
+        image: 'people/yanxiang-zhao.webp',
+        imageSource:
+            'https://web.archive.org/web/20240224124109/https://math.columbian.gwu.edu/yanxiang-zhao',
         phdYear: 2011,
         phdInstitution: pennState,
         url: 'https://blogs.gwu.edu/yxzhao/',
@@ -301,22 +362,41 @@ export const alumni = [
     {
         id: 'kun-zhou',
         name: 'Kun Zhou',
+        image: 'people/kun-zhou.webp',
+        imageSource: 'https://images.contactout.com/profiles/d758da7036584b862c8646bf21c5ee63',
+        imageMaxWidth: '200px',
         phdYear: 2011,
         phdInstitution: pennState,
-        links: [ genealogyLink( 163336 ) ],
-        bio: 'Zhou studied peridynamics, a nonlocal theory of solid mechanics.',
+        links: [
+            genealogyLink( 163336 ),
+            [ 'Thesis defense', 'https://calendar.math.psu.edu/math_cal/event.php?id=11248' ],
+        ],
+        bio: 'Zhou studied peridynamics, a theory that models forces between points in a solid. He showed how the theory relates to classical elasticity as the range of these forces decreases.',
     },
     {
         id: 'manlin-li',
         name: 'Manlin Li',
+        image: 'people/manlin-li.webp',
+        imageSource: 'https://www.linkedin.com/in/manlin-li-b9a4b639',
+        imageMaxWidth: '200px',
         phdYear: 2010,
         phdInstitution: pennState,
-        links: [ genealogyLink( 144108 ) ],
-        bio: 'Li analyzed deterministic and stochastic models of how fluids interact with moving interfaces.',
+        links: [
+            genealogyLink( 144108 ),
+            [
+                'Penn State profile (archive)',
+                'https://web.archive.org/web/20090403060421/http://www.math.psu.edu/li_m',
+            ],
+        ],
+        bio: 'Li studied how elastic membranes move in a fluid. He analyzed both deterministic models and stochastic models that account for random fluctuations in the fluid.',
     },
     {
         id: 'tianjiang-li',
         name: 'Tianjiang Li',
+        image: 'people/tianjiang-li.webp',
+        imagePosition: 'center 34%',
+        imageScale: 1.25,
+        imageSource: 'https://web.archive.org/web/20110423083711/http://www.math.psu.edu/li_t/',
         publishedAs: [ 'TianJiang Li' ],
         phdYear: 2009,
         phdInstitution: pennState,
@@ -326,6 +406,9 @@ export const alumni = [
     {
         id: 'lei-zhang',
         name: 'Lei Zhang',
+        image: 'people/lei-zhang.webp',
+        imageSource: 'https://bicmr.pku.edu.cn/content/show/3-151.html',
+        imagePosition: 'center 12%',
         phdYear: 2008,
         phdInstitution: pennState,
         url: 'https://faculty.bicmr.pku.edu.cn/~zhanglei/',
@@ -335,6 +418,10 @@ export const alumni = [
     {
         id: 'jiakou-wang',
         name: 'Jiakou Wang',
+        image: 'people/jiakou-wang.webp',
+        imagePosition: 'center 30%',
+        imageScale: 1.22,
+        imageSource: 'https://web.archive.org/web/20070421115818/http://www.math.psu.edu/jiakou',
         phdYear: 2007,
         phdInstitution: pennState,
         links: [ genealogyLink( 110496 ) ],
@@ -343,6 +430,9 @@ export const alumni = [
     {
         id: 'liyong-zhu',
         name: 'Liyong Zhu',
+        image: 'people/liyong-zhu.webp',
+        imageSource: 'https://math.buaa.edu.cn/info/1044/4849.htm',
+        imagePosition: 'center 10%',
         phdYear: 2007,
         phdInstitution: 'Chinese Academy of Sciences',
         url: 'https://shi.buaa.edu.cn/zhuliyong/en/index.htm',
@@ -352,15 +442,18 @@ export const alumni = [
     {
         id: 'maria-emelianenko',
         name: 'Maria Emelianenko',
+        image: 'people/maria-emelianenko.webp',
         phdYear: 2005,
         phdInstitution: pennState,
-        url: 'https://math.gmu.edu/~memelian/',
+        ...photoProfile( 'https://math.gmu.edu/~memelian/' ),
         links: [ genealogyLink( 92885 ) ],
         bio: 'Emelianenko studied multilevel and adaptive methods for solving nonlinear optimization problems.',
     },
     {
         id: 'xiaoqiang-wang',
         name: 'Xiaoqiang Wang',
+        image: 'people/xiaoqiang-wang.webp',
+        imageSource: 'https://people.sc.fsu.edu/~wwang3/main.htm',
         phdYear: 2005,
         phdInstitution: pennState,
         url: 'https://people.sc.fsu.edu/~wwang3/',
@@ -370,6 +463,9 @@ export const alumni = [
     {
         id: 'lili-ju',
         name: 'Lili Ju',
+        image: 'people/lili-ju.webp',
+        imageSource:
+            'https://sc.edu/study/colleges_schools/artsandsciences/mathematics/our_people/directory/ju_lili.php',
         publishedAs: [ 'L. Ju' ],
         phdYear: 2002,
         phdInstitution: 'Iowa State University',
@@ -380,20 +476,33 @@ export const alumni = [
     {
         id: 'joan-remski',
         name: 'Joan Remski',
+        image: 'people/joan-remski.webp',
+        imagePosition: 'center 35%',
+        imageScale: 1.22,
         publishedAs: [ 'J. Remski' ],
         phdYear: 1997,
         phdInstitution: 'Michigan State University',
-        url: 'https://umdearborn.edu/people-um-dearborn/joan-remski',
+        ...photoProfile( 'https://umdearborn.edu/people-um-dearborn/joan-remski' ),
         links: [ genealogyLink( 15571 ) ],
         bio: 'Remski modeled superconductivity in a Josephson junction with a thin layer of normal material between two superconductors.',
     },
     {
         id: 'paul-gray',
         name: 'Paul Gray',
+        image: 'people/paul-gray.webp',
+        imageSource: 'https://www.oscer.ou.edu/Symposium2008/speakers.html#gray',
+        imageMaxWidth: '95px',
+        imagePosition: 'center top',
         phdYear: 1996,
         phdInstitution: 'Michigan State University',
-        links: [ genealogyLink( 15552 ) ],
-        bio: 'Gray studied mathematical models of superconductivity and numerical methods for solving them.',
+        links: [
+            genealogyLink( 15552 ),
+            [
+                'Faculty profile (archive)',
+                'https://web.archive.org/web/20130419054742/http://www.cs.uni.edu/profiles/gray.php',
+            ],
+        ],
+        bio: 'Gray studied numerical methods for models of superconductivity. He later worked on distributed computing at the University of Northern Iowa.',
     },
     {
         id: 'johan-patrik-warnegard',
@@ -411,12 +520,16 @@ export const alumni = [
     {
         id: 'ran-gu',
         name: 'Ran Gu',
+        image: 'people/ran-gu.webp',
+        ...photoProfile( 'https://guran1214.github.io/' ),
         detail: 'PhD, AMSS/CAS. He was a postdoctoral researcher at CM³ from 2017 to 2020 and later joined the faculty at Nankai University.',
-        url: '',
     },
     {
         id: 'lorenzo-toniazzi',
         name: 'Lorenzo Toniazzi',
+        image: 'people/lorenzo-toniazzi.webp',
+        imagePosition: 'center 14%',
+        imageSource: cm3Archive,
         detail: 'PhD, University of Warwick. He worked at CM³ from 2018 to 2019 and continued his research at the University of Otago, New Zealand.',
         url: '',
     },
@@ -426,6 +539,7 @@ export const alumni = [
         role: 'Postdoctoral Researcher',
         links: [ [ 'Appointments and awards', 'https://mathweb.ucsd.edu/~xatian/bio.html' ] ],
         image: 'people/Xiaochuan_Tian_816.webp',
+        imageSource: 'https://cm3.apam.columbia.edu/news/tian-won-awm-prize',
         name: 'Xiaochuan Tian',
         detail: 'Tian studied nonlocal models at Columbia and held a postdoctoral position at CM³ in 2017. After a Bing instructorship at UT Austin, she joined UC San Diego in 2020 and became an associate professor in 2024.',
         url: 'https://mathweb.ucsd.edu/~xatian/',
@@ -433,30 +547,48 @@ export const alumni = [
     {
         id: 'zhi-zhou',
         name: 'Zhi Zhou',
+        image: 'people/zhi-zhou.webp',
+        imageSource: 'https://www.polyu.edu.hk/en/ama/people/academic-staff/prof-zhou-zhi/',
+        imagePosition: 'center 7%',
         detail: 'PhD, Texas A&M University. He worked at CM³ from 2015 to 2017 and later joined the faculty at Hong Kong Polytechnic University.',
         url: 'https://sites.google.com/site/zhizhou0125/home',
     },
     {
         id: 'jiang-yang',
         name: 'Jiang Yang',
+        image: 'people/jiang-yang.webp',
+        imageSource: 'https://math.sustech.edu.cn/e/yangjiang',
+        imagePosition: 'center 8%',
         detail: 'PhD, Hong Kong Baptist University. He worked at CM³ from 2014 to 2017 and later joined the faculty at Southern University of Science and Technology in China.',
         url: '',
     },
     {
         id: 'tadele-mengesha',
         name: 'Tadele Mengesha',
+        image: 'people/tadele-mengesha.webp',
         detail: 'He worked at CM³ from 2011 to 2014. In 2014, he became the principal investigator on an NSF-DMS grant. Later that year, he joined the mathematics department at the University of Tennessee, Knoxville, in a tenure-track position.',
-        url: 'https://math.utk.edu/people/tadele-mengesha/',
+        ...photoProfile( 'https://math.utk.edu/people/tadele-mengesha/' ),
     },
     {
         id: 'brandon-chabaud',
         name: 'Brandon Chabaud',
-        detail: 'PhD, University of Minnesota. He worked at CM³ from 2009 to 2011 and later joined Los Alamos National Laboratory.',
-        url: '',
+        detail: 'Chabaud earned his PhD at the University of Minnesota in 2009 for his work on polymer gels. From 2009 to 2011, he studied regional ocean models with Qiang Du at Penn State. He later joined Los Alamos National Laboratory.',
+        links: [
+            [
+                'Doctoral dissertation (PDF)',
+                'https://conservancy.umn.edu/server/api/core/bitstreams/3ea76d26-438b-4b5f-8fdf-eda3c60065bb/content',
+            ],
+            [
+                'Penn State research group (archive)',
+                'https://web.archive.org/web/20130613164202/http://www.math.psu.edu/qdu/Res/team.html',
+            ],
+        ],
     },
     {
         id: 'sovan-das',
         name: 'Sovan Das',
+        image: 'people/sovan-das.webp',
+        imageSource: 'https://iitpkd.ac.in/people/sovan',
         detail: 'PhD, Cornell University. He worked at CM³ from 2006 to 2009 and later held a tenured faculty position at IIT Kanpur.',
         url: 'https://home.iitk.ac.in/~sovandas/',
     },
@@ -486,28 +618,100 @@ export const researchers = [ ...members, ...formerMembers ];
 export const researcherById = new Map( researchers.map( ( person ) => [ person.id, person ] ) );
 
 export const visitors = [
-    { name: 'Changqing Ye', detail: 'CAS, 2019–2020', url: '' },
-    { name: 'Min Zhang', detail: 'Peking University, 2018–2019', url: '' },
-    { name: 'Ruotai Li', detail: 'Peking University, 2018–2019', url: '' },
+    {
+        name: 'Changqing Ye',
+        image: 'people/changqing-ye.webp',
+        imagePosition: 'center 40%',
+        imageScale: 1.4,
+        detail: 'Academy of Mathematics and Systems Science, Chinese Academy of Sciences (CAS), 2019–2020',
+        ...photoProfile( 'https://www.math.cuhk.edu.hk/people/academic-staff/cqye' ),
+    },
+    {
+        name: 'Min Zhang',
+        image: 'people/min-zhang.webp',
+        imagePosition: '42% 52%',
+        imageScale: 1.65,
+        detail: 'Peking University, 2018–2019',
+        imageSource: 'https://m.sohu.com/a/927804855_121123986/',
+    },
+    {
+        name: 'Ruotai Li',
+        image: 'people/ruotai-li.webp',
+        detail: 'Peking University, 2018–2019',
+        imageSource: 'https://bicmr.pku.edu.cn/content/lists/15_catid90_6.html',
+    },
     { name: 'Daozhe Lin', person: 'daozhe-lin', detail: 'Peking University, summer 2019', url: '' },
     { name: 'Yixing Tan', detail: 'Wuhan University, summer 2018', url: '' },
-    { name: 'Jingrong Wei', detail: 'Peking University, summer 2018', url: '' },
-    { name: 'Qi Sun', detail: 'Beijing and USTC, 2016–2018', url: '' },
+    {
+        name: 'Jingrong Wei',
+        image: 'people/jingrong-wei.webp',
+        imageSource: 'https://scholar.google.com/citations?user=nm5L7XYAAAAJ&hl=en',
+        imagePosition: 'center 69%',
+        imageScale: 1.5,
+        detail: 'Peking University, summer 2018. Wei later earned a PhD in mathematics at UC Irvine.',
+        url: 'https://www.math.cuhk.edu.hk/people/academic-staff/jrwei',
+    },
+    {
+        name: 'Qi Sun',
+        image: 'people/qi-sun.webp',
+        imageSource: 'https://github.com/q1sun',
+        detail: 'Beijing Computational Science Research Center and University of Science and Technology of China (USTC), 2016–2018',
+        url: 'https://math.tongji.edu.cn/info/1415/9304.htm',
+    },
     {
         name: 'Dong Wang',
-        detail: 'Hong Kong, 2016–2017. He later held a postdoctoral position in Utah.',
-        url: '',
+        image: 'people/dong-wang.webp',
+        detail: 'Hong Kong University of Science and Technology, 2016–2017. Wang later taught mathematics at the University of Utah.',
+        ...photoProfile( 'https://sse.cuhk.edu.cn/en/faculty/wangdong' ),
     },
-    { name: 'Xiaobo Yin', detail: 'Wuhan, 2016–2017', url: '' },
     {
-        name: 'ShuMao Zhang',
-        detail: 'Tsinghua undergraduate, 2016. Zhang later began graduate studies at Caltech.',
-        url: '',
+        name: 'Xiaobo Yin',
+        image: 'people/xiaobo-yin.webp',
+        imageSource:
+            'https://jwc.ccnu.edu.cn/__local/D/15/C5/FA18B182AF2CBFB5407555B6DE6_2ACB47D5_127B950.pdf#page=17',
+        imagePosition: '65% 30%',
+        imageScale: 2,
+        detail: 'Central China Normal University, Wuhan, 2016–2017',
+        url: 'https://maths-old.ccnu.edu.cn/info/1154/22714.htm',
     },
-    { name: 'An Chen', detail: 'Shanghai, 2015–2016', url: '' },
-    { name: 'Minghua Chen', detail: 'Lanzhou, 2014–2015', url: '' },
-    { name: 'Hanquan Wang', detail: 'Yunnan, 2014–2015', url: '' },
-    { name: 'Pan Yang', detail: 'Beijing, 2014–2015', url: '' },
+    {
+        name: 'Shumao Zhang',
+        image: 'people/shumao-zhang.webp',
+        imagePosition: '56% 16%',
+        imageScale: 1.9,
+        detail: 'Tsinghua University undergraduate, 2016. Zhang later studied applied mathematics at Caltech.',
+        ...photoProfile( 'https://web.archive.org/web/20220331042209/https://shumaoz.github.io/' ),
+    },
+    {
+        name: 'An Chen',
+        image: 'people/an-chen.webp',
+        detail: 'Shanghai University, 2015–2016',
+        ...photoProfile( 'https://sci.glut.edu.cn/info/1088/2430.htm' ),
+    },
+    {
+        name: 'Minghua Chen',
+        image: 'people/minghua-chen.webp',
+        imageCredit: 'HJSY',
+        detail: 'Lanzhou University, 2014–2015',
+        ...photoProfile(
+            'https://mathteacher.lzu.edu.cn/system/teacherprofileqtenglish/content.jsp?id=100',
+        ),
+    },
+    {
+        name: 'Hanquan Wang',
+        image: 'people/hanquan-wang.webp',
+        detail: 'Yunnan University of Finance and Economics, 2014–2015',
+        ...photoProfile( 'https://www.ynufe.edu.cn/tjysxxy/info/1016/3628.htm' ),
+    },
+    {
+        name: 'Pan Yang',
+        image: 'people/pan-yang.webp',
+        imagePosition: '46% 20%',
+        imageScale: 1.65,
+        imageCredit: 'Jinquan Zhai and Fei Sun',
+        detail: 'Beijing Normal University, 2014–2015',
+        imageSource: 'https://m.sohu.com/a/961771981_121123981/',
+    },
 ];
 
 export const collaborators = [

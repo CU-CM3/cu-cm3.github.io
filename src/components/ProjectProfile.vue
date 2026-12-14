@@ -4,8 +4,8 @@ import { funders, funderId, projectLink } from '../../data/projects.js';
 import { areas } from '../../data/group.js';
 import { news } from '../../data/news.js';
 import { gallerySections } from '../../data/gallery.js';
-import { publications } from '../../data/publications.js';
-import { publicationId, publicationText } from '../../js/bibliography.js';
+import { publicationId } from '../../js/bibliography.js';
+import { projectCatalog } from '../../js/publication-lists.js';
 import { awardProjectsLink, projectPapersLink } from '../../js/projects.js';
 import { focusSection } from '../navigation.js';
 import BibliographyDownload from './BibliographyDownload.vue';
@@ -48,8 +48,8 @@ for ( const entry of references ) {
     else sources.push( entry );
 }
 
-const paperIds = new Set( project.papers || project.reading || [] );
-const papers = publications.filter( ( paper ) => paperIds.has( publicationId( paper ) ) );
+const catalog = projectCatalog( project );
+const papers = catalog.items;
 const paperTitle = project.reading ? 'Related reading' : 'Project publications';
 const note =
     project.paperNote ||
@@ -181,9 +181,7 @@ const paperUrl = () =>
                 v-else
                 name="publication"
                 section="papers"
-                :items="papers"
-                :text="publicationText"
-                :years="( paper ) => [ paper.year ]"
+                v-bind="catalog"
                 search-label="Search project publications"
                 placeholder="Title, author or DOI"
                 :limit="10"

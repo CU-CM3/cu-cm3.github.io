@@ -22,7 +22,7 @@
     --column-gap: clamp(1.5rem, 3vw, 3.5rem);
     --content-width: 112rem;
     font:
-        16px/1.65 Inter,
+        100%/1.65 Inter,
         Arial,
         sans-serif;
     color: var(--text);
@@ -59,6 +59,7 @@ a {
     text-underline-offset: 0.22em;
 }
 a:hover,
+p a:not(.arrow),
 summary:hover {
     text-decoration: underline;
 }
@@ -83,10 +84,12 @@ button:hover {
     color: var(--blue);
 }
 a:focus-visible,
+main h1:focus-visible,
 .citation h2:focus-visible,
 .hero-figure canvas:focus-visible,
 button:focus-visible,
 input:focus-visible,
+textarea:focus-visible,
 select:focus-visible,
 summary:focus-visible {
     outline: 3px solid #4295de;
@@ -535,6 +538,23 @@ time,
     max-width: 76ch;
     margin-block: 0 1em;
 }
+#basic-site button {
+    min-height: 44px;
+    padding: 8px 16px;
+    margin-bottom: 0.5rem;
+    border-radius: 4px;
+    background: var(--blue);
+    color: white;
+    font-weight: 550;
+}
+#basic-site button:hover {
+    text-decoration: underline;
+}
+#basic-site .links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+}
 .page .lede {
     font-size: 1.17rem;
     line-height: 1.7;
@@ -903,7 +923,8 @@ select {
     overflow: hidden;
 }
 .filters input::placeholder,
-.filter-field input::placeholder {
+.filter-field input::placeholder,
+.search-fields input::placeholder {
     color: #586d80;
     opacity: 1;
 }
@@ -936,6 +957,17 @@ select {
 }
 .entries .empty {
     margin: 34px 0;
+}
+.broaden-search {
+    display: block;
+    min-height: 44px;
+    padding-block: 0.5em;
+    color: var(--blue);
+    font-weight: 550;
+    text-align: start;
+    text-wrap: balance;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
 }
 .entries .publication {
     display: grid;
@@ -1112,6 +1144,9 @@ select {
     }
     .catalog-panel {
         padding: 1.5rem;
+    }
+    .catalog-panel input::placeholder {
+        font-size: 0.875rem;
     }
     .catalog-results .result-info {
         scroll-margin-top: 1.5rem;
@@ -1316,9 +1351,12 @@ summary {
     color: var(--ink);
     align-self: start;
 }
-.photo img {
+.photo img:where(:not([width])) {
     width: 100%;
     aspect-ratio: 1.45;
+}
+.photo img {
+    height: auto;
     object-fit: contain;
     background: white;
     border: 1px solid var(--line);
@@ -1326,6 +1364,15 @@ summary {
 }
 .photo:hover img {
     border-color: var(--blue);
+}
+.photo .photo-unavailable {
+    margin: 0;
+    padding: 2rem 1rem;
+    border-radius: 4px;
+    background: var(--tint);
+    color: var(--blue);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
 }
 .photo span,
 figcaption {
@@ -1368,6 +1415,8 @@ dialog::backdrop {
 }
 #search {
     width: min(94%, 730px);
+    max-width: calc(100% - 24px);
+    overflow-wrap: anywhere;
 }
 #search[open] {
     display: flex;
@@ -1389,8 +1438,11 @@ dialog::backdrop {
 }
 .search-scope {
     display: grid;
+    min-width: 0;
 }
 .search-scope select {
+    min-width: 0;
+    text-overflow: ellipsis;
     font-size: 0.94rem;
 }
 /* Share the select's grid cell so the arrow stays centered when labels wrap. */
@@ -1580,39 +1632,52 @@ dialog::backdrop {
     }
 }
 @media (max-width: 29.999rem) {
-    #search.search-short[open] {
+    #search.search-compact[open] {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
         grid-template-rows: auto auto auto minmax(0, 1fr);
         grid-template-areas: 'query close' 'scope scope' 'summary summary' 'results results';
         column-gap: 0.375rem;
     }
-    #search.search-short :is(.dialog-top, .search-fields) {
+    #search.search-compact :is(.dialog-top, .search-fields) {
         display: contents;
     }
-    #search.search-short h2 {
+    #search.search-compact form {
+        grid-area: close;
+        align-self: center;
+    }
+    #search.search-compact input {
+        grid-area: query;
+    }
+    #search.search-compact .search-scope {
+        grid-area: scope;
+        margin-top: 0.375rem;
+    }
+    #search.search-compact .search-summary {
+        grid-area: summary;
+    }
+    #search.search-compact .search-list {
+        grid-area: results;
+    }
+}
+@media (min-width: 30rem) and (max-width: 46rem) {
+    #search.search-compact[open] {
+        grid-template-areas: 'fields fields close' 'summary summary summary' 'results results results';
+    }
+    #search.search-short[open] {
+        grid-template-areas: 'fields fields close' 'summary results results';
+    }
+    #search.search-compact .search-scope {
+        max-width: 52%;
+    }
+}
+@media (max-width: 46rem) {
+    #search.search-compact h2 {
         position: absolute;
         width: 1px;
         height: 1px;
         overflow: hidden;
         clip-path: inset(50%);
-    }
-    #search.search-short form {
-        grid-area: close;
-        align-self: center;
-    }
-    #search.search-short input {
-        grid-area: query;
-    }
-    #search.search-short .search-scope {
-        grid-area: scope;
-        margin-top: 0.375rem;
-    }
-    #search.search-short .search-summary {
-        grid-area: summary;
-    }
-    #search.search-short .search-list {
-        grid-area: results;
     }
 }
 #results a {
@@ -1631,11 +1696,68 @@ dialog::backdrop {
     display: block;
     color: var(--text);
 }
+#results .result-detail {
+    margin-top: 0.125rem;
+    font-size: 0.875rem;
+    line-height: 1.45;
+}
+#results mark,
+.news-row mark {
+    background: #e2f0fc;
+    color: var(--ink);
+    font-weight: 600;
+}
 #viewer {
     --stage-height: clamp(120px, 100dvh - 212px, 70dvh);
     width: min(94%, 1140px);
+    max-width: calc(100% - 1rem);
     padding: 14px clamp(12px, 2vw, 24px) 18px;
     text-align: center;
+}
+#viewer.portrait-viewer {
+    width: min(94%, 38rem);
+}
+/* Leave room for the caption, source and optional paging controls on phones. */
+#viewer:has(:where(.image-source, .controls:not([hidden]))) {
+    --stage-height: clamp(120px, 100dvh - 17rem, 70dvh);
+}
+#viewer:has(.image-source):has(.controls:not([hidden])) {
+    --stage-height: clamp(120px, 100dvh - 21rem, 70dvh);
+}
+/* Keep the paging controls in place as the portrait and name change. */
+#viewer.portrait-series {
+    --stage-height: clamp(120px, 100dvh - 16rem, min(90vw, 29rem));
+}
+.portrait-series .viewer-stage {
+    height: var(--stage-height);
+    background: var(--tint);
+    border-radius: 4px;
+}
+.portrait-series figcaption {
+    min-height: 44px;
+    align-content: center;
+}
+.portrait-series .controls span {
+    width: 4em;
+    font-variant-numeric: tabular-nums;
+}
+.portrait-viewer figcaption {
+    color: var(--ink);
+    font-weight: 600;
+    text-wrap: balance;
+}
+.portrait-viewer figcaption > span span {
+    font-weight: 400;
+}
+#viewer :is(.image-source, .portrait-profile, .retry-full) {
+    padding-block: 0.25rem;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+#viewer .image-source {
+    display: block;
+    text-wrap: balance;
+    font-size: 0.85rem;
 }
 #viewer figure {
     display: grid;
@@ -1657,9 +1779,11 @@ dialog::backdrop {
     gap: clamp(8px, 2vw, 24px);
     margin-bottom: 14px;
 }
-.viewer-tools a {
-    margin-right: auto;
+.viewer-tools :is(a, .retry-full) {
     padding-block: 8px;
+}
+.viewer-tools .retry-full {
+    color: var(--blue);
 }
 @media screen and (pointer: coarse) {
     .filters :is(input, select),
@@ -1673,20 +1797,37 @@ dialog::backdrop {
         width: 44px;
         height: 44px;
     }
-    .viewer-tools a,
+    .viewer-tools :is(a, .retry-full),
+    #viewer .portrait-profile,
     .intro .actions .arrow {
         display: inline-flex;
         align-items: center;
         min-height: 44px;
     }
+    #viewer .image-source {
+        min-height: 44px;
+        align-content: center;
+    }
 }
 .viewer-tools output {
+    margin-left: auto;
     font-variant-numeric: tabular-nums;
 }
 @media (max-width: 28rem) {
     .viewer-tools {
         gap: 0.25rem;
         flex-wrap: wrap;
+    }
+}
+@media (max-width: 22rem) {
+    #viewer {
+        padding-inline: 10px;
+    }
+    .viewer-tools {
+        gap: 0.125rem;
+    }
+    .retry-full span {
+        display: none;
     }
 }
 .viewer-tools form {
@@ -1726,8 +1867,21 @@ dialog::backdrop {
 .viewer-stage img {
     flex: none;
     margin: auto;
-    width: calc(min(100%, var(--stage-height) * var(--ratio)) * var(--magnification));
+    width: calc(
+        min(100%, var(--stage-height) * var(--ratio), var(--original-width, 100%)) *
+            var(--magnification)
+    );
     max-height: var(--stage-height);
+}
+.viewer-stage p {
+    margin: auto;
+    padding-block: 1rem;
+}
+.viewer-stage button {
+    padding: 0.5rem;
+    color: var(--blue);
+    text-decoration: underline;
+    text-underline-offset: 0.22em;
 }
 .viewer-stage.zoomed {
     cursor: grab;
@@ -1779,6 +1933,7 @@ dialog::backdrop {
     }
     #viewer .viewer-stage {
         container-type: size;
+        height: auto;
         max-height: none;
     }
     #viewer .viewer-stage img {
@@ -1789,14 +1944,21 @@ dialog::backdrop {
         grid-template-rows: auto 1fr auto;
         grid-template-areas: 'image tools' 'image caption' 'image paging';
     }
+    #viewer:has(.image-source) .viewer-side-controls {
+        grid-template-columns: minmax(0, 1fr) clamp(15rem, 36vw, 18rem);
+    }
+    #viewer:has(.image-source) figcaption {
+        line-height: 1.35;
+    }
     .viewer-side-controls .viewer-tools {
         display: grid;
         grid-template-columns: 1fr auto auto;
         grid-template-areas: 'full scale close' 'zoom zoom zoom';
         gap: 0.375rem;
     }
-    .viewer-side-controls .viewer-tools a {
+    .viewer-side-controls .viewer-tools :is(a, .retry-full) {
         grid-area: full;
+        justify-self: start;
     }
     .viewer-side-controls output {
         grid-area: scale;
@@ -1810,6 +1972,7 @@ dialog::backdrop {
     }
     #viewer .viewer-side-controls figcaption {
         align-self: start;
+        justify-content: start;
         padding-top: 0.375rem;
     }
     .viewer-side-controls .controls {

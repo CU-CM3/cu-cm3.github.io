@@ -8,6 +8,16 @@
             name="description"
             content="Qiang Du, the Fu Foundation Professor of Applied Mathematics at Columbia University, leads the Computational Mathematics and Multiscale Modeling group."
         />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content="https://cu-cm3.github.io/" />
+        <meta property="og:site_name" content="CM³ at Columbia University" />
+        <meta property="og:title" content="Computational Mathematics and Multiscale Modeling" />
+        <meta
+            property="og:description"
+            content="Explore research, publications, people and events from Qiang Du’s group at Columbia University."
+        />
+        <meta property="og:image" content="https://cu-cm3.github.io/img/spherical-voronoi.webp" />
+        <meta property="og:image:alt" content="A spherical Voronoi mesh" />
         <link rel="icon" href="img/cm3-icon-32.png" />
         <link rel="alternate" type="application/rss+xml" title="CM³ News" href="./news.xml" />
         <link rel="stylesheet" href="css/style.css" />
@@ -22,13 +32,62 @@
     <body>
         <div id="app">
             <main id="main" tabindex="-1">
-                <noscript>
-                    Enable JavaScript to browse the CM³ group website. For group information,
-                    contact
-                    <a href="mailto:qd2125@columbia.edu">Qiang Du</a>, Fu Foundation Professor of
-                    Applied Mathematics.
-                </noscript>
+                <div id="basic-site" class="wrap page">
+                    <h1>Computational Mathematics and Multiscale Modeling</h1>
+                    <p>
+                        <a href="mailto:qd2125@columbia.edu">Qiang Du</a>, the Fu Foundation
+                        Professor of Applied Mathematics, leads the CM³ group at Columbia
+                        University.
+                    </p>
+                    <p id="load-message" role="status">
+                        Enable JavaScript to browse the full site.
+                    </p>
+                    <button type="button" hidden>Reload page</button>
+                    <ul class="links">
+                        <li>
+                            <a href="https://www.columbia.edu/~qd2125/pubyear.html"
+                                >Columbia bibliography</a
+                            >
+                        </li>
+                        <li><a href="./news.xml">CM³ news (RSS)</a></li>
+                        <li>
+                            <a
+                                href="https://www.engineering.columbia.edu/faculty-staff/directory/qiang-du"
+                                >Qiang Du’s faculty profile</a
+                            >
+                        </li>
+                    </ul>
+                </div>
             </main>
         </div>
+        <script>
+            // Keep a copy outside the mount point in case startup fails after Vue clears it.
+            (() => {
+                const app = document.getElementById('app');
+                const basic = app.querySelector('main');
+                const message = basic.querySelector('#load-message');
+                basic.remove();
+                // Keep the essential links available if the application takes time to download.
+                const pending = setTimeout(() => {
+                    if (app.firstElementChild) return;
+                    message.textContent = 'The full site is loading. You can use these links now.';
+                    app.append(basic);
+                }, 600);
+                document.addEventListener(
+                    'DOMContentLoaded',
+                    () => {
+                        clearTimeout(pending);
+                        if (!basic.isConnected && app.querySelector('main h1')) return;
+                        message.textContent =
+                            'The full site could not load. You can still use these links.';
+                        const retry = basic.querySelector('button');
+                        retry.hidden = false;
+                        retry.addEventListener('click', () => location.reload());
+                        if (!basic.isConnected) app.replaceChildren(basic);
+                    },
+                    { once: true },
+                );
+            })();
+        </script>
     </body>
 </html>

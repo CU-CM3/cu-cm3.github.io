@@ -9,15 +9,6 @@ import ResearchTabs from '../components/ResearchTabs.vue';
 
 const props = defineProps( { id: String } );
 const area = computed( () => areas.find( ( item ) => item.id === props.id ) );
-const studentResearch =
-    'High school and undergraduate students have worked with CM³ on research projects, including a study of subdivision invariant tetrahedra.';
-const postdocContact = 'For postdoctoral research opportunities, contact ';
-// Separate text runs preserve the original spacing around the faculty title.
-const postdocDetails = [
-    ', ',
-    lead.academicTitle,
-    '. Past projects received support from AFOSR, the National Science Foundation and the Department of Energy.',
-];
 const collaborations = [
     [ 'Collaborating institutions', '#people/collaborators' ],
     [ 'Joint projects', jointProjects ],
@@ -46,12 +37,18 @@ const collaborations = [
             </section>
             <section class="block">
                 <h2>Research opportunities</h2>
-                <p>{{ studentResearch }}</p>
                 <p>
-                    {{ postdocContact }}<a :href="'mailto:' + lead.email">{{ lead.name }}</a>
-                    <template v-for="( text, index ) in postdocDetails" :key="index">
-                        {{ text }}
-                    </template>
+                    High school and undergraduate students worked with CM³ on research projects. One
+                    project examined
+                    <a href="#publications/10.1142/s0218195915500041"
+                        >subdivision invariant tetrahedra</a
+                    >.
+                </p>
+                <p>
+                    For postdoctoral research opportunities, contact
+                    <a :href="'mailto:' + lead.email">{{ lead.name }}</a
+                    >, {{ lead.academicTitle }}. AFOSR, the National Science Foundation and the
+                    Department of Energy supported past projects.
                 </p>
                 <a href="#resources" class="arrow">Student and postdoctoral resources</a>
             </section>

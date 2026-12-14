@@ -6,7 +6,7 @@ export const meeting = {
     source: 'https://cm3.apam.columbia.edu/content/cm3-hosts-dygenai-meeting',
     photo: [ 'seminars/DSI.webp', 'Columbia Data Science Institute' ],
     paragraphs: [
-        'CM³ announced a two-day meeting of the principal investigators for the DOE DyGenAI project. Columbia University supported the meeting.',
+        'CM³ announced a two-day meeting for the principal investigators of the Department of Energy (DOE) DyGenAI project. Columbia University supported the meeting.',
     ],
     sessions: [
         {
@@ -22,7 +22,7 @@ export const meeting = {
             end: '17:00',
             room: 'WWH 109',
             title: 'Memorial symposium for Professor Lu Ting',
-            speaker: 'Featured speaker Qiang Du, member of the DOE project team',
+            speaker: 'Qiang Du, featured speaker and member of the DOE project team',
         },
         {
             date: '2026-10-17',
@@ -91,7 +91,7 @@ export const semesters = [
     {
         id: 'spring-2019',
         term: 'Spring 2019',
-        note: 'The group usually met on Friday mornings in a larger room.',
+        note: 'The original schedule describes regular Friday morning meetings in a larger room. Most listed dates fall on Wednesdays.',
         entries: [
             { date: '2019-07-22', start: '13:30', end: '16:30', room: 'Mudd 417' },
             { date: '2019-07-08', start: '14:00', end: '16:30', room: 'Mudd 417' },
@@ -183,7 +183,7 @@ export const semesters = [
     {
         id: 'spring-2017',
         term: 'Spring 2017',
-        note: 'The group met in the DSI conference room.',
+        note: 'The original schedule mentions the Data Science Institute (DSI) conference room. Each entry lists Mudd 535.',
         entries: [
             { date: '2017-05-10', start: '10:30', end: '12:30', room: 'Mudd 535' },
             { date: '2017-05-03', start: '10:30', end: '12:30', room: 'Mudd 535' },

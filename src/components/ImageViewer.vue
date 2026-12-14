@@ -1,6 +1,9 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { imageUrl, viewerRequest } from '../../js/ui.js';
+import { profileLink } from '../../js/directory.js';
+import { imageUrl, loadedViewerImage, viewerRequest } from '../../js/ui.js';
+import ImageSource from './ImageSource.vue';
+import SiteImage from './SiteImage.vue';
 
 const levels = [ 1, 1.5, 2, 3, 4, 6, 8 ];
 const dialog = ref( null );
@@ -8,9 +11,16 @@ const stage = ref( null );
 const index = ref( 0 );
 const level = ref( 0 );
 const ratio = ref( null );
+const failed = ref( false );
+const preview = ref( false );
+const retryCount = ref( 0 );
 const photos = computed( () => viewerRequest.value?.photos || [] );
 const photo = computed( () => photos.value[ index.value ] );
-const src = computed( () => photo.value && imageUrl( photo.value[ 2 ] || photo.value[ 0 ] ) );
+const portrait = computed( () => photo.value?.portrait );
+const src = computed( () => photo.value && imageUrl( photo.value.full || photo.value.file ) );
+const profile = computed( () =>
+    viewerRequest.value?.directory && portrait.value?.id ? profileLink( portrait.value ) : null,
+);
 const view = { x: 0.5, y: 0.5, width: 0, height: 0 };
 let observer;
 let drag;
@@ -25,21 +35,57 @@ function select( indexToShow ) {
 }
 
 watch( viewerRequest, ( request ) => {
+    if ( !request ) return;
     select( request.index );
     dialog.value.showModal();
 } );
 
-function step( delta ) {
-    select( ( index.value + delta + photos.value.length ) % photos.value.length );
+function releaseImage( event ) {
+    // A new request can reopen the dialog before the close event arrives.
+    if ( !event.currentTarget.open ) viewerRequest.value = null;
 }
 
-watch( src, () => {
-    ratio.value = null;
-} );
+// Paging can remove the focused profile or credit link. Keep the arrow keys working.
+function retainFocus( selector ) {
+    const viewer = dialog.value;
+    nextTick( () => {
+        if ( viewer.open && !viewer.contains( document.activeElement ) )
+            viewer.querySelector( selector )?.focus( { preventScroll: true } );
+    } );
+}
 
-function measureImage( event ) {
+function step( delta ) {
+    select( ( index.value + delta + photos.value.length ) % photos.value.length );
+    retainFocus( delta < 0 ? '#previous' : '#next' );
+}
+
+watch( src, resetImage );
+
+function resetImage() {
+    loadedViewerImage.value = null;
+    ratio.value = null;
+    failed.value = false;
+    preview.value = false;
+}
+
+function imageResult( event ) {
     const figure = event.currentTarget;
+    if ( !figure.isConnected || figure.alt !== photo.value?.caption ) return;
+    failed.value = event.type === 'error';
+    if ( failed.value ) return retainFocus( '.viewer-stage button' );
+    loadedViewerImage.value = figure.getAttribute( 'src' );
+    preview.value = loadedViewerImage.value !== src.value;
+    if ( preview.value ) retainFocus( '.retry-full' );
     ratio.value = figure.naturalWidth / figure.naturalHeight;
+    if ( portrait.value || photo.value?.source )
+        figure.style.setProperty( '--original-width', figure.naturalWidth + 'px' );
+}
+
+function retry() {
+    stage.value.focus( { preventScroll: true } );
+    select( index.value );
+    resetImage();
+    retryCount.value++;
 }
 
 function rememberCenter() {
@@ -67,7 +113,7 @@ onMounted( () => {
 onBeforeUnmount( () => observer.disconnect() );
 
 async function zoom( to ) {
-    if ( to < 0 || to >= levels.length || ( to && !ratio.value ) ) return;
+    if ( to === level.value || to < 0 || to >= levels.length || !ratio.value ) return;
     if ( level.value ) rememberCenter();
     else view.x = view.y = 0.5;
     level.value = to;
@@ -134,15 +180,30 @@ function shortcut( event ) {
     <dialog
         ref="dialog"
         id="viewer"
-        aria-label="Image viewer"
+        :class="{
+            'portrait-viewer': portrait,
+            'portrait-series': portrait && photos.length > 1,
+        }"
+        :aria-label="portrait ? 'Portrait of ' + portrait.name : 'Image viewer'"
+        @close="releaseImage"
         @keydown="shortcut"
         @touchstart.passive="startSwipe"
         @touchend.passive="finishSwipe"
         @touchcancel.passive="swipe = null"
     >
-        <figure :class="{ 'viewer-side-controls': ratio && ratio < 2 }">
+        <figure :class="{ 'viewer-side-controls': portrait || ( ratio && ratio < 2 ) }">
             <div class="viewer-tools">
+                <button
+                    v-if="preview"
+                    type="button"
+                    class="retry-full"
+                    aria-label="Retry full-size image"
+                    @click="retry"
+                >
+                    Retry<span>&nbsp;full size</span>
+                </button>
                 <a
+                    v-else-if="!failed"
                     :href="src"
                     target="_blank"
                     rel="noopener"
@@ -164,6 +225,7 @@ function shortcut( event ) {
                         type="button"
                         id="zoom-fit"
                         aria-label="Fit image to window"
+                        :aria-disabled="level === 0"
                         @click="zoom( 0 )"
                     >
                         Fit
@@ -172,7 +234,7 @@ function shortcut( event ) {
                         type="button"
                         id="zoom-in"
                         aria-label="Zoom in"
-                        :aria-disabled="level === levels.length - 1"
+                        :aria-disabled="!ratio || level === levels.length - 1"
                         @click="zoom( level + 1 )"
                     >
                         +
@@ -194,22 +256,59 @@ function shortcut( event ) {
                 @pointermove="pan"
                 @lostpointercapture="drag = null"
             >
-                <img
-                    v-if="photo"
-                    :src="src"
-                    :alt="photo[ 1 ]"
+                <p v-if="failed">
+                    <span role="alert">The image did not load.</span>
+                    <button type="button" @click="retry">Retry</button>
+                </p>
+                <p v-else-if="photo && !ratio" role="status">Loading image…</p>
+                <SiteImage
+                    v-if="photo && !failed"
+                    v-show="ratio"
+                    :key="src + ':' + retryCount"
+                    size="full"
+                    :file="photo.file"
+                    :full="photo.full"
+                    :alt="photo.caption"
                     :style="{ '--ratio': ratio, '--magnification': levels[ level ] }"
                     loading="eager"
                     draggable="false"
-                    @load="measureImage"
+                    @load="imageResult"
+                    @error="imageResult"
                 />
             </div>
             <div class="controls" :hidden="photos.length <= 1">
-                <button id="previous" aria-label="Previous image" @click="step( -1 )">←</button>
+                <button
+                    id="previous"
+                    aria-label="Previous image"
+                    aria-keyshortcuts="ArrowLeft"
+                    @click="step( -1 )"
+                >
+                    ←
+                </button>
                 <span>{{ index + 1 }} / {{ photos.length }}</span>
-                <button id="next" aria-label="Next image" @click="step( 1 )">→</button>
+                <button
+                    id="next"
+                    aria-label="Next image"
+                    aria-keyshortcuts="ArrowRight"
+                    @click="step( 1 )"
+                >
+                    →
+                </button>
             </div>
-            <figcaption aria-live="polite">{{ photo?.[ 1 ] }}</figcaption>
+            <figcaption aria-live="polite">
+                <span>
+                    <a
+                        v-if="profile"
+                        class="portrait-profile"
+                        :href="profile"
+                        :aria-label="'View profile of ' + photo.caption"
+                        >{{ photo.caption }}</a
+                    >
+                    <template v-else>{{ photo?.caption }}</template>
+                    <span v-if="preview"> · Preview only</span>
+                </span>
+                <ImageSource :source="photo?.source" />
+            </figcaption>
         </figure>
     </dialog>
 </template>

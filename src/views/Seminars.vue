@@ -139,7 +139,7 @@ const hasReturnLink = Boolean( history.state?.fromLabel );
                 <h2>Group lunch</h2>
                 <DateLabel :date="groupLunch.date" />
                 <p>
-                    {{ groupLunch.guest }} visited Columbia. We had a group lunch together at
+                    During a visit to Columbia, {{ groupLunch.guest }} joined the group for lunch at
                     <strong>{{ groupLunch.venue }}</strong
                     >.
                 </p>

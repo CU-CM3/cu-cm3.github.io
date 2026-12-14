@@ -5,7 +5,11 @@ import { SafeLink } from '../../js/ui.js';
 import PersonContact from './PersonContact.vue';
 import PersonHeading from './PersonHeading.vue';
 
-const props = defineProps( { person: { type: Object, required: true }, former: Boolean } );
+const props = defineProps( {
+    person: { type: Object, required: true },
+    former: Boolean,
+    collection: Array,
+} );
 const profile = computed( () => !props.former && props.person.url );
 const thesis = computed( () => thesisByPerson.get( props.person.id ) );
 const papers = computed( () => publicationReference( props.person ) );
@@ -13,7 +17,7 @@ const papers = computed( () => publicationReference( props.person ) );
 
 <template>
     <article class="person">
-        <PersonHeading :person="person" />
+        <PersonHeading :person="person" :collection="collection" />
         <div class="person-info">
             <p v-if="person.detail || person.bio">{{ person.detail || person.bio }}</p>
             <PersonContact v-if="!former" :person="person" />

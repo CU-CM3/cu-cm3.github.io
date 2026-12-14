@@ -2,12 +2,18 @@
 import { computed } from 'vue';
 import { formerMembers } from '../../data/people.js';
 import { phdLabel } from '../../js/catalog.js';
-import { publicationReference } from '../../js/directory.js';
+import { profileLink, publicationReference } from '../../js/directory.js';
 import { SafeLink } from '../../js/ui.js';
+import CopyControl from './CopyControl.vue';
 import PersonContact from './PersonContact.vue';
 import PersonPortrait from './PersonPortrait.vue';
 
-const props = defineProps( { person: { type: Object, required: true }, detail: Boolean } );
+const props = defineProps( {
+    person: { type: Object, required: true },
+    detail: Boolean,
+    collection: Array,
+} );
+const permalink = () => new URL( profileLink( props.person ), location.href ).href;
 const former = computed( () => formerMembers.includes( props.person ) );
 const formerRoles = {
     'PhD Student': 'Former doctoral student',
@@ -44,12 +50,17 @@ const links = computed( () => {
 
 <template>
     <div class="group-leader">
-        <PersonPortrait :person="person" :alt="person.name" loading="eager" />
+        <PersonPortrait
+            :person="person"
+            :alt="person.name"
+            loading="eager"
+            :collection="collection"
+        />
         <div class="leader-name">
             <span class="eyebrow">{{ role }}</span>
             <h1 v-if="detail">{{ person.name }}</h1>
             <h2 v-else>
-                <a :href="'#people/' + person.id">{{ person.name }}</a>
+                <a :href="profileLink( person )">{{ person.name }}</a>
             </h2>
             <p v-if="person.academicTitle">{{ person.academicTitle }}</p>
         </div>
@@ -57,7 +68,7 @@ const links = computed( () => {
             <p v-if="person.detail">{{ person.detail }}</p>
             <p v-if="person.bio">{{ person.bio }}</p>
             <PersonContact :person="person" :former="former" />
-            <div v-if="links.length" class="profile-links">
+            <div v-if="links.length || detail" class="profile-links">
                 <SafeLink
                     v-for="link in links"
                     :key="link.href"
@@ -67,6 +78,7 @@ const links = computed( () => {
                 >
                     {{ link.label }}
                 </SafeLink>
+                <CopyControl v-if="detail" label="Copy profile link" :value="permalink" />
             </div>
         </div>
     </div>

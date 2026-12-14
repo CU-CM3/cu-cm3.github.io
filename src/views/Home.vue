@@ -1,5 +1,4 @@
 <script setup>
-import { h } from 'vue';
 import { areas, group } from '../../data/group.js';
 import { lead } from '../../data/people.js';
 import { news } from '../../data/news.js';
@@ -15,17 +14,6 @@ import { BackLink } from '../../js/ui.js';
 import PublicationRow from '../components/PublicationRow.vue';
 import VoronoiSphere from '../components/VoronoiSphere.vue';
 
-// Separate text runs preserve the spacing of the original typeset introduction.
-const Introduction = () =>
-    h( 'p', [
-        h( 'a', { href: '#people/' + lead.id }, lead.name ),
-        ', the ',
-        lead.academicTitle,
-        ', leads the CM³ group at ',
-        group.university,
-        '. ',
-        group.focus,
-    ] );
 const latestNews = news.slice( 0, 3 );
 const featuredProjects = projects.filter( ( project ) => project.featured );
 const featuredPaper = publications.find( ( paper ) => paper.featured ) || publications[ 0 ];
@@ -38,7 +26,11 @@ const featuredPaper = publications.find( ( paper ) => paper.featured ) || public
                 <BackLink />
                 <div class="eyebrow">{{ group.department }}</div>
                 <h1>{{ group.title }}</h1>
-                <Introduction />
+                <p>
+                    <a :href="'#people/' + lead.id">{{ lead.name }}</a
+                    >, the {{ lead.academicTitle }}, leads the CM³ group at {{ group.university }}.
+                    {{ group.focus }}
+                </p>
                 <div class="actions">
                     <a class="primary arrow" href="#research">Explore research</a>
                     <a class="arrow" href="#people">Meet the group</a>

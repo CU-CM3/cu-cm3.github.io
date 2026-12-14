@@ -1,11 +1,14 @@
 <script setup>
 import { computed } from 'vue';
 import { genealogy } from '../../data/people.js';
-import { memberGroups } from '../../js/directory.js';
+import { currentProfiles, memberGroups } from '../../js/directory.js';
 import PersonCard from './PersonCard.vue';
 
 const props = defineProps( { people: Array, former: Boolean } );
 const groups = computed( () => memberGroups( props.people ).filter( ( group ) => group.members.length ) );
+const collection = computed( () =>
+    props.former ? groups.value.flatMap( ( group ) => group.members ) : currentProfiles,
+);
 </script>
 
 <template>
@@ -24,6 +27,7 @@ const groups = computed( () => memberGroups( props.people ).filter( ( group ) =>
                 v-for="person in group.members"
                 :key="person.id"
                 :person="person"
+                :collection="collection"
                 :former="former"
             />
         </div>

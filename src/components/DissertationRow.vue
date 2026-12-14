@@ -16,13 +16,15 @@ const url = computed( () => 'https://doi.org/' + props.thesis.doi );
         <span class="metadata">{{ thesis.year }}</span>
         <div>
             <h3>
-                <a :href="url">{{ thesis.title }}</a>
+                <a :href="dissertationLink( thesis )">{{ thesis.title }}</a>
             </h3>
             <p v-if="showAuthor">
                 <a :href="'#people/' + person.id">{{ person.name }}</a>
             </p>
             <div class="sources">
-                <a :href="url">DOI {{ thesis.doi }}</a>
+                <a :href="url" :aria-label="'DOI ' + thesis.doi + ' in Academic Commons'"
+                    >DOI {{ thesis.doi }}</a
+                >
                 <a :href="dissertationLink( thesis ) + '?cite'" :aria-label="'Cite ' + thesis.title"
                     >Cite</a
                 >

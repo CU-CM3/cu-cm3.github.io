@@ -1,4 +1,24 @@
-import { nextTick, onMounted, onUnmounted, shallowRef } from 'vue';
+import {
+    inject,
+    nextTick,
+    onBeforeUnmount,
+    onMounted,
+    onUnmounted,
+    provide,
+    shallowRef,
+    watchPostEffect,
+} from 'vue';
+
+const titleContext = Symbol( 'titleContext' );
+
+// A list can change its filters without navigating to another page.
+export function useTitleContext( read ) {
+    const context = inject( titleContext );
+    context.value = read;
+    onBeforeUnmount( () => {
+        context.value = null;
+    } );
+}
 
 const recordLabels = {
     research: 'Back to research area',
@@ -19,7 +39,7 @@ function readRoute( routes ) {
 }
 
 export async function focusSection( target, block = 'start' ) {
-    target.tabIndex = -1;
+    if ( target.tabIndex < 0 ) target.tabIndex = -1;
     target.focus( { preventScroll: true } );
     target.scrollIntoView( { block } );
     // Font loading can move a linked section after the first layout.
@@ -34,7 +54,22 @@ export async function focusSection( target, block = 'start' ) {
 
 export function useNavigation( main, routes, restoreSearch ) {
     const route = shallowRef( readRoute( routes ) );
-    const title = document.title;
+    const homeTitle = document.title;
+    const context = shallowRef( null );
+    provide( titleContext, context );
+    // Read the new heading after Vue renders it and before navigation moves focus.
+    watchPostEffect( () => {
+        const { section, id, view } = route.value;
+        if ( view === routes.home ) {
+            document.title = homeTitle;
+            return;
+        }
+        const tab = main.value.querySelector( '.tabs [aria-current]' );
+        const heading = section === 'people' && id && tab ? tab : main.value.querySelector( 'h1' );
+        document.title = [ context.value?.(), heading.textContent, 'CM³ at Columbia University' ]
+            .filter( Boolean )
+            .join( ' | ' );
+    } );
     const events = new AbortController();
     let pendingNavigation;
 
@@ -53,6 +88,8 @@ export function useNavigation( main, routes, restoreSearch ) {
                 index: linksTo( href ).indexOf( anchor ),
                 top: anchor.getBoundingClientRect().top,
             };
+            const row = anchor.closest( '.reading-list .entries .publication' );
+            if ( row ) focusLink.savedRow = Array.from( row.parentElement.children ).indexOf( row );
         }
         const filtersOpen =
             main.value.querySelector( '.filter-toggle' )?.getAttribute( 'aria-expanded' ) === 'true';
@@ -72,6 +109,19 @@ export function useNavigation( main, routes, restoreSearch ) {
                 returnPath: fromMap ? '#sitemap' : null,
                 fromLabel: fromMap ? 'Back to site map' : 'Back to search results',
                 fromSearch,
+                searchQuery: fromSearch ? history.state?.searchResults?.query : undefined,
+                destination: anchor.href,
+            };
+            return;
+        }
+        if (
+            route.value.section === 'home' &&
+            main.value.contains( anchor ) &&
+            anchor.hash.includes( '/' )
+        ) {
+            pendingNavigation = {
+                from: location.hash,
+                fromLabel: 'Back to home',
                 destination: anchor.href,
             };
             return;
@@ -81,10 +131,12 @@ export function useNavigation( main, routes, restoreSearch ) {
         const from = location.hash;
         const record = page.matches( 'article' );
         const destination = anchor.hash.split( '?' )[ 0 ];
-        const directoryPapers = destination === '#publications' && anchor.closest( '.profile-links' );
-        if ( !record && !destination.includes( '/' ) && !directoryPapers ) return;
+        const linkedPapers =
+            destination === '#publications' && anchor.closest( '.profile-links, .reading-list' );
+        if ( !record && !destination.includes( '/' ) && !linkedPapers ) return;
         let fromLabel;
         if ( record ) fromLabel = page.dataset.backLabel || recordLabels[ from.slice( 1 ).split( '/' )[ 0 ] ];
+        else if ( page.matches( '.reading-list' ) ) fromLabel = 'Back to reading list';
         else if ( from.includes( '?' ) ) fromLabel = 'Back to results';
         else
             fromLabel = ( page.querySelector( '.tabs [aria-current]' ) || page.querySelector( 'h1' ) )
@@ -95,8 +147,17 @@ export function useNavigation( main, routes, restoreSearch ) {
     function restorePosition( event ) {
         const saved = history.state;
         if ( event && saved?.focusLink ) {
-            const { href, index, top } = saved.focusLink;
-            const anchor = linksTo( href )[ index ];
+            const { href, index, top, savedRow } = saved.focusLink;
+            let anchor = linksTo( href )[ index ];
+            // A paper can be removed on its detail page or in a second tab.
+            if ( !anchor && savedRow != null ) {
+                const rows = main.value.querySelectorAll(
+                    '.reading-list .entries .publication h2 a',
+                );
+                anchor =
+                    rows[ Math.min( savedRow, rows.length - 1 ) ] ||
+                    main.value.querySelector( '.reading-list :is(#saved-search, .arrow)' );
+            }
             if ( anchor ) {
                 for (
                     let details = anchor.closest( 'details' );
@@ -105,9 +166,13 @@ export function useNavigation( main, routes, restoreSearch ) {
                 ) {
                     details.open = true;
                 }
-                if ( anchor.getClientRects().length ) {
-                    anchor.focus( { preventScroll: true } );
-                    const rect = anchor.getBoundingClientRect();
+                // After a removal, the paper's Reading list link is hidden.
+                const target = anchor.getClientRects().length
+                    ? anchor
+                    : anchor.closest( '.save-control' )?.querySelector( '.save-paper' );
+                if ( target ) {
+                    target.focus( { preventScroll: true } );
+                    const rect = target.getBoundingClientRect();
                     const visibleTop = Math.max( 0, Math.min( top, window.innerHeight - rect.height ) );
                     window.scrollBy( 0, rect.top - visibleTop );
                     return;
@@ -142,13 +207,6 @@ export function useNavigation( main, routes, restoreSearch ) {
     }
 
     function finishNavigation( event ) {
-        const { section, id } = route.value;
-        const tab = main.value.querySelector( '.tabs [aria-current]' );
-        const heading = section === 'people' && id && tab ? tab : main.value.querySelector( 'h1' );
-        document.title =
-            route.value.view === routes.home
-                ? title
-                : heading.textContent + ' | CM³ at Columbia University';
         restorePosition( event );
         if ( history.state?.searchResults ) restoreSearch( history.state.searchResults );
     }
@@ -160,9 +218,9 @@ export function useNavigation( main, routes, restoreSearch ) {
             new URL( event.oldURL ).hash === pendingNavigation.from &&
             !history.state
         ) {
-            const { from, returnPath, fromLabel, fromSearch } = pendingNavigation;
+            const { from, returnPath, fromLabel, fromSearch, searchQuery } = pendingNavigation;
             history.replaceState(
-                { from: returnPath || from || '#home', fromLabel, fromSearch },
+                { from: returnPath || from || '#home', fromLabel, fromSearch, searchQuery },
                 '',
             );
         }
@@ -185,26 +243,27 @@ export function useNavigation( main, routes, restoreSearch ) {
             anchor.target
         )
             return;
-        const fromArchive =
-            anchor.closest( '.story-steps' ) &&
-            !history.state?.fromSearch &&
-            history.state?.from?.split( '?' )[ 0 ] === '#news';
-        if ( fromArchive || anchor.closest( '.figure-steps, .figure-strip' ) ) {
-            // Keep the original list one Back action away while browsing its results.
+        const steps = anchor.closest( '.record-steps, .story-steps' );
+        const figureSteps = anchor.closest( '.figure-steps' );
+        if ( steps || figureSteps || anchor.closest( '.figure-strip' ) ) {
             event.preventDefault();
-            const target = anchor.className
-                ? '.' + anchor.className
-                : '.figure-strip [aria-current]';
-            history.replaceState(
-                { ...history.state, scrollY: 0, focusLink: null },
-                '',
-                anchor.hash,
-            );
+            // A thumbnail can sit below the new figure, outside the viewport.
+            const target = figureSteps ? '.' + anchor.className : 'h1';
+            // A list stays one Back action away. Direct visits keep ordinary browser history.
+            if ( steps && !history.state?.from ) history.pushState( {}, '', anchor.hash );
+            else
+                history.replaceState(
+                    { ...history.state, scrollY: 0, focusLink: null },
+                    '',
+                    anchor.hash,
+                );
             await navigate();
-            const focus = fromArchive ? main.value : main.value.querySelector( target );
-            focus?.focus( { preventScroll: true } );
+            const focus = main.value.querySelector( target );
+            if ( focus ) focusSection( focus, 'nearest' );
         } else if ( anchor.href !== location.href ) {
-            rememberDeparture( anchor );
+            // Return to the person on screen when the visitor followed a portrait link.
+            const directoryLink = anchor.closest( '#viewer' ) && linksTo( anchor.hash )[ 0 ];
+            rememberDeparture( directoryLink || anchor );
         } else if ( anchor.closest( 'footer' ) ) {
             event.preventDefault();
             window.scrollTo( 0, 0 );
@@ -225,9 +284,14 @@ export function useNavigation( main, routes, restoreSearch ) {
             document.querySelector( 'dialog[open]' )
         )
             return;
-        const actions = { ArrowLeft: '.figure-prev', ArrowRight: '.figure-next', Escape: '.back' };
+        const actions = {
+            ArrowLeft: '.figure-prev, .record-steps [rel="prev"], .story-steps [rel="prev"]',
+            ArrowRight: '.figure-next, .record-steps [rel="next"], .story-steps [rel="next"]',
+            Escape: '.figure-detail .back',
+        };
         if ( !Object.hasOwn( actions, event.key ) ) return;
-        const action = main.value.querySelector( '.figure-detail ' + actions[ event.key ] );
+        if ( event.key !== 'Escape' && window.getSelection()?.isCollapsed === false ) return;
+        const action = main.value.querySelector( actions[ event.key ] );
         if ( action ) {
             event.preventDefault();
             action.click();

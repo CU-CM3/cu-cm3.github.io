@@ -34,16 +34,23 @@ async function toggleMenu() {
 
 function closeOnBlur( event ) {
     // WebKit can clear focus before it sends the click for a tapped menu link.
-    if ( event.relatedTarget && !event.currentTarget.contains( event.relatedTarget ) ) {
+    const next = event.relatedTarget;
+    if ( next && next !== toggle.value && !menu.value.contains( next ) ) {
         menuOpen.value = false;
     }
 }
 
-function escapeMenu( event ) {
+function closeMenu( event ) {
     if ( !menuOpen.value ) return;
     event.preventDefault();
     menuOpen.value = false;
     toggle.value.focus();
+}
+
+function openSearch( event ) {
+    // Some browsers do not focus a button on click. The dialog must have a return target.
+    event.currentTarget.focus( { preventScroll: true } );
+    emit( 'search' );
 }
 
 watch( menuOpen, ( open, _, onCleanup ) => {
@@ -59,14 +66,20 @@ watch( menuOpen, ( open, _, onCleanup ) => {
 </script>
 
 <template>
-    <header @focusout="closeOnBlur" @keydown.esc="escapeMenu">
+    <header @focusout="closeOnBlur" @keydown.esc="closeMenu">
         <div class="wrap navbar">
             <a class="brand" href="#home" aria-label="CM³ at Columbia University, home">
                 <img width="47" height="49" src="../../img/cm3.svg" alt="" />
                 <span>CM³</span>
                 <span class="university">Columbia University</span>
             </a>
-            <nav id="menu" ref="menu" aria-label="Main" :class="{ open: menuOpen }">
+            <nav
+                id="menu"
+                ref="menu"
+                aria-label="Main"
+                :class="{ open: menuOpen }"
+                @keydown.shift.tab="$event.target === menu.firstElementChild && closeMenu( $event )"
+            >
                 <a
                     v-for="[ label, href ] in sections"
                     :key="href"
@@ -83,7 +96,7 @@ watch( menuOpen, ( open, _, onCleanup ) => {
                 aria-label="Search website"
                 title="Search or browse the site map (Ctrl+K or ⌘K)"
                 aria-haspopup="dialog"
-                @click="emit( 'search' )"
+                @click="openSearch"
             >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                     <circle cx="10" cy="10" r="7.3" />

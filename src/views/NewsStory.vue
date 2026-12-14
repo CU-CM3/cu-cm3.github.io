@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { gallery, figureLink } from '../../data/gallery.js';
+import { newsLinks } from '../../data/news.js';
 import { projects, projectLink } from '../../data/projects.js';
 import { researcherById } from '../../data/people.js';
 import { BackLink, DateLabel, LinkList } from '../../js/ui.js';
@@ -8,6 +9,7 @@ import NewsSteps from '../components/NewsSteps.vue';
 import PhotoGrid from '../components/PhotoGrid.vue';
 
 const props = defineProps( { story: { type: Object, required: true } } );
+const links = computed( () => newsLinks( props.story ) );
 const singlePhoto = computed( () => props.story.images.length === 1 );
 const related = computed( () =>
     [
@@ -40,7 +42,7 @@ const related = computed( () =>
                 <p v-for="( paragraph, index ) in story.paragraphs" :key="index">
                     {{ paragraph }}
                 </p>
-                <LinkList v-if="story.links.length" :links="story.links" />
+                <LinkList v-if="links.length" :links="links" />
             </div>
         </div>
         <PhotoGrid v-if="story.images.length > 1" :photos="story.images" />

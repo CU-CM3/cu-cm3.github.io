@@ -1,8 +1,6 @@
-import { newsNames } from '../data/news.js';
-import { matchesQuery, normalize } from './catalog.js';
+import { newsLinks, newsNames } from '../data/news.js';
+import { matchingPassage, matchesQuery, nameInitials, normalize } from './catalog.js';
 import { dateText } from './dates.js';
-
-const sentences = Intl.Segmenter && new Intl.Segmenter( 'en', { granularity: 'sentence' } );
 
 // Show why a result matched when the headline and publication date do not explain it.
 export function newsPreview( story, search ) {
@@ -14,16 +12,14 @@ export function newsPreview( story, search ) {
     const photo = story.images.find( ( [ , caption ] ) => includesMatch( caption ) );
     if ( photo ) return { image: photo[ 0 ], text: photo[ 1 ] };
 
-    const paragraph = story.paragraphs.find( includesMatch );
-    if ( paragraph ) {
-        if ( sentences ) {
-            for ( const { segment } of sentences.segment( paragraph ) ) {
-                if ( includesMatch( segment ) ) return { text: segment.trim() };
-            }
-        }
-        return { text: paragraph };
-    }
-    const labels = story.links.map( ( [ label ] ) => label );
-    const text = labels.find( includesMatch ) || newsNames( story ).find( includesMatch );
-    if ( text ) return { text };
+    const paragraph = matchingPassage( story.paragraphs, includesMatch );
+    if ( paragraph ) return { text: paragraph };
+    const labels = newsLinks( story ).map( ( [ label ] ) => label );
+    const label = labels.find( includesMatch );
+    if ( label ) return { text: label };
+    // Explain an initials match with the full name unless the headline already gives it.
+    const name = newsNames( story ).find(
+        ( name ) => includesMatch( name ) || nameInitials( name ).some( includesMatch ),
+    );
+    if ( name && !heading.includes( normalize( name ) ) ) return { text: name };
 }

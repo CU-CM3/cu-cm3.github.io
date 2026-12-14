@@ -1,8 +1,8 @@
 <script setup>
-import { computed, h, reactive } from 'vue';
-import { normalize } from '../../js/catalog.js';
+import { computed, reactive } from 'vue';
 import { newsPreview } from '../../js/news-preview.js';
-import { DateLabel, imageUrl } from '../../js/ui.js';
+import { DateLabel, SearchText } from '../../js/ui.js';
+import SiteImage from './SiteImage.vue';
 
 const props = defineProps( {
     item: { type: Object, required: true },
@@ -12,37 +12,29 @@ const props = defineProps( {
 const preview = computed( () => newsPreview( props.item, props.search ) );
 const unavailable = reactive( new Set() );
 const thumbnail = computed( () => {
+    const images = props.item.images.filter( ( [ path ] ) => !unavailable.has( path ) );
     const preferred = preview.value?.image;
-    if ( preferred && !unavailable.has( preferred ) ) return preferred;
-    return props.item.images.find( ( [ path ] ) => !unavailable.has( path ) )?.[ 0 ];
+    const image = images.find( ( [ path ] ) => path === preferred ) || images[ 0 ];
+    if ( image ) return { file: image[ 0 ], full: image[ 2 ] };
 } );
 const openingLetters = computed( () => {
     const title = props.item.title.trim();
     if ( /^CM[3³](?![\p{L}\p{N}])/u.test( title ) ) return 'CM³';
     return title.match( /\p{L}\p{M}*/u )?.[ 0 ] || '';
 } );
-
-// Keep the spelling, punctuation and accents in the source text.
-function Excerpt( { text } ) {
-    const terms = normalize( props.search ).split( ' ' );
-    return text.split( /([\p{L}\p{N}\p{M}]+)/u ).map( ( part ) => {
-        const word = normalize( part );
-        return word && terms.some( ( term ) => word.startsWith( term ) ) ? h( 'mark', part ) : part;
-    } );
-}
 </script>
 
 <template>
     <a class="news-row" :href="'#news/' + item.id">
-        <img
+        <SiteImage
             v-if="thumbnail"
-            :key="thumbnail"
+            :key="thumbnail.file"
             class="thumbnail"
-            :class="{ portrait: thumbnail.startsWith( 'people/' ) }"
-            :src="imageUrl( thumbnail )"
+            :class="{ portrait: thumbnail.file.startsWith( 'people/' ) }"
+            v-bind="thumbnail"
             alt=""
             loading="lazy"
-            @error="unavailable.add( thumbnail )"
+            @error="unavailable.add( thumbnail.file )"
         />
         <span
             v-else
@@ -57,8 +49,10 @@ function Excerpt( { text } ) {
                 <DateLabel :date="item.date" />
                 <span v-if="item.images.length > 1">{{ item.images.length }} images</span>
             </div>
-            <component :is="tag">{{ item.title }}</component>
+            <component :is="tag"><SearchText :text="item.title" :query="search" /></component>
         </div>
-        <p v-if="preview" class="news-excerpt"><Excerpt :text="preview.text" /></p>
+        <p v-if="preview" class="news-excerpt">
+            <SearchText :text="preview.text" :query="search" />
+        </p>
     </a>
 </template>

@@ -1,16 +1,22 @@
 <script setup>
 import { computed } from 'vue';
-import { formerMembers } from '../../data/people.js';
+import { formerMembers, researchers } from '../../data/people.js';
 import { publications } from '../../data/publications.js';
 import { news } from '../../data/news.js';
 import { publicationId } from '../../js/bibliography.js';
-import { thesisByPerson, publicationReference } from '../../js/directory.js';
+import {
+    thesisByPerson,
+    publicationReference,
+    profileLink,
+    profilesFromList,
+} from '../../js/directory.js';
 import { peopleTabs } from '../../js/sections.js';
 import { worksByPerson } from '../../js/publications.js';
 import PublicationRow from '../components/PublicationRow.vue';
 import { BackLink, DateLabel } from '../../js/ui.js';
 import PersonBiography from '../components/PersonBiography.vue';
 import DissertationRow from '../components/DissertationRow.vue';
+import RecordNavigation from '../components/RecordNavigation.vue';
 
 const props = defineProps( { person: { type: Object, required: true } } );
 const thesis = computed( () => thesisByPerson.get( props.person.id ) );
@@ -31,11 +37,18 @@ const back = computed( () => {
         peopleTabs.find( ( [ , path ] ) => path === fallback )
     );
 } );
+const sequence = computed( () =>
+    history.state?.fromSearch
+        ? researchers
+        : profilesFromList( history.state?.from || back.value[ 1 ], props.person ),
+);
 </script>
 
 <template>
     <article class="wrap page researcher">
-        <BackLink :path="back[ 1 ]" :label="back[ 0 ]" />
+        <RecordNavigation type="profile" :record="person" :items="sequence" :link="profileLink">
+            <BackLink :path="back[ 1 ]" :label="back[ 0 ]" />
+        </RecordNavigation>
         <div class="researcher-layout">
             <PersonBiography :person="person" detail />
             <div

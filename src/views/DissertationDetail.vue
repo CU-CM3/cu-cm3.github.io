@@ -7,6 +7,7 @@ import { BackLink } from '../../js/ui.js';
 import CitationPanel from '../components/CitationPanel.vue';
 import CopyControl from '../components/CopyControl.vue';
 import PrintControl from '../components/PrintControl.vue';
+import RecordNavigation from '../components/RecordNavigation.vue';
 
 const props = defineProps( { thesis: { type: Object, required: true } } );
 const record = computed( () => thesisCitation( props.thesis ) );
@@ -16,7 +17,14 @@ const permalink = computed( () => new URL( dissertationLink( props.thesis ), loc
 
 <template>
     <article class="wrap page paper dissertation" data-back-label="Back to dissertation">
-        <BackLink path="#people/dissertations" label="Doctoral dissertations" />
+        <RecordNavigation
+            :record="thesis"
+            type="dissertation"
+            :link="dissertationLink"
+            collection="#people/dissertations"
+        >
+            <BackLink path="#people/dissertations" label="Doctoral dissertations" />
+        </RecordNavigation>
         <div class="detail-overview">
             <div>
                 <span class="metadata"

@@ -5,7 +5,7 @@ import { link } from '../../js/ui.js';
 
 defineProps( { paragraph: Boolean } );
 const Email = () => link( lead.email, 'mailto:' + lead.email );
-const Phone = () => link( group.phone, 'tel:' + group.phone.replace( /\D/g, '' ) );
+const Phone = () => link( group.phone, 'tel:+1' + group.phone.replace( /\D/g, '' ) );
 </script>
 
 <template>
