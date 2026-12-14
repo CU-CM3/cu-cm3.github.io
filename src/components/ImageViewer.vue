@@ -11,6 +11,7 @@ const stage = ref( null );
 const index = ref( 0 );
 const level = ref( 0 );
 const ratio = ref( null );
+const originalWidth = ref( null );
 const failed = ref( false );
 const preview = ref( false );
 const retryCount = ref( 0 );
@@ -25,6 +26,7 @@ const view = { x: 0.5, y: 0.5, width: 0, height: 0 };
 let observer;
 let drag;
 let swipe;
+let panned = false;
 
 function select( indexToShow ) {
     index.value = indexToShow;
@@ -64,6 +66,7 @@ watch( src, resetImage );
 function resetImage() {
     loadedViewerImage.value = null;
     ratio.value = null;
+    originalWidth.value = null;
     failed.value = false;
     preview.value = false;
 }
@@ -77,8 +80,7 @@ function imageResult( event ) {
     preview.value = loadedViewerImage.value !== src.value;
     if ( preview.value ) retainFocus( '.retry-full' );
     ratio.value = figure.naturalWidth / figure.naturalHeight;
-    if ( portrait.value || photo.value?.source )
-        figure.style.setProperty( '--original-width', figure.naturalWidth + 'px' );
+    if ( portrait.value || photo.value?.source ) originalWidth.value = figure.naturalWidth + 'px';
 }
 
 function retry() {
@@ -112,25 +114,53 @@ onMounted( () => {
 } );
 onBeforeUnmount( () => observer.disconnect() );
 
-async function zoom( to ) {
+async function zoom( to, point ) {
     if ( to === level.value || to < 0 || to >= levels.length || !ratio.value ) return;
-    if ( level.value ) rememberCenter();
+    if ( point ) {
+        view.x = point.x;
+        view.y = point.y;
+    } else if ( level.value ) rememberCenter();
     else view.x = view.y = 0.5;
     level.value = to;
     await nextTick();
     restoreCenter();
 }
 
+function toggleZoom( event ) {
+    if ( event.detail && panned ) return;
+    if ( level.value ) return zoom( 0 );
+    if ( !event.detail ) return zoom( 2 );
+    // Center the new view on the part of the image the visitor chose.
+    const bounds = event.currentTarget.getBoundingClientRect();
+    zoom( 2, {
+        x: ( event.clientX - bounds.left ) / bounds.width,
+        y: ( event.clientY - bounds.top ) / bounds.height,
+    } );
+}
+
 function startDrag( event ) {
-    if ( !level.value || event.pointerType !== 'mouse' || event.button !== 0 ) return;
-    stage.value.setPointerCapture( event.pointerId );
-    drag = { x: stage.value.scrollLeft + event.clientX, y: stage.value.scrollTop + event.clientY };
+    panned = false;
+    if ( !level.value || event.pointerType === 'touch' || event.button !== 0 || !event.isPrimary )
+        return;
+    const target = event.target.closest( '.viewer-image' ) || stage.value;
+    target.setPointerCapture( event.pointerId );
+    drag = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        left: stage.value.scrollLeft,
+        top: stage.value.scrollTop,
+    };
 }
 
 function pan( event ) {
-    if ( !drag ) return;
-    stage.value.scrollLeft = drag.x - event.clientX;
-    stage.value.scrollTop = drag.y - event.clientY;
+    if ( drag?.id !== event.pointerId ) return;
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
+    if ( !panned && Math.hypot( dx, dy ) < 5 ) return;
+    panned = true;
+    stage.value.scrollLeft = drag.left - dx;
+    stage.value.scrollTop = drag.top - dy;
 }
 
 function startSwipe( event ) {
@@ -159,6 +189,7 @@ function finishSwipe( event ) {
         Math.abs( dx ) >= 48 &&
         Math.abs( dx ) > 1.5 * Math.abs( dy )
     ) {
+        panned = true;
         step( dx < 0 ? 1 : -1 );
     }
 }
@@ -168,7 +199,7 @@ function shortcut( event ) {
     if ( event.key === '+' || event.key === '=' ) zoom( level.value + 1 );
     if ( event.key === '-' ) zoom( level.value - 1 );
     if ( event.key === '0' ) zoom( 0 );
-    if ( photos.value.length <= 1 || ( level.value && event.target === stage.value ) ) return;
+    if ( photos.value.length <= 1 || ( level.value && stage.value.contains( event.target ) ) ) return;
     if ( event.key === 'ArrowLeft' || event.key === 'ArrowRight' ) {
         event.preventDefault();
         step( event.key === 'ArrowLeft' ? -1 : 1 );
@@ -261,20 +292,33 @@ function shortcut( event ) {
                     <button type="button" @click="retry">Retry</button>
                 </p>
                 <p v-else-if="photo && !ratio" role="status">Loading image…</p>
-                <SiteImage
+                <button
                     v-if="photo && !failed"
                     v-show="ratio"
-                    :key="src + ':' + retryCount"
-                    size="full"
-                    :file="photo.file"
-                    :full="photo.full"
-                    :alt="photo.caption"
-                    :style="{ '--ratio': ratio, '--magnification': levels[ level ] }"
-                    loading="eager"
-                    draggable="false"
-                    @load="imageResult"
-                    @error="imageResult"
-                />
+                    type="button"
+                    class="viewer-image"
+                    :aria-label="level ? 'Reset image size' : 'Zoom image to 2×'"
+                    aria-describedby="viewer-caption"
+                    :title="level ? 'Drag to pan. Select to fit.' : 'Select a detail to zoom in.'"
+                    :style="{
+                        '--ratio': ratio,
+                        '--magnification': levels[ level ],
+                        '--original-width': originalWidth,
+                    }"
+                    @click="toggleZoom"
+                >
+                    <SiteImage
+                        :key="src + ':' + retryCount"
+                        size="full"
+                        :file="photo.file"
+                        :full="photo.full"
+                        :alt="photo.caption"
+                        loading="eager"
+                        draggable="false"
+                        @load="imageResult"
+                        @error="imageResult"
+                    />
+                </button>
             </div>
             <div class="controls" :hidden="photos.length <= 1">
                 <button
@@ -295,7 +339,7 @@ function shortcut( event ) {
                     →
                 </button>
             </div>
-            <figcaption aria-live="polite">
+            <figcaption id="viewer-caption" aria-live="polite">
                 <span>
                     <a
                         v-if="profile"

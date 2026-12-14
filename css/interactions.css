@@ -1,0 +1,238 @@
+/* Keep inline links in the text flow. Move only their icons or the media they open. */
+:where(a[href], button:enabled, summary, select) {
+    -webkit-tap-highlight-color: rgb(43 132 204 / 18%);
+}
+select:enabled {
+    cursor: pointer;
+}
+@media screen {
+    :where(.hero-figure figcaption, .grant-facts) a {
+        display: inline-block;
+        max-width: 100%;
+    }
+    /* Leave space between links when several sources wrap onto the next line. */
+    :where(.sources, .save-control, .record-steps, .foot-base, .profile-links, .member-section) > a,
+    :where(.hero-figure figcaption, .grant-facts, .section-title) a,
+    .figure-detail > a.metadata {
+        min-height: 28px;
+        align-content: center;
+    }
+    :where(.citation-downloads) button {
+        min-width: 32px;
+    }
+}
+:where(a[href], summary):is(:hover, :focus-visible) {
+    text-decoration-thickness: 0.1em;
+}
+/* A change in color also distinguishes a link that already has an underline. */
+#menu a[aria-current]:is(:hover, :focus-visible),
+:where(main, dialog) :is(p a, figcaption a, a.image-source):is(:hover, :focus-visible),
+:is(.broaden-search, .viewer-stage p button, .viewer-tools .retry-full):is(:hover, :focus-visible) {
+    color: #063d74;
+    text-decoration-color: currentColor;
+    text-decoration-thickness: 0.12em;
+}
+#menu a[aria-current]:hover::after {
+    background: currentColor;
+}
+:where(input, select, textarea):is(:hover, :focus-visible):enabled {
+    border-color: var(--blue);
+}
+:where(input[type='search'], textarea):enabled:hover {
+    box-shadow: inset 0 0 0 1px #4384c4;
+}
+.role-filter label:is(:hover, :active) span {
+    color: #08457f;
+}
+.catalog-panel .filter-toggle:is(:hover, :focus-visible, :active) {
+    color: #063d74;
+    text-decoration: underline;
+    text-underline-offset: 0.22em;
+}
+:where(a[href], button:enabled:not([aria-disabled='true']), summary):active {
+    background-color: #deeefa;
+}
+footer a:active {
+    background: #214b75;
+}
+@media (forced-colors: active) {
+    dialog:not(#tour) {
+        outline: 1px solid CanvasText;
+    }
+    #menu a[aria-current],
+    #menu a:hover,
+    a.primary:hover {
+        text-decoration: underline;
+    }
+    a.primary {
+        border: 1px solid LinkText;
+    }
+}
+@media print {
+    #app .navbar > :not(.brand),
+    .hero-figure .mesh-controls,
+    .hero-figure canvas[aria-pressed='false'] ~ figcaption .mesh-status {
+        display: none;
+    }
+}
+button.photo {
+    cursor: zoom-in;
+}
+:is(.news-row, .area-row):is(:focus-visible, :active) :is(h2, h3),
+.photo:is(:hover, :focus-visible, :active) > span,
+.figure-enlarge:focus-visible > span {
+    color: var(--blue);
+    text-decoration: underline;
+    text-underline-offset: 0.22em;
+}
+.photo:is(:focus-visible, :active) img,
+.figure-enlarge:focus-visible,
+.figure-strip a:focus-visible {
+    border-color: var(--blue);
+}
+.hero-figure canvas:is(:hover, :focus-visible, :active, [aria-pressed='true']),
+.hero-figure:has(.mesh-controls button:is(:focus-visible, :active)) canvas {
+    box-shadow: 0 0.6rem 1rem -0.5rem rgb(21 74 122 / 32%);
+}
+:is(.news-row, .photo):is(:hover, :focus-visible) :is(.thumbnail, img),
+:is(.portrait-open, .figure-enlarge):is(:hover, :focus-visible) {
+    box-shadow: 0 5px 16px -6px rgb(20 66 110 / 35%);
+}
+.brand:is(:hover, :focus-visible),
+.navbar button:is(:hover, :focus-visible) svg {
+    color: var(--blue);
+}
+:where(.tabs, .record-steps, .story-steps, .figure-steps, .figure-nav) a:is(:hover, :focus-visible),
+:where(.back, .record h3 a, .person-name a, .leader-name a):is(:hover, :focus-visible) {
+    color: #08457f;
+}
+:where(.tabs, .record-steps, .figure-steps, .story-steps) a:not([aria-current]):hover,
+:is(.mesh-controls, .viewer-zoom) button:not([aria-disabled='true']):active {
+    background: #e5f1fd;
+}
+a.primary:active {
+    background: #062d59;
+}
+#open-tour:active,
+:where(.more, .copy, .search-more, .close, .controls button):active {
+    background: #cce4fb;
+}
+@media (prefers-reduced-motion: no-preference) {
+    :where(a, button, input, select, summary, textarea) {
+        transition:
+            color 120ms,
+            background-color 120ms,
+            border-color 120ms,
+            text-decoration-color 120ms,
+            box-shadow 180ms,
+            scale 160ms ease-out;
+    }
+    .brand img,
+    #menu a::after,
+    .navbar button svg,
+    .hero-figure canvas,
+    .area-icon,
+    .thumbnail,
+    .photo img,
+    .figure-strip img,
+    .save-paper::before,
+    .reading-link::before {
+        transition:
+            scale 180ms ease-out,
+            box-shadow 180ms ease-out,
+            border-color 120ms;
+    }
+    .arrow::after,
+    .area-row::after {
+        transition: translate 160ms ease-out;
+    }
+    .filter-toggle::after,
+    :is(.filter-field, .catalog-sort, .select-wrap):has(> select)::after {
+        transition: transform 160ms ease-out;
+    }
+    .portrait-open svg {
+        transition: opacity 140ms;
+    }
+    .role-filter span,
+    .news-row :is(h2, h3),
+    .area-row :is(h2, h3),
+    .photo > span {
+        transition:
+            color 140ms,
+            background-color 140ms;
+    }
+    /* Touch screens can keep :hover after a tap. Apply the same feedback only while pressed. */
+    :where(a, button, .hero-figure canvas):is(:focus-visible, :active),
+    .hero-figure canvas[aria-pressed='true'],
+    .figure-strip a[aria-current],
+    .hero-figure:has(.mesh-controls button:is(:focus-visible, :active)) canvas {
+        --emphasis: 1;
+    }
+    @media (hover: hover) {
+        :where(a, button, .hero-figure canvas):hover,
+        .hero-figure:has(.mesh-controls button:hover) canvas {
+            --emphasis: 1;
+        }
+    }
+    .brand img,
+    .navbar button svg,
+    .area-icon,
+    .save-paper::before,
+    .reading-link::before {
+        scale: calc(1 + 0.09 * var(--emphasis));
+    }
+    .hero-figure canvas,
+    .portrait-open,
+    .news-row .thumbnail,
+    .figure-strip img {
+        scale: calc(1 + 0.05 * var(--emphasis));
+    }
+    .photo img,
+    .figure-enlarge {
+        scale: calc(1 + 0.025 * var(--emphasis));
+    }
+    .arrow::after {
+        translate: calc(3px * var(--emphasis));
+    }
+    .area-row::after {
+        translate: calc(2px * var(--emphasis)) calc(-2px * var(--emphasis));
+    }
+    /* Keep the whole hit area under the pointer, even at the edge of a button. */
+    :where(a, button:enabled, summary):active {
+        transition-duration: 70ms;
+    }
+}
+@media screen and (any-pointer: coarse) {
+    .foot-columns a,
+    main .links a,
+    .record-steps a,
+    .figure-steps a,
+    .figure-detail > a.metadata,
+    .hero-figure figcaption a,
+    .news-heading .sources a,
+    main a.arrow,
+    .page > .back,
+    .past-contact summary {
+        min-height: 44px;
+        align-content: center;
+    }
+    .page > .back {
+        align-items: center;
+    }
+    main .links a,
+    .foot-columns a {
+        display: inline-block;
+        max-width: 100%;
+    }
+    .foot-columns section > a {
+        display: block;
+        width: fit-content;
+    }
+    main .links li,
+    .foot-columns .links li {
+        margin-block: 0;
+    }
+    .foot-base {
+        row-gap: 0;
+    }
+}

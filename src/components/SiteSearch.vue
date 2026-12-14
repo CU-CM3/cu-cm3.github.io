@@ -140,7 +140,7 @@ function shortcut( event ) {
         event.key.toLowerCase() !== 'k'
     )
         return;
-    if ( document.querySelector( '#viewer[open]' ) ) return;
+    if ( document.querySelector( 'dialog[open]:not(#search)' ) ) return;
     event.preventDefault();
     if ( dialog.value.open ) {
         input.value.focus();
@@ -282,7 +282,7 @@ onUnmounted( () => {
                 placeholder="Name, topic, title or DOI"
                 autofocus
             />
-            <div class="search-scope">
+            <div class="search-scope select-wrap">
                 <select v-model="scope" aria-label="Search section">
                     <option v-for="option in options" :key="option.value" :value="option.value">
                         {{ option.label }}

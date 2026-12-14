@@ -264,8 +264,10 @@ export function useNavigation( main, routes, restoreSearch ) {
             // Return to the person on screen when the visitor followed a portrait link.
             const directoryLink = anchor.closest( '#viewer' ) && linksTo( anchor.hash )[ 0 ];
             rememberDeparture( directoryLink || anchor );
-        } else if ( anchor.closest( 'footer' ) ) {
+        } else if ( anchor.closest( 'footer, #tour, #viewer' ) ) {
+            // Following the current URL does not fire hashchange or close the tour.
             event.preventDefault();
+            document.querySelectorAll( 'dialog[open]' ).forEach( ( dialog ) => dialog.close() );
             window.scrollTo( 0, 0 );
             main.value.focus( { preventScroll: true } );
         }

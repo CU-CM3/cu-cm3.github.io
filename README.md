@@ -89,3 +89,15 @@ flowchart LR
     site --> contact[Contact]
     site --> areas[Research areas] --> topics["Numerical analysis and computation<br/>Physical and biological systems<br/>Data science and machine learning"]
 ```
+
+## Interactive figures
+
+Drag the sphere on the home page to rotate it. Select a cell to highlight its neighbors. In the image viewer, select a detail to zoom in. Drag to pan.
+
+## 3D tour
+
+Select **3D tour** to open the room map or enter the current section’s room. Drag to rotate the room. Select an exhibit for details or **All rooms** to return to the map.
+
+The site loads Three.js when you enter a room. The [WebP previews](src/tour/previews/) show both views of each room without WebGL 2.
+
+Edit [rooms.js](src/tour/rooms.js) to change exhibits and [interiors.js](src/tour/interiors.js) to change room layouts.

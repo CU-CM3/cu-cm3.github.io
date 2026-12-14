@@ -305,6 +305,7 @@ TSWLatexianTemp*
 *.pyc
 
 # Temporary files and local-only tooling
+/build/tour-previews.html
 /feed/
 /img/addition_buffer/
 /.preview/

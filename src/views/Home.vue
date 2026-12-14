@@ -38,10 +38,6 @@ const featuredPaper = publications.find( ( paper ) => paper.featured ) || public
             </div>
             <figure class="hero-figure">
                 <VoronoiSphere />
-                <figcaption>
-                    <strong>Spherical Voronoi mesh</strong>Illustration inspired by
-                    <a href="#publications/10.1137/s0036142903425410">Du and Ju (2005)</a>
-                </figcaption>
             </figure>
         </div>
     </section>

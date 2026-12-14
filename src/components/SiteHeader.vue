@@ -4,8 +4,9 @@ import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 defineProps( {
     sections: { type: Array, required: true },
     activeSection: { type: String, required: true },
+    returnRoom: String,
 } );
-const emit = defineEmits( [ 'search' ] );
+const emit = defineEmits( [ 'search', 'tour' ] );
 const menu = ref( null );
 const toggle = ref( null );
 const menuOpen = ref( false );
@@ -47,10 +48,10 @@ function closeMenu( event ) {
     toggle.value.focus();
 }
 
-function openSearch( event ) {
+function openDialog( event, name ) {
     // Some browsers do not focus a button on click. The dialog must have a return target.
     event.currentTarget.focus( { preventScroll: true } );
-    emit( 'search' );
+    emit( name );
 }
 
 watch( menuOpen, ( open, _, onCleanup ) => {
@@ -91,12 +92,32 @@ watch( menuOpen, ( open, _, onCleanup ) => {
             </nav>
             <button
                 type="button"
+                id="open-tour"
+                :aria-label="returnRoom ? 'Resume 3D tour in ' + returnRoom : 'Open 3D tour'"
+                :title="returnRoom ? 'Resume 3D tour in ' + returnRoom : undefined"
+                aria-haspopup="dialog"
+                @click="openDialog( $event, 'tour' )"
+            >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path v-if="returnRoom" d="M9 4 3 10l6 6M3 10h12a5 5 0 0 1 0 10h-4" />
+                    <path v-else d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10" />
+                </svg>
+                <span
+                    ><span v-if="returnRoom" class="tour-resume">Resume </span>3D<span
+                        class="tour-label"
+                    >
+                        tour</span
+                    ></span
+                >
+            </button>
+            <button
+                type="button"
                 id="open-search"
                 aria-keyshortcuts="Control+k Meta+k"
                 aria-label="Search website"
                 title="Search or browse the site map (Ctrl+K or ⌘K)"
                 aria-haspopup="dialog"
-                @click="openSearch"
+                @click="openDialog( $event, 'search' )"
             >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                     <circle cx="10" cy="10" r="7.3" />

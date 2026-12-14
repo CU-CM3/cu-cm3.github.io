@@ -76,6 +76,7 @@ button {
     cursor: pointer;
 }
 button,
+a,
 select,
 summary {
     touch-action: manipulation;
@@ -210,12 +211,22 @@ header {
 #menu a:hover {
     color: var(--blue);
 }
-#menu a[aria-current]::after {
+#menu a::after {
     content: '';
     position: absolute;
     inset: auto 0 0;
     height: 2px;
     background: var(--blue);
+    scale: 0 1;
+}
+#menu a[aria-current]::after,
+#menu a:focus-visible::after {
+    scale: 1;
+}
+@media (hover: hover) {
+    #menu a:hover::after {
+        scale: 1;
+    }
 }
 .navbar button {
     color: var(--ink);
@@ -231,6 +242,36 @@ header {
     stroke-width: 1.85;
     display: block;
     margin: auto;
+}
+#open-tour {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    width: auto;
+    padding-inline: 0.8rem;
+    border: 1px solid #bad3ea;
+    border-radius: 5px;
+    background: var(--tint);
+    color: #134f8f;
+    font-size: 0.91rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+#open-tour svg {
+    width: 1.28em;
+    height: 1.28em;
+    stroke-width: 1.65;
+    stroke-linejoin: round;
+}
+#open-tour:is(:hover, :focus-visible) {
+    border-color: var(--blue);
+    background: #e2f0fc;
+}
+@container site-header (max-width: 41em) or (70em < width < 86em) {
+    .tour-resume {
+        display: none;
+    }
 }
 #open-search {
     position: relative;
@@ -358,6 +399,8 @@ time {
 .hero-figure canvas {
     cursor: grab;
     touch-action: pan-y pinch-zoom;
+    /* Leave room for the enlarged mesh and its keyboard focus ring. */
+    margin-bottom: calc(2% + 0.875rem);
 }
 .hero-figure canvas:active {
     cursor: grabbing;
@@ -401,6 +444,14 @@ time {
     display: block;
     color: var(--ink);
     font: 550 1.15rem/1.4 var(--serif);
+}
+.mesh-status {
+    display: block;
+    margin-top: 0.15rem;
+}
+.hero-figure:has(canvas[aria-pressed='true']) .mesh-status {
+    color: var(--blue);
+    font-weight: 600;
 }
 .hero-figure a {
     text-decoration: underline;
@@ -1436,11 +1487,11 @@ dialog::backdrop {
     min-width: 0;
     flex: 1;
 }
-.search-scope {
+.select-wrap {
     display: grid;
     min-width: 0;
 }
-.search-scope select {
+.select-wrap select {
     min-width: 0;
     text-overflow: ellipsis;
     font-size: 0.94rem;
@@ -1455,15 +1506,15 @@ dialog::backdrop {
     .catalog-sort::after {
         grid-area: 1 / 2;
     }
-    .search-scope select,
-    .search-scope::after {
+    .select-wrap select,
+    .select-wrap::after {
         grid-area: 1 / 1;
     }
-    :is(.filter-field, .catalog-sort, .search-scope):has(> select) > select {
+    :is(.filter-field, .catalog-sort, .select-wrap):has(> select) > select {
         appearance: none;
         padding-inline-end: min(2.375rem, 48px);
     }
-    :is(.filter-field, .catalog-sort, .search-scope):has(> select)::after {
+    :is(.filter-field, .catalog-sort, .select-wrap):has(> select)::after {
         content: '';
         place-self: center end;
         margin-inline-end: min(1rem, 16px);
@@ -1474,7 +1525,7 @@ dialog::backdrop {
         transform: translateY(-20%) rotate(45deg);
         pointer-events: none;
     }
-    :is(.filter-field, .catalog-sort, .search-scope):has(> select:open)::after {
+    :is(.filter-field, .catalog-sort, .select-wrap):has(> select:open)::after {
         transform: translateY(20%) rotate(225deg);
     }
 }
@@ -1864,37 +1915,44 @@ dialog::backdrop {
     overflow: auto;
     overscroll-behavior: contain;
 }
-.viewer-stage img {
+.viewer-image {
     flex: none;
+    min-width: 0;
     margin: auto;
+    cursor: zoom-in;
+    user-select: none;
     width: calc(
         min(100%, var(--stage-height) * var(--ratio), var(--original-width, 100%)) *
             var(--magnification)
     );
-    max-height: var(--stage-height);
+}
+.viewer-image img {
+    width: 100%;
+    pointer-events: none;
 }
 .viewer-stage p {
     margin: auto;
     padding-block: 1rem;
 }
-.viewer-stage button {
+.viewer-stage p button {
     padding: 0.5rem;
     color: var(--blue);
     text-decoration: underline;
     text-underline-offset: 0.22em;
 }
-.viewer-stage.zoomed {
+.viewer-stage.zoomed,
+.viewer-stage.zoomed .viewer-image {
     cursor: grab;
 }
-.viewer-stage.zoomed:active {
+.viewer-stage.zoomed:active,
+.viewer-stage.zoomed .viewer-image:active {
     cursor: grabbing;
 }
-.viewer-stage.zoomed img {
-    max-height: none;
-    max-width: none;
-    user-select: none;
+.viewer-image:focus-visible {
+    outline-offset: -3px;
 }
-.viewer-stage:focus-visible {
+.viewer-stage:focus-visible,
+.viewer-stage.zoomed:has(.viewer-image:focus-visible) {
     outline: 3px solid #4295de;
     outline-offset: 2px;
 }
@@ -1936,7 +1994,7 @@ dialog::backdrop {
         height: auto;
         max-height: none;
     }
-    #viewer .viewer-stage img {
+    #viewer .viewer-image {
         --stage-height: 100cqh;
     }
     #viewer .viewer-side-controls {
@@ -2025,7 +2083,7 @@ footer h3 {
     margin-right: auto;
 }
 
-@container site-header (max-width: 73.125em) {
+@container site-header (max-width: 81em) {
     .navbar {
         gap: 20px;
     }
@@ -2039,7 +2097,7 @@ footer h3 {
         font-size: 1.14rem;
     }
 }
-@container site-header (max-width: 62.5em) {
+@container site-header (max-width: 70em) {
     .navbar {
         gap: 6px;
         min-height: 75px;
@@ -2051,8 +2109,11 @@ footer h3 {
         width: 38px;
         height: auto;
     }
-    #open-search {
+    #open-tour {
         margin-left: auto;
+        margin-right: 0.25rem;
+    }
+    #open-search {
         padding: 0;
     }
     #open-search::before {
@@ -2089,18 +2150,18 @@ footer h3 {
         background: var(--tint);
         font-weight: 600;
     }
-    #menu a[aria-current]::after {
+    #menu a::after {
         inset: 9px auto 9px 0;
         height: auto;
         width: 3px;
     }
 }
-@container site-header (min-width: 36.25em) and (max-width: 62.5em) {
+@container site-header (min-width: 36.25em) and (max-width: 70em) {
     #menu.open {
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 }
-@container site-header (max-width: 33.75em) {
+@container site-header (max-width: 36em) {
     .navbar {
         min-height: 68px;
         gap: 0;
@@ -2122,20 +2183,60 @@ footer h3 {
         width: 20px;
         height: 20px;
     }
+    #open-tour {
+        gap: 0.32rem;
+        padding-inline: 0.58rem;
+        font-size: 0.85rem;
+    }
 }
-@container site-header (max-width: 19em) {
+@container site-header (max-width: 31em) {
     .brand {
         display: grid;
-        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-columns: auto minmax(0, auto);
         min-width: 0;
-        row-gap: 0;
+        row-gap: 2px;
+        font-size: 1.5rem;
+    }
+    .brand img {
+        grid-row: span 2;
     }
     .brand .university {
-        grid-column: 1 / -1;
-        padding: 0.2em 0;
+        font-size: 0.84rem;
+        padding: 0;
         margin: 0;
         border: 0;
         overflow-wrap: anywhere;
+    }
+}
+@container site-header (max-width: 24.5em) {
+    .brand {
+        column-gap: 5px;
+    }
+    .brand img {
+        width: 29px;
+    }
+    .brand .university {
+        font-size: 0.77rem;
+    }
+    #open-tour {
+        padding-inline: 0.45rem;
+    }
+}
+@container site-header (max-width: 23em) {
+    #open-tour .tour-label {
+        display: none;
+    }
+    #open-tour {
+        padding-inline: 0.35rem;
+        margin-right: 0;
+    }
+}
+@container site-header (max-width: 20em) {
+    .brand {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .brand img {
+        display: none;
     }
     #menu.open {
         grid-template-columns: minmax(0, 1fr);
@@ -2264,11 +2365,11 @@ footer h3 {
         grid-template-columns: minmax(0, 12rem) auto;
         align-items: center;
         justify-content: center;
-        gap: 0.5rem clamp(1rem, 5vw, 2rem);
+        gap: 0.875rem clamp(1rem, 5vw, 2rem);
         width: 100%;
         margin-top: 1.25rem;
         border-top: 1px solid var(--line);
-        padding: 0.875rem 0 0;
+        padding: 1.125rem 0 0;
     }
     .hero-figure :is(canvas, .mesh-poster) {
         width: 100%;

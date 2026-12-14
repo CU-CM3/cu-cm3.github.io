@@ -1,0 +1,279 @@
+import { roomModels, rooms } from './rooms.js';
+import { front, markers, points } from './view.js';
+
+// The UI owns the controls. Model construction, textures and WebGL draw calls
+// run independently so visitors can use the guide while the rooms load.
+export function createScene( canvas, { painted, unavailable, inspect, highlight } ) {
+    const stage = canvas.parentElement;
+    const { port1: port, port2 } = new MessageChannel();
+    const motion = matchMedia( '(prefers-reduced-motion: reduce)' );
+    const events = new AbortController();
+    const { signal } = events;
+    let worker;
+    let release;
+    let initialized = false;
+    let failed = false;
+    let complete = false;
+    let missing = false;
+    let roomIndex = -1;
+    let currentView = front;
+    let layer;
+    let buttons;
+    let size;
+    let resizeFrame = null;
+    let hoverFrame = null;
+    let hoverId = 0;
+    let drag;
+    let tap;
+
+    function clearHover() {
+        hoverId++;
+        cancelAnimationFrame( hoverFrame );
+        hoverFrame = null;
+        canvas.classList.remove( 'over-exhibit' );
+        canvas.removeAttribute( 'title' );
+        highlight( null );
+    }
+
+    function position( view ) {
+        const positions = points( rooms[ roomIndex ].id, view.yaw );
+        markers( positions, view, size ).forEach( ( [ x, y ], index ) => {
+            buttons[ index ].style.left = x + 'px';
+            buttons[ index ].style.top = y + 'px';
+        } );
+    }
+
+    port.onmessage = ( { data } ) => {
+        if ( signal.aborted || failed ) return;
+        switch ( data.type ) {
+            case 'ready':
+                initialized = true;
+                break;
+            case 'unavailable':
+                fail();
+                break;
+            case 'room':
+                if ( data.index !== roomIndex || roomIndex < 0 ) return;
+                // A slideshow can change while the camera and pins stay still.
+                if (
+                    !complete ||
+                    missing !== data.missing ||
+                    Object.keys( data.view ).some( ( key ) => data.view[ key ] !== currentView[ key ] )
+                ) {
+                    currentView = data.view;
+                    missing = data.missing;
+                    position( currentView );
+                    painted( currentView, missing );
+                }
+                complete = true;
+                break;
+            case 'pick': {
+                if ( data.index !== roomIndex ) return;
+                const [ exhibit, photo ] = Array.isArray( data.exhibit )
+                    ? data.exhibit
+                    : [ data.exhibit ];
+                if ( data.select ) {
+                    if ( exhibit !== null ) inspect( exhibit, undefined, photo );
+                } else if ( data.id === hoverId ) {
+                    canvas.classList.toggle( 'over-exhibit', exhibit !== null );
+                    if ( exhibit === 'map' ) canvas.title = 'All rooms';
+                    else canvas.removeAttribute( 'title' );
+                    highlight( exhibit );
+                }
+                break;
+            }
+        }
+    };
+
+    function resize() {
+        if ( resizeFrame !== null || document.hidden || roomIndex < 0 ) return;
+        resizeFrame = requestAnimationFrame( () => {
+            resizeFrame = null;
+            if ( roomIndex < 0 ) return;
+            size = measure();
+            position( currentView );
+            if ( !failed ) port.postMessage( { type: 'resize', size } );
+        } );
+    }
+
+    function measure() {
+        const width = canvas.clientWidth;
+        const height = canvas.clientHeight;
+        return {
+            width,
+            height,
+            visibleHeight: Math.max( 1, layer.clientHeight ),
+            ratio: Math.min( devicePixelRatio, 2, Math.sqrt( 3000000 / ( width * height ) ) ),
+            reducedMotion: motion.matches,
+        };
+    }
+
+    function show( index, exhibit, yaw = front.yaw ) {
+        drag = null;
+        tap = null;
+        if ( index !== roomIndex ) {
+            roomIndex = index;
+            currentView = front;
+            complete = false;
+            clearHover();
+            observer.disconnect();
+            layer = stage.querySelector( '.tour-points' );
+            buttons = layer?.querySelectorAll( 'button' );
+            if ( index >= 0 ) {
+                size = measure();
+                position( front );
+                observer.observe( canvas );
+                observer.observe( layer );
+            }
+        }
+        if ( !failed ) port.postMessage( { type: 'show', index, exhibit, yaw, size } );
+    }
+
+    function pick( event, select ) {
+        if ( !complete ) return;
+        const bounds = canvas.getBoundingClientRect();
+        port.postMessage( {
+            type: 'pick',
+            select,
+            id: hoverId,
+            x: ( 2 * ( event.clientX - bounds.left ) ) / bounds.width - 1,
+            y: 1 - ( 2 * ( event.clientY - bounds.top ) ) / bounds.height,
+        } );
+    }
+
+    function beginDrag( event ) {
+        tap = null;
+        if ( !complete || roomIndex < 0 || event.button !== 0 || !event.isPrimary ) return;
+        clearHover();
+        canvas.setPointerCapture( event.pointerId );
+        drag = {
+            id: event.pointerId,
+            x: event.clientX,
+            y: event.clientY,
+            scrollable:
+                event.pointerType === 'touch' &&
+                getComputedStyle( canvas ).touchAction.includes( 'pan-y' ),
+        };
+    }
+    function dragView( event ) {
+        if ( !drag && roomIndex >= 0 && event.pointerType === 'mouse' ) {
+            cancelAnimationFrame( hoverFrame );
+            hoverFrame = requestAnimationFrame( () => {
+                hoverFrame = null;
+                pick( event, false );
+            } );
+            return;
+        }
+        if ( drag?.id !== event.pointerId ) return;
+        const dx = event.clientX - drag.x;
+        const dy = event.clientY - drag.y;
+        if ( !drag.moved ) {
+            if ( Math.hypot( dx, dy ) < 5 ) return;
+            // A phone may send a move before it cancels the pointer to scroll the guide.
+            if ( drag.scrollable && Math.abs( dy ) >= Math.abs( dx ) ) {
+                drag = null;
+                return;
+            }
+        }
+        port.postMessage( {
+            type: 'drag',
+            start: !drag.moved,
+            yaw: ( -Math.PI * dx ) / size.width,
+            pitch: ( 1.5 * dy ) / size.height,
+        } );
+        drag.moved = true;
+    }
+    function endDrag( event ) {
+        if ( drag?.id !== event.pointerId ) return;
+        // The synthesized click may round the touch coordinates to whole pixels.
+        tap = !drag.moved && event.type === 'pointerup' ? event : null;
+        drag = null;
+    }
+    function activate() {
+        // Wait for the browser's click. Replacing the room at pointerup lets
+        // the same tap activate a map button underneath the door on phones.
+        if ( tap ) pick( tap, true );
+        tap = null;
+    }
+    function visibility() {
+        if ( document.hidden ) {
+            drag = null;
+            clearHover();
+            cancelAnimationFrame( resizeFrame );
+            resizeFrame = null;
+        } else resize();
+        port.postMessage( { type: 'visibility', hidden: document.hidden } );
+    }
+
+    async function start() {
+        const data = { ...( await roomModels() ), port: port2 };
+        if ( signal.aborted ) return;
+        if ( typeof Worker === 'function' && canvas.transferControlToOffscreen ) {
+            worker = new Worker( new URL( './worker.js', import.meta.url ), { type: 'module' } );
+            worker.addEventListener( 'error', fail, { signal } );
+            const target = canvas.transferControlToOffscreen();
+            worker.postMessage( { ...data, canvas: target }, [ target, port2 ] );
+        } else {
+            // Older browsers can use WebGL 2 even when workers cannot own a canvas.
+            const { startRenderer } = await import( './render.js' );
+            if ( !signal.aborted ) release = startRenderer( { ...data, canvas } );
+        }
+    }
+
+    const observer = new ResizeObserver( resize );
+    canvas.addEventListener( 'pointerdown', beginDrag, { signal } );
+    canvas.addEventListener( 'pointermove', dragView, { signal } );
+    canvas.addEventListener( 'pointerup', endDrag, { signal } );
+    canvas.addEventListener( 'click', activate, { signal } );
+    canvas.addEventListener( 'pointerleave', clearHover, { signal } );
+    canvas.addEventListener( 'lostpointercapture', endDrag, { signal } );
+    canvas.addEventListener( 'pointercancel', endDrag, { signal } );
+    window.addEventListener( 'resize', resize, { signal } );
+    motion.addEventListener( 'change', resize, { signal } );
+    document.addEventListener( 'visibilitychange', visibility, { signal } );
+
+    function stopRenderer() {
+        port.close();
+        // A worker still compiling the models cannot process a close message yet.
+        if ( worker && initialized ) worker.postMessage( 'dispose' );
+        else worker?.terminate();
+        release?.();
+    }
+    function fail() {
+        if ( signal.aborted || failed ) return;
+        failed = true;
+        complete = false;
+        drag = null;
+        clearHover();
+        stopRenderer();
+        // The guide selects the still view that contains the current exhibit.
+        unavailable();
+    }
+    function dispose() {
+        events.abort();
+        observer.disconnect();
+        cancelAnimationFrame( resizeFrame );
+        cancelAnimationFrame( hoverFrame );
+        if ( !failed ) stopRenderer();
+    }
+    start().catch( fail );
+    return {
+        show,
+        still( view ) {
+            currentView = view;
+            position( view );
+        },
+        turn( direction ) {
+            clearHover();
+            port.postMessage( { type: 'turn', direction } );
+        },
+        reset() {
+            clearHover();
+            port.postMessage( { type: 'reset' } );
+        },
+        slide: ( slide ) => port.postMessage( { type: 'slide', index: roomIndex, slide } ),
+        assembly: ( action ) => port.postMessage( { type: 'assembly', index: roomIndex, action } ),
+        retry: () => port.postMessage( { type: 'retry' } ),
+        dispose,
+    };
+}
