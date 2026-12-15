@@ -70,9 +70,13 @@ footer a:active {
 }
 @media print {
     #app .navbar > :not(.brand),
+    .hero-figure .mesh-settings,
     .hero-figure .mesh-controls,
     .hero-figure canvas[aria-pressed='false'] ~ figcaption .mesh-status {
         display: none;
+    }
+    .mesh-scale {
+        print-color-adjust: exact;
     }
 }
 button.photo {
@@ -91,8 +95,8 @@ button.photo {
     border-color: var(--blue);
 }
 .hero-figure canvas:is(:hover, :focus-visible, :active, [aria-pressed='true']),
-.hero-figure:has(.mesh-controls button:is(:focus-visible, :active)) canvas {
-    box-shadow: 0 0.6rem 1rem -0.5rem rgb(21 74 122 / 32%);
+.hero-figure:has(.mesh-controls > button:is(:focus-visible, :active)) canvas {
+    filter: drop-shadow(0 0.4rem 0.45rem rgb(21 74 122 / 22%));
 }
 :is(.news-row, .photo):is(:hover, :focus-visible) :is(.thumbnail, img),
 :is(.portrait-open, .figure-enlarge):is(:hover, :focus-visible) {
@@ -107,8 +111,12 @@ button.photo {
     color: #08457f;
 }
 :where(.tabs, .record-steps, .figure-steps, .story-steps) a:not([aria-current]):hover,
-:is(.mesh-controls, .viewer-zoom) button:not([aria-disabled='true']):active {
+.mesh-controls > button:active,
+.viewer-zoom button:not([aria-disabled='true']):active {
     background: #e5f1fd;
+}
+.mesh-controls .mesh-trace[aria-pressed='true']:active {
+    background: #073c76;
 }
 a.primary:active {
     background: #062d59;
@@ -130,7 +138,6 @@ a.primary:active {
     .brand img,
     #menu a::after,
     .navbar button svg,
-    .hero-figure canvas,
     .area-icon,
     .thumbnail,
     .photo img,
@@ -141,6 +148,11 @@ a.primary:active {
             scale 180ms ease-out,
             box-shadow 180ms ease-out,
             border-color 120ms;
+    }
+    .hero-figure canvas {
+        transition:
+            scale 180ms ease-out,
+            filter 180ms ease-out;
     }
     .arrow::after,
     .area-row::after {
@@ -165,12 +177,12 @@ a.primary:active {
     :where(a, button, .hero-figure canvas):is(:focus-visible, :active),
     .hero-figure canvas[aria-pressed='true'],
     .figure-strip a[aria-current],
-    .hero-figure:has(.mesh-controls button:is(:focus-visible, :active)) canvas {
+    .hero-figure:has(.mesh-controls > button:is(:focus-visible, :active)) canvas {
         --emphasis: 1;
     }
     @media (hover: hover) {
         :where(a, button, .hero-figure canvas):hover,
-        .hero-figure:has(.mesh-controls button:hover) canvas {
+        .hero-figure:has(.mesh-controls > button:hover) canvas {
             --emphasis: 1;
         }
     }

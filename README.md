@@ -92,7 +92,9 @@ flowchart LR
 
 ## Interactive figures
 
-Drag the sphere on the home page to rotate it. Select a cell to highlight its neighbors. In the image viewer, select a detail to zoom in. Drag to pan.
+On the home page, choose one of 12 shapes with 128 cells each. Drag the mesh to rotate it. Select a cell to see the fewest steps to each other cell. Use **Trace path** to show a shortest path between two cells.
+
+In the image viewer, select a detail to zoom in. Drag to pan.
 
 ## 3D tour
 

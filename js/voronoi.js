@@ -1,115 +1,58 @@
-import { cellAt, dot, nearestCell, sphereMesh } from './sphere-mesh.js';
+import {
+    cellDistances,
+    clearMeshCache,
+    closestSite,
+    nearestCell,
+    shortestPath,
+    visibleNeighbor,
+    voronoiMesh,
+} from './voronoi-mesh.js';
+import { draw } from './draw-voronoi.js';
+import { meshShapes } from './mesh-shapes.js';
 
-// Consecutive visible arcs meet at a vertex. A gap between them lies on the horizon.
-function joinBoundary( ctx, contour, x, y ) {
-    if ( !contour.last ) {
-        contour.first = [ x, y ];
-        ctx.moveTo( x, y );
-        return;
-    }
-    const [ a, b ] = contour.last;
-    if ( Math.hypot( x - a, y - b ) < 1e-8 ) return;
-    const start = Math.atan2( b, a );
-    const end = Math.atan2( y, x );
-    ctx.arc( 0, 0, 1, start, end, Math.sin( end - start ) < 0 );
+const ramp = [
+    '#ffb43e',
+    '#ffe584',
+    '#c4ec9c',
+    '#8be4bb',
+    '#52d0d1',
+    '#37b2db',
+    '#1c74ba',
+    '#205eaf',
+    '#24459b',
+    '#253478',
+    '#1b2254',
+].map( ( color ) =>
+    color
+        .slice( 1 )
+        .match( /../g )
+        .map( ( hex ) => parseInt( hex, 16 ) ),
+);
+
+// Reserve amber for the selected cell. Sample the light and dark halves
+// separately so the numbers keep their contrast under surface shading.
+export function distanceColors( last ) {
+    const middle = Math.ceil( last / 2 );
+    return Array.from( { length: last + 1 }, ( _, step ) => {
+        const light = step <= middle;
+        let position = 0;
+        if ( step > 0 && light ) position = 1 + ( 4 * ( step - 1 ) ) / Math.max( 1, middle - 1 );
+        if ( !light ) position = 10 - ( 4 * ( last - step ) ) / Math.max( 1, last - middle - 1 );
+        const left = Math.floor( position );
+        const right = Math.ceil( position );
+        const rgb = ramp[ left ].map( ( a, i ) =>
+            Math.round( a + ( ramp[ right ][ i ] - a ) * ( position - left ) ),
+        );
+        return { fill: 'rgb(' + rgb.join( ',' ) + ')', ink: light ? '#071f39' : '#fff', rgb };
+    } );
 }
 
-function traceBoundary( ctx, axes, edge, contour, reverse ) {
-    const mz = dot( axes[ 2 ], edge.m );
-    const dz = dot( axes[ 2 ], edge.d );
-    let { from, to } = edge;
-    // Clip the rotated arc at the visible hemisphere before orthographic projection.
-    if ( dz > 0 ) from = Math.max( from, -mz / dz );
-    else if ( dz < 0 ) to = Math.min( to, -mz / dz );
-    else if ( mz < 0 ) return;
-    if ( from >= to ) return;
-    if ( reverse ) [ from, to ] = [ to, from ];
-    const mx = dot( axes[ 0 ], edge.m );
-    const my = dot( axes[ 1 ], edge.m );
-    const dx = dot( axes[ 0 ], edge.d );
-    const dy = dot( axes[ 1 ], edge.d );
-    for ( let step = 0; step <= 6; step++ ) {
-        const t = from + ( ( to - from ) * step ) / 6;
-        // m and d are orthogonal unit vectors. No temporary 3D point is needed.
-        const length = Math.sqrt( 1 + t * t );
-        const x = ( mx + t * dx ) / length;
-        const y = ( my + t * dy ) / length;
-        if ( step === 0 && contour ) joinBoundary( ctx, contour, x, -y );
-        else if ( step === 0 ) ctx.moveTo( x, -y );
-        else ctx.lineTo( x, -y );
-        if ( contour && step === 6 ) contour.last = [ x, -y ];
-    }
-}
-
-function drawCell( ctx, axes, cell, pinned, radius ) {
-    const contour = {};
-    ctx.beginPath();
-    for ( const { edge, reverse } of cell.outline ) traceBoundary( ctx, axes, edge, contour, reverse );
-    if ( !contour.first ) return;
-    joinBoundary( ctx, contour, ...contour.first );
-    ctx.closePath();
-    ctx.fillStyle = pinned ? '#135ca7' : '#388fdb66';
-    ctx.fill();
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = 3 / radius;
-    ctx.strokeStyle = '#ffffff';
-    ctx.stroke();
-    ctx.lineWidth = 1.5 / radius;
-    ctx.strokeStyle = '#104376';
-    ctx.stroke();
-}
-
-function draw( ctx, { sites, edges }, axes, displaySize, cell, pinned ) {
-    const displayRadius = 0.49 * displaySize;
-    const { width, height } = ctx.canvas;
-    const scale = 0.49 * Math.min( width, height );
-    ctx.save();
-    ctx.clearRect( 0, 0, width, height );
-    ctx.translate( width / 2, height / 2 );
-    ctx.scale( scale, scale );
-    const light = ctx.createRadialGradient( -0.47, -0.46, 0, -0.18, -0.2, 1.25 );
-    light.addColorStop( 0, '#f3fbff' );
-    light.addColorStop( 0.45, '#c4e4fb' );
-    light.addColorStop( 0.8, '#77b3e2' );
-    light.addColorStop( 1, '#3473a8' );
-    ctx.beginPath();
-    ctx.arc( 0, 0, 1, 0, 2 * Math.PI );
-    ctx.fillStyle = light;
-    ctx.fill();
-    const rim = ctx.createRadialGradient( 0, 0, 0.68, 0, 0, 1 );
-    rim.addColorStop( 0, 'rgba(18, 65, 117, 0)' );
-    rim.addColorStop( 1, 'rgba(18, 65, 117, 0.2)' );
-    ctx.fillStyle = rim;
-    ctx.fill();
-    // Preserve fine edges and dots when the figure shrinks beside the mobile controls.
-    ctx.lineWidth = Math.max( 1 / 176, 0.85 / displayRadius );
-    ctx.strokeStyle = '#306b9f';
-    ctx.stroke();
-    ctx.clip();
-    ctx.beginPath();
-    for ( const edge of edges ) traceBoundary( ctx, axes, edge );
-    ctx.stroke();
-    if ( cell ) drawCell( ctx, axes, cell, pinned, displayRadius );
-    const dotSize = Math.max( 2 / 176, 1.3 / displayRadius );
-    for ( let i = 0; i < sites.length; i++ ) {
-        const site = sites[ i ];
-        const z = dot( axes[ 2 ], site );
-        if ( z <= 0 ) continue;
-        const x = dot( axes[ 0 ], site );
-        const y = dot( axes[ 1 ], site );
-        const active = i === cell?.index;
-        const radius = active ? 1.9 * dotSize : dotSize;
-        ctx.fillStyle = active && pinned ? '#fff' : '#164c7c';
-        ctx.beginPath();
-        ctx.ellipse( x, -y, radius * z, radius, Math.atan2( -y, x ), 0, 2 * Math.PI );
-        ctx.fill();
-        if ( pinned && cell.neighbors.has( i ) ) {
-            ctx.beginPath();
-            ctx.arc( x, -y, 2.2 * dotSize, 0, 2 * Math.PI );
-            ctx.stroke();
-        }
-    }
-    ctx.restore();
+function fromSite( mesh, index, point = mesh.sites[ index ] ) {
+    const { distances, previous } = cellDistances( mesh.neighbors, index );
+    const colors = distanceColors( Math.max( ...distances ) );
+    const counts = colors.map( () => 0 );
+    for ( const distance of distances ) counts[ distance ]++;
+    return { index, point, distances, previous, colors, counts };
 }
 
 function initialAxes() {
@@ -120,18 +63,26 @@ function initialAxes() {
     ];
 }
 
-export function attachVoronoiSphere( canvas, onSelect ) {
+export function attachVoronoiMesh( canvas, onChange ) {
     let ctx;
     try {
         ctx = canvas.getContext( '2d' );
     } catch {
         return null;
     }
-    if ( !ctx ) return null;
+    if ( !ctx || typeof Path2D === 'undefined' ) return null;
 
+    let shape = meshShapes[ 0 ];
+    let mesh = voronoiMesh( shape.id );
+    let requestedCount = mesh.sites.length;
     let axes = initialAxes();
     let selection = null;
     let preview = null;
+    let tracing = false;
+    let target = null;
+    let path = null;
+    let band = null;
+    let bandInView = true;
 
     function rotate( yaw, pitch ) {
         const [ right, up, front ] = axes;
@@ -157,18 +108,25 @@ export function attachVoronoiSphere( canvas, onSelect ) {
     let size = 0;
     let visible = !( 'IntersectionObserver' in window );
     function requestFrame() {
-        if ( frame === null && visible && !document.hidden ) frame = requestAnimationFrame( render );
+        if ( frame === null && visible && !document.hidden && !events.signal.aborted ) {
+            frame = requestAnimationFrame( render );
+        }
     }
     function render( now ) {
         frame = null;
         // Size the drawing buffer from the layout, independent of the hover effect.
         size = canvas.clientWidth;
         if ( !size ) return;
-        const pixels = Math.min( 1152, Math.round( size * Math.max( 2, devicePixelRatio ) ) );
+        // Keep full-screen lines sharp. The curved surfaces also store depth and
+        // cell IDs for each pixel, so cap their buffers sooner during rotation.
+        const limit = mesh.curved ? 1536 : 2048;
+        const pixels = Math.min( limit, Math.round( size * Math.max( 2, devicePixelRatio ) ) );
         if ( canvas.width !== pixels ) canvas.width = canvas.height = pixels;
+        if ( requestedCount !== mesh.sites.length ) resizeMesh();
         if ( spin ) {
             const elapsed = Math.max( 0, now - spin.time );
-            if ( reducedMotion.matches || document.querySelector( 'dialog[open]' ) ) spin = null;
+            const dialog = document.querySelector( 'dialog[open]' );
+            if ( reducedMotion.matches || ( dialog && !dialog.contains( canvas ) ) ) spin = null;
             else {
                 const decay = Math.exp( -elapsed / frictionTime );
                 const travel = frictionTime * ( 1 - decay );
@@ -179,31 +137,85 @@ export function attachVoronoiSphere( canvas, onSelect ) {
                 if ( Math.hypot( spin.yaw, spin.pitch ) < minSpeed ) spin = null;
             }
         }
-        draw( ctx, sphereMesh(), axes, size, selection || preview, Boolean( selection ) );
+        const hasLabel = draw( ctx, mesh, axes, size, { selection, preview, path, band } );
+        // A distant band can be entirely on the far side of the mesh.
+        if ( band !== null && hasLabel !== bandInView ) {
+            bandInView = hasLabel;
+            report();
+        }
         if ( spin ) requestFrame();
     }
 
     let drag;
     function hit( event ) {
-        // Include the CSS enlargement when translating a pointer to a point on the sphere.
+        // Include the CSS enlargement when translating a pointer to the mesh.
         const rect = canvas.getBoundingClientRect();
         const x = ( ( event.clientX - rect.left ) / rect.width - 0.5 ) / 0.49;
         const y = ( 0.5 - ( event.clientY - rect.top ) / rect.height ) / 0.49;
-        return nearestCell( axes, x, y );
+        return nearestCell( mesh, axes, x, y );
+    }
+    function keyboardCell() {
+        // When the center is inside the hole, aim just above it.
+        return nearestCell( mesh, axes, 0, 0 ) ?? nearestCell( mesh, axes, 0, 0.55 );
+    }
+    function report() {
+        if ( events.signal.aborted ) return;
+        const end = target?.index ?? preview;
+        const distance = selection && end !== null ? selection.distances[ end ] : 0;
+        const comparing = distance > 0 || target !== null;
+        path = tracing && comparing ? shortestPath( selection.previous, end ) : null;
+        onChange?.( {
+            tracing,
+            band,
+            bandInView,
+            focused: preview !== null && canvas.matches( ':focus-visible' ) ? preview + 1 : null,
+            selected: selection && {
+                number: selection.index + 1,
+                neighbors: mesh.neighbors[ selection.index ].size,
+                colors: selection.colors,
+                counts: selection.counts,
+            },
+            comparison: comparing ? { number: end + 1, distance, path } : null,
+        } );
+    }
+    function update() {
+        report();
+        requestFrame();
     }
     function highlight( index ) {
-        if ( selection || ( preview?.index ?? null ) === index ) return;
-        preview = cellAt( index );
-        requestFrame();
+        if ( preview === index ) return;
+        preview = index;
+        if ( selection || index === null || canvas.matches( ':focus-visible' ) ) update();
+        else requestFrame();
     }
-    function select( index ) {
+    function select( index, retainFocus = false ) {
         spin = null;
+        preview = retainFocus ? index : null;
+        band = null;
+        if ( index === null || selection?.index === index ) {
+            selection = null;
+            target = null;
+        } else if ( tracing && selection ) {
+            target = index === target?.index ? null : { index, point: mesh.sites[ index ] };
+        } else {
+            selection = fromSite( mesh, index );
+        }
+        update();
+    }
+    function highlightDistance( distance ) {
+        if ( !selection ) return;
+        band = band === distance ? null : distance;
+        bandInView = true;
+        update();
+    }
+    function toggleTrace() {
+        stopDrag();
+        spin = null;
+        target = null;
         preview = null;
-        selection = selection?.index === index ? null : cellAt( index );
-        onSelect?.(
-            selection && { number: selection.index + 1, neighbors: selection.neighbors.size },
-        );
-        requestFrame();
+        band = null;
+        tracing = !tracing;
+        update();
     }
     function startDrag( event ) {
         if ( !event.isPrimary || event.button !== 0 || drag ) return;
@@ -218,11 +230,12 @@ export function attachVoronoiSphere( canvas, onSelect ) {
             yaw: 0,
             pitch: 0,
             moved: false,
-            rotating: event.pointerType !== 'touch',
+            // In full screen, vertical drags can turn the mesh without scrolling the paper.
+            rotating: event.pointerType !== 'touch' || Boolean( canvas.closest( 'dialog[open]' ) ),
         };
     }
     function moveDrag( event ) {
-        if ( !drag && !spin && !selection && event.pointerType !== 'touch' ) {
+        if ( !drag && !spin && target === null && event.pointerType !== 'touch' ) {
             highlight( hit( event ) );
             return;
         }
@@ -232,7 +245,7 @@ export function attachVoronoiSphere( canvas, onSelect ) {
         if ( !dx && !dy ) return;
         if ( !drag.moved && Math.hypot( dx, dy ) < 5 ) return;
         drag.moved = true;
-        preview = null;
+        highlight( null );
         // Leave an initial vertical touch gesture to the page scroll.
         if ( !drag.rotating ) {
             if ( Math.abs( dx ) < 6 || Math.abs( dx ) <= Math.abs( dy ) ) return;
@@ -256,7 +269,9 @@ export function attachVoronoiSphere( canvas, onSelect ) {
         moveDrag( event );
         if ( !drag.moved ) {
             drag = null;
-            select( hit( event ) );
+            const index = hit( event );
+            if ( index !== null ) select( index );
+            else highlight( null );
             return;
         }
         const speed = Math.hypot( drag.yaw, drag.pitch );
@@ -288,28 +303,68 @@ export function attachVoronoiSphere( canvas, onSelect ) {
         stopDrag();
         spin = null;
         rotate( ...turns[ key ] );
-        highlight( canvas.matches( ':focus-visible' ) ? nearestCell( axes, 0, 0 ) : null );
+        highlight( canvas.matches( ':focus-visible' ) ? keyboardCell() : null );
         requestFrame();
     }
     function reset() {
         if ( events.signal.aborted ) return;
         stopDrag();
         axes = initialAxes();
+        rotate( ...shape.view );
+        tracing = false;
         select( null );
     }
+    function setShape( next, count ) {
+        if ( events.signal.aborted || next === shape ) return;
+        shape = next;
+        mesh = voronoiMesh( shape.id, count );
+        requestedCount = count;
+        reset();
+    }
+    function setCellCount( count ) {
+        if ( events.signal.aborted || count === requestedCount ) return;
+        stopDrag();
+        spin = null;
+        requestedCount = count;
+        // Coalesce slider events and build only the last count in a frame.
+        requestFrame();
+    }
+    function resizeMesh() {
+        mesh = voronoiMesh( shape.id, requestedCount );
+        preview = null;
+        // Keep the original surface points across repeated edits. Reusing
+        // the new centers here would let the endpoints drift while sliding.
+        if ( selection ) {
+            const index = closestSite( mesh.sites, selection.point );
+            selection = fromSite( mesh, index, selection.point );
+            if ( target ) target.index = closestSite( mesh.sites, target.point );
+            if ( band !== null && band >= selection.colors.length ) band = null;
+        }
+        report();
+    }
     function handleKey( event ) {
-        if ( event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ) return;
-        if ( event.key === 'Home' ) reset();
-        else if ( event.key === 'Escape' && selection ) select( null );
-        else if ( event.key === 'Enter' || event.key === ' ' ) {
-            if ( !event.repeat ) select( nearestCell( axes, 0, 0 ) );
+        if ( event.altKey || event.ctrlKey || event.metaKey ) return;
+        if ( event.shiftKey ) {
+            if ( !Object.hasOwn( turns, event.key ) ) return;
+            stopDrag();
+            spin = null;
+            highlight( visibleNeighbor( mesh, axes, preview ?? keyboardCell(), event.key ) );
+        } else if ( event.key === 'Home' ) {
+            reset();
+            highlight( keyboardCell() );
+        } else if ( event.key === 'Escape' && ( selection || tracing ) ) {
+            tracing = false;
+            select( null );
+            highlight( keyboardCell() );
+        } else if ( event.key === 'Enter' || event.key === ' ' ) {
+            if ( !event.repeat ) select( preview ?? keyboardCell(), true );
         } else if ( Object.hasOwn( turns, event.key ) ) turn( event.key );
         else return;
         event.preventDefault();
     }
     function stopMotion() {
         spin = null;
-        preview = null;
+        highlight( null );
         stopDrag();
         if ( frame !== null ) cancelAnimationFrame( frame );
         frame = null;
@@ -322,15 +377,19 @@ export function attachVoronoiSphere( canvas, onSelect ) {
         if ( reducedMotion.matches ) spin = null;
     }
     const { signal } = events;
-    const layout = new ResizeObserver( () => {
-        if ( canvas.clientWidth !== size ) requestFrame();
-    } );
-    layout.observe( canvas );
+    let layout;
+    if ( 'ResizeObserver' in window ) {
+        layout = new ResizeObserver( () => {
+            if ( canvas.clientWidth !== size ) requestFrame();
+        } );
+        layout.observe( canvas );
+    } else window.addEventListener( 'resize', requestFrame, { signal } );
     let viewport;
     if ( visible ) requestFrame();
     else {
-        viewport = new IntersectionObserver( ( [ entry ] ) => {
-            visible = entry.isIntersecting;
+        viewport = new IntersectionObserver( ( entries ) => {
+            // Moving the canvas out of full screen can hide and show it in one batch.
+            visible = entries.at( -1 ).isIntersecting;
             if ( visible ) requestFrame();
             else stopMotion();
         } );
@@ -342,12 +401,22 @@ export function attachVoronoiSphere( canvas, onSelect ) {
     canvas.addEventListener( 'pointercancel', cancelDrag, { signal } );
     canvas.addEventListener( 'lostpointercapture', cancelDrag, { signal } );
     canvas.addEventListener( 'pointerleave', () => highlight( null ), { signal } );
+    canvas.addEventListener(
+        'focus',
+        () => {
+            if ( canvas.matches( ':focus-visible' ) ) {
+                spin = null;
+                highlight( keyboardCell() );
+            }
+        },
+        { signal },
+    );
     canvas.addEventListener( 'blur', () => highlight( null ), { signal } );
     canvas.addEventListener(
         'click',
         ( event ) => {
             // Assistive technology can activate the canvas without a pointer sequence.
-            if ( !event.detail ) select( nearestCell( axes, 0, 0 ) );
+            if ( !event.detail ) select( preview ?? keyboardCell() );
         },
         { signal },
     );
@@ -356,9 +425,10 @@ export function attachVoronoiSphere( canvas, onSelect ) {
     reducedMotion.addEventListener( 'change', motionPreferenceChanged, { signal } );
     function destroy() {
         events.abort();
-        layout.disconnect();
+        layout?.disconnect();
         viewport?.disconnect();
         stopMotion();
+        clearMeshCache();
     }
-    return { turn, reset, destroy };
+    return { turn, setShape, setCellCount, toggleTrace, highlightDistance, reset, destroy };
 }

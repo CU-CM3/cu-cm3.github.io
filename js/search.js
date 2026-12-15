@@ -10,6 +10,7 @@ import {
 } from './catalog.js';
 import { dateText } from './dates.js';
 import { newsPreview } from './news-preview.js';
+import { meshPaperId } from './mesh-shapes.js';
 import { sections } from './sections.js';
 import { lead, researchers, formerMembers, visitors, collaborators } from '../data/people.js';
 import { dissertationLink, dissertations } from '../data/dissertations.js';
@@ -58,7 +59,8 @@ const pageDetails = {
         group.department,
         group.university,
         group.focus,
-        'Spherical Voronoi mesh',
+        'Spherical Voronoi mesh with 128 cells. Compare cell distances and shortest paths.',
+        'Sphere, ellipsoid, torus, cylinder, cone, hexagonal prism, square pyramid, tetrahedron, cube, octahedron, dodecahedron, and icosahedron.',
     ].join( ' ' ),
     '#research': [
         ...group.overview,
@@ -252,12 +254,17 @@ export function searchIndex() {
     ] );
     for ( const paper of publications ) {
         const kind = paper.book ? 'Book' : paper.status || 'Publication';
+        const link = publicationLink( paper );
+        const mesh =
+            link === '#publications/' + meshPaperId
+                ? ' Open the interactive Voronoi mesh in full screen. Change the cell count from 16 to 512 cells.'
+                : '';
         addRecord(
             'publications',
             paper.title,
-            publicationLink( paper ),
+            link,
             [ kind, paper.year, paper.journal ].filter( Boolean ).join( ' · ' ),
-            publicationText( paper ),
+            publicationText( paper ) + mesh,
             { preview: () => byline( paper ) },
         );
     }

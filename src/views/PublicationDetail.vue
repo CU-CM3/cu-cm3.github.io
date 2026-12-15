@@ -4,6 +4,7 @@ import { gallery, gallerySections, figureLink } from '../../data/gallery.js';
 import { projects, projectLink } from '../../data/projects.js';
 import { areas } from '../../data/group.js';
 import { publicationId, publicationLink } from '../../js/bibliography.js';
+import { meshPaperId } from '../../js/mesh-shapes.js';
 import {
     PublicationDescription,
     PublicationMetadata,
@@ -15,6 +16,7 @@ import CopyControl from '../components/CopyControl.vue';
 import CitationPanel from '../components/CitationPanel.vue';
 import PrintControl from '../components/PrintControl.vue';
 import RecordNavigation from '../components/RecordNavigation.vue';
+import PublicationMesh from '../components/PublicationMesh.vue';
 
 const props = defineProps( { paper: { type: Object, required: true } } );
 const id = computed( () => publicationId( props.paper ) );
@@ -80,6 +82,7 @@ const sections = computed( () =>
                     <PrintControl>Print publication</PrintControl>
                 </div>
             </div>
+            <PublicationMesh v-if="id === meshPaperId" />
             <CitationPanel :paper="paper" />
         </div>
         <div class="detail-links">

@@ -6,12 +6,13 @@ import { newsFeed } from './build/news-feed.js';
 import { newsImageSizes } from './build/news-images.js';
 import { voronoiTopology } from './js/sphere-mesh.js';
 
-// The worker and the main-thread fallback use the same renderer. Cache the
-// library separately so an edit to a room need not invalidate Three.js.
-const tourChunks = {
+// Keep the renderers in separate files. A content update can then reuse
+// the visitor's cached mesh code and Three.js library.
+const sharedChunks = {
     output: {
         manualChunks( id ) {
             if ( id.includes( '/node_modules/three/' ) ) return 'three';
+            if ( id.endsWith( '/js/voronoi.js' ) ) return 'voronoi';
         },
     },
 };
@@ -22,8 +23,8 @@ export default defineConfig( {
         'import.meta.env.NEWS_IMAGE_SIZES': newsImageSizes,
         'import.meta.env.VORONOI_EDGES': voronoiTopology(),
     },
-    build: { license: { fileName: 'licenses/dependencies.md' }, rollupOptions: tourChunks },
-    worker: { format: 'es', rollupOptions: tourChunks },
+    build: { license: { fileName: 'licenses/dependencies.md' }, rollupOptions: sharedChunks },
+    worker: { format: 'es', rollupOptions: sharedChunks },
     server: { host: '127.0.0.1', port: 2125 },
     preview: { host: '127.0.0.1', port: 2125 },
     optimizeDeps: { entries: [ 'index.html' ] },

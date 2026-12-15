@@ -1,8 +1,9 @@
 // An illustration of spherical Voronoi meshes, inspired by Du and Ju (2005),
 // doi:10.1137/S0036142903425410. The generators are a deterministic Fibonacci point set.
-function generators( count ) {
-    const goldenAngle = Math.PI * ( 3 - Math.sqrt( 5 ) );
-    const tilt = 0.57;
+export const defaultCellCount = 128;
+export const goldenAngle = Math.PI * ( 3 - Math.sqrt( 5 ) );
+export function generators( count, phase = 0 ) {
+    const tilt = 0.57 + phase * goldenAngle;
     return Array.from( { length: count }, ( _, i ) => {
         const z = 1 - ( 2 * ( i + 0.5 ) ) / count;
         const ring = Math.sqrt( 1 - z * z );
@@ -50,14 +51,14 @@ function boundary( sites, a, b ) {
     return { m, d, from, to, lower, upper };
 }
 
-// The generator positions never change. Find the two sites that bound each bisector
-// once at build time, so a visitor never has to test every pair against all 128 sites.
-const siteCount = 128;
-export function voronoiTopology() {
-    const sites = generators( siteCount );
+// Vite supplies the default topology. For other counts, a handful of nearby
+// sites can rule out most edges. Check every surviving pair against all sites.
+export function voronoiTopology( sites = generators( defaultCellCount ) ) {
     const edges = [];
     for ( let i = 0; i < sites.length; i++ ) {
+        const nearby = sites.filter( ( p ) => dot( p, sites[ i ] ) > 1 - 24 / sites.length );
         for ( let j = i + 1; j < sites.length; j++ ) {
+            if ( !boundary( nearby, sites[ i ], sites[ j ] ) ) continue;
             const edge = boundary( sites, sites[ i ], sites[ j ] );
             if ( edge ) edges.push( [ i, j, sites.indexOf( edge.lower ), sites.indexOf( edge.upper ) ] );
         }
@@ -65,54 +66,43 @@ export function voronoiTopology() {
     return edges;
 }
 
-let mesh;
-export function sphereMesh() {
-    if ( mesh ) return mesh;
-    const sites = generators( siteCount );
-    const topology = import.meta.env?.VORONOI_EDGES ?? voronoiTopology();
+// The sculpture in the 3D tour always uses the default mesh.
+let defaultMesh;
+export function sphereMesh( count = defaultCellCount ) {
+    if ( count === defaultCellCount && defaultMesh ) return defaultMesh;
+    const sites = generators( count );
+    const built = count === defaultCellCount ? import.meta.env?.VORONOI_EDGES : null;
+    const topology = built ?? voronoiTopology( sites );
     const edges = topology.map( ( [ i, j, lower, upper ] ) =>
         boundary( [ sites[ lower ], sites[ upper ] ], sites[ i ], sites[ j ] ),
     );
-    mesh = { sites, edges, topology };
+    const mesh = { sites, edges, topology };
+    if ( count === defaultCellCount ) defaultMesh = mesh;
     return mesh;
 }
 
-export function nearestCell( axes, x, y ) {
-    const depth = 1 - x * x - y * y;
-    if ( depth < 0 ) return null;
-    const z = Math.sqrt( depth );
-    const [ right, up, front ] = axes;
-    const point = right.map( ( v, i ) => x * v + y * up[ i ] + z * front[ i ] );
-    const { sites } = sphereMesh();
-    // On a unit sphere the largest dot product gives the shortest angular distance.
-    let best = -Infinity;
-    let index;
-    for ( let i = 0; i < sites.length; i++ ) {
-        const score = dot( sites[ i ], point );
-        if ( score > best ) {
-            best = score;
-            index = i;
-        }
-    }
-    return index;
-}
-
-export function cellAt( index ) {
-    if ( index === null ) return null;
-    const { topology, edges } = sphereMesh();
-    const neighbors = new Map();
+export function sphereCells( count ) {
+    const { sites, topology, edges } = sphereMesh( count );
+    const segments = sites.map( () => new Map() );
+    const neighbors = sites.map( () => new Map() );
     // Follow shared vertices around the site. Adjacent cells traverse their common edge
     // in opposite directions, so the next neighbor depends on the direction of travel.
     topology.forEach( ( [ a, b, lower, upper ], i ) => {
-        if ( a === index ) neighbors.set( b, { edge: edges[ i ], reverse: false, next: upper } );
-        if ( b === index ) neighbors.set( a, { edge: edges[ i ], reverse: true, next: lower } );
+        segments[ a ].set( b, { edge: edges[ i ], reverse: false, next: upper } );
+        segments[ b ].set( a, { edge: edges[ i ], reverse: true, next: lower } );
+        const length = Math.atan( edges[ i ].to ) - Math.atan( edges[ i ].from );
+        neighbors[ a ].set( b, length );
+        neighbors[ b ].set( a, length );
     } );
-    const outline = [];
-    let key = neighbors.keys().next().value;
-    while ( outline.length < neighbors.size ) {
-        const segment = neighbors.get( key );
-        outline.push( segment );
-        key = segment.next;
-    }
-    return { index, neighbors, outline };
+    const outlines = segments.map( ( cell ) => {
+        const outline = [];
+        let key = cell.keys().next().value;
+        while ( outline.length < cell.size ) {
+            const segment = cell.get( key );
+            outline.push( segment );
+            key = segment.next;
+        }
+        return outline;
+    } );
+    return { sites, edges, topology, outlines, neighbors };
 }

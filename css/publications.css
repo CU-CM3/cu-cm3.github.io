@@ -3,6 +3,17 @@
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
     column-gap: clamp(1.5rem, 4vw, 5rem);
 }
+.paper-mesh {
+    margin-top: 1.75rem;
+    overflow-wrap: normal;
+}
+.paper-mesh > .hero-figure {
+    padding: 1.25rem clamp(0.5rem, 2vw, 1.5rem);
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+    background: var(--tint);
+    margin-block: 0;
+}
 @media (min-width: 64rem) {
     .detail-overview {
         display: grid;
@@ -14,6 +25,159 @@
         margin-top: 0;
         padding-top: 0;
         border-top: 0;
+    }
+    .detail-overview:has(> .paper-mesh) {
+        grid-template-rows: max-content 1fr;
+        row-gap: 2rem;
+    }
+    .detail-overview > .paper-mesh {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        margin-top: 0;
+    }
+}
+.mesh-viewer {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    margin: 0;
+    border-radius: 0;
+}
+.mesh-screen {
+    --rim: clamp(0.875rem, 2.5vmin, 2rem);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: var(--rim);
+    background: radial-gradient(ellipse at 50% 40%, #fff, #eaf4ff);
+}
+.mesh-screen .hero-figure {
+    display: grid;
+    place-items: center;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(10rem, 1fr) auto auto;
+    gap: clamp(0.5rem, 2vmin, 1.25rem);
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    border: 0;
+    padding: 0;
+}
+.mesh-screen .hero-figure canvas {
+    height: 100%;
+    min-height: 0;
+    width: auto;
+    max-height: calc(100dvw - 2 * var(--rim));
+    margin: 0;
+    scale: 1;
+    touch-action: pinch-zoom;
+}
+.mesh-screen :is(.mesh-settings, .mesh-controls) {
+    margin: 0;
+}
+.mesh-screen figcaption {
+    width: 100%;
+    min-height: 7rem;
+}
+/* Keep the canvas still when a longer scale needs a second or third row. */
+@container mesh (max-width: 33rem) {
+    .mesh-screen figcaption {
+        min-height: 8rem;
+    }
+}
+@container mesh (max-width: 22rem) {
+    .mesh-screen figcaption {
+        min-height: 10rem;
+    }
+}
+/* On wide screens the controls can share the full height with the mesh.
+   The figure remains the sizing container for the controls in the second column. */
+@media (min-width: 32rem) and (min-aspect-ratio: 6/5) {
+    .mesh-screen {
+        --panel: clamp(17rem, 40vw, 34rem);
+        --gap: clamp(1rem, 3.5vw, 4rem);
+        --diameter: min(
+            100dvh - 2 * var(--rim),
+            100dvw - 2 * var(--rim) - var(--panel) - var(--gap)
+        );
+        grid-template-columns: var(--diameter) var(--panel);
+        column-gap: var(--gap);
+        justify-content: center;
+    }
+    .mesh-screen .hero-figure {
+        position: relative;
+        grid-column: 2;
+        grid-template-rows: auto auto auto;
+        align-content: safe center;
+        min-height: var(--diameter);
+    }
+    .mesh-screen .hero-figure canvas {
+        position: absolute;
+        right: calc(100% + var(--gap));
+        top: 50%;
+        translate: 0 -50%;
+        width: var(--diameter);
+        height: var(--diameter);
+        max-width: none;
+    }
+    /* A short landscape viewport has no room for a menu below the picker. */
+    @media (max-height: 36rem) {
+        .mesh-screen .mesh-settings {
+            position: static;
+        }
+        .mesh-screen .mesh-shapes {
+            inset: 0;
+            width: min(100%, 29rem);
+            height: fit-content;
+            max-height: 100%;
+            margin: auto;
+            overflow: auto;
+        }
+    }
+}
+/* Leave room for the distance legend on short phone screens. */
+@media (max-height: 23rem), (max-width: 32rem) and (max-height: 40rem) {
+    .mesh-screen {
+        --rim: 0.625rem;
+    }
+    .mesh-screen .mesh-controls {
+        display: flex;
+        width: min(100%, 22rem);
+    }
+    .mesh-screen .mesh-controls > button {
+        flex: 1;
+        min-width: 0;
+        padding-inline: 0;
+        border-top: 0;
+        border-radius: 5px;
+    }
+    .mesh-screen .mesh-controls .mesh-reset {
+        border-inline-start: 1px solid var(--line);
+    }
+    .mesh-screen .mesh-controls svg {
+        display: block;
+    }
+    .mesh-screen .mesh-controls button > span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .mesh-screen .mesh-scale button {
+        min-height: 1.625rem;
+    }
+    @container mesh (max-width: 22rem) {
+        .mesh-screen figcaption {
+            min-height: 9.25rem;
+        }
     }
 }
 .paper h1 {
@@ -571,6 +735,7 @@
         button,
         .back,
         .record-navigation,
+        .paper-mesh,
         .copy-control,
         .save-control,
         .citation-bar,

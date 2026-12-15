@@ -10,9 +10,10 @@ import NewsRow from '../components/NewsRow.vue';
 import SectionTitle from '../components/SectionTitle.vue';
 import FigureGrid from '../components/FigureGrid.vue';
 import { ProjectRow } from '../../js/projects.js';
+import { meshPaperId } from '../../js/mesh-shapes.js';
 import { BackLink } from '../../js/ui.js';
 import PublicationRow from '../components/PublicationRow.vue';
-import VoronoiSphere from '../components/VoronoiSphere.vue';
+import VoronoiMesh from '../components/VoronoiMesh.vue';
 
 const latestNews = news.slice( 0, 3 );
 const featuredProjects = projects.filter( ( project ) => project.featured );
@@ -37,7 +38,14 @@ const featuredPaper = publications.find( ( paper ) => paper.featured ) || public
                 </div>
             </div>
             <figure class="hero-figure">
-                <VoronoiSphere />
+                <VoronoiMesh>
+                    Illustration inspired by
+                    <a
+                        :href="'#publications/' + meshPaperId"
+                        title="Open the paper and change the number of cells"
+                        >Du and Ju (2005)</a
+                    >
+                </VoronoiMesh>
             </figure>
         </div>
     </section>
