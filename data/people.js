@@ -655,7 +655,7 @@ export const visitors = [
         name: 'Qi Sun',
         image: 'people/qi-sun.webp',
         imageSource: 'https://github.com/q1sun',
-        detail: 'Beijing Computational Science Research Center and University of Science and Technology of China (USTC), 2016–2018',
+        detail: 'University of Science and Technology of China (USTC), 2016–2018',
         url: 'https://math.tongji.edu.cn/info/1415/9304.htm',
     },
     {
