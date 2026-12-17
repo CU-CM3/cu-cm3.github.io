@@ -63,31 +63,22 @@ function insertionIndex( ids, position ) {
     return previous >= 0 ? previous + 1 : position.index;
 }
 
-// Apply just this paper's change. A storage event from another tab can still be in flight.
-export async function setPaperSaved( id, save, position ) {
+// Read inside the lock. Another tab can change the list before a storage event arrives.
+async function editList( change ) {
     function commit() {
         const ids = readIds() ?? [ ...savedIds.value ];
-        const index = ids.indexOf( id );
-        const alreadySaved = index >= 0;
-        if ( alreadySaved === save ) {
-            load( ids );
-            return;
-        }
-        let removed;
-        if ( save ) ids.splice( insertionIndex( ids, position ), 0, id );
-        else {
-            removed = { index, previous: ids[ index - 1 ], next: ids[ index + 1 ] };
-            ids.splice( index, 1 );
-        }
-        if ( !temporaryStorage.value ) {
+        const before = JSON.stringify( ids );
+        const result = change( ids );
+        const after = JSON.stringify( ids );
+        if ( !temporaryStorage.value && before !== after ) {
             try {
-                window.localStorage.setItem( key, JSON.stringify( ids ) );
+                window.localStorage.setItem( key, after );
             } catch {
                 temporaryStorage.value = true;
             }
         }
         load( ids );
-        return removed;
+        return result;
     }
 
     // Serialize simultaneous edits on browsers that support Web Locks.
@@ -98,4 +89,40 @@ export async function setPaperSaved( id, save, position ) {
         if ( error.name !== 'SecurityError' ) throw error;
     }
     return commit();
+}
+
+export function setPaperSaved( id, save, position ) {
+    return editList( ( ids ) => {
+        const index = ids.indexOf( id );
+        if ( save && index < 0 ) ids.splice( insertionIndex( ids, position ), 0, id );
+        if ( save || index < 0 ) return;
+        const removed = { index, previous: ids[ index - 1 ], next: ids[ index + 1 ] };
+        ids.splice( index, 1 );
+        return removed;
+    } );
+}
+
+export function addPapers( papers ) {
+    return editList( ( ids ) => {
+        const known = new Set( ids );
+        const before = ids.length;
+        for ( const paper of papers ) {
+            const id = publicationId( paper );
+            if ( known.has( id ) ) continue;
+            ids.push( id );
+            known.add( id );
+        }
+        return ids.length - before;
+    } );
+}
+
+export function movePaper( id, direction ) {
+    return editList( ( ids ) => {
+        const index = ids.indexOf( id );
+        if ( index < 0 || Math.abs( direction ) !== 1 ) return;
+        // Leave records known only to a newer version of the site in their original slots.
+        let next = index + direction;
+        while ( ids[ next ] && !publicationById.has( ids[ next ] ) ) next += direction;
+        if ( ids[ next ] ) [ ids[ index ], ids[ next ] ] = [ ids[ next ], ids[ index ] ];
+    } );
 }

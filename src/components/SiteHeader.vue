@@ -12,18 +12,29 @@ const toggle = ref( null );
 const menuOpen = ref( false );
 
 // The menu can collapse when the text grows, even if the viewport width stays the same.
-const headerLayout = new ResizeObserver( ( [ entry ] ) => {
-    const compact = entry.contentRect.width > 0;
+function updateMenu() {
+    const compact = toggle.value.offsetWidth > 0;
     if ( !compact ) menuOpen.value = false;
     if ( compact && menu.value.contains( document.activeElement ) ) {
         toggle.value.focus();
     } else if ( !compact && document.activeElement === toggle.value ) {
         menu.value.querySelector( '[aria-current]' )?.focus();
     }
-} );
+}
 
-onMounted( () => headerLayout.observe( toggle.value ) );
-onUnmounted( () => headerLayout.disconnect() );
+let headerLayout;
+onMounted( () => {
+    if ( typeof ResizeObserver !== 'function' ) {
+        window.addEventListener( 'resize', updateMenu );
+        return;
+    }
+    headerLayout = new ResizeObserver( updateMenu );
+    headerLayout.observe( toggle.value );
+} );
+onUnmounted( () => {
+    headerLayout?.disconnect();
+    window.removeEventListener( 'resize', updateMenu );
+} );
 
 async function toggleMenu() {
     menuOpen.value = !menuOpen.value;

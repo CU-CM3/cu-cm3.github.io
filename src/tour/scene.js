@@ -116,14 +116,14 @@ export function createScene( canvas, { painted, unavailable, inspect, highlight 
             currentView = front;
             complete = false;
             clearHover();
-            observer.disconnect();
+            observer?.disconnect();
             layer = stage.querySelector( '.tour-points' );
             buttons = layer?.querySelectorAll( 'button' );
             if ( index >= 0 ) {
                 size = measure();
                 position( front );
-                observer.observe( canvas );
-                observer.observe( layer );
+                observer?.observe( canvas );
+                observer?.observe( layer );
             }
         }
         if ( !failed ) port.postMessage( { type: 'show', index, exhibit, yaw, size } );
@@ -220,7 +220,7 @@ export function createScene( canvas, { painted, unavailable, inspect, highlight 
         }
     }
 
-    const observer = new ResizeObserver( resize );
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver( resize ) : null;
     canvas.addEventListener( 'pointerdown', beginDrag, { signal } );
     canvas.addEventListener( 'pointermove', dragView, { signal } );
     canvas.addEventListener( 'pointerup', endDrag, { signal } );
@@ -251,7 +251,7 @@ export function createScene( canvas, { painted, unavailable, inspect, highlight 
     }
     function dispose() {
         events.abort();
-        observer.disconnect();
+        observer?.disconnect();
         cancelAnimationFrame( resizeFrame );
         cancelAnimationFrame( hoverFrame );
         if ( !failed ) stopRenderer();

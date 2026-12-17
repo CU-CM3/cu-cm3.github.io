@@ -32,7 +32,10 @@ function choose( shape ) {
 
 function focusOption( index ) {
     focusIndex.value = index;
-    options.value.children[ index ].focus();
+    const option = options.value.children[ index ];
+    // A browser can focus a partially visible icon and leave its label out of view.
+    option.focus( { preventScroll: true } );
+    option.scrollIntoView( { block: 'nearest', inline: 'nearest' } );
 }
 
 function showPicker() {

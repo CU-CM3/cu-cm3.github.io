@@ -1,33 +1,32 @@
 <script setup>
 import { computed } from 'vue';
 import { formerMembers, researchers } from '../../data/people.js';
-import { publications } from '../../data/publications.js';
-import { news } from '../../data/news.js';
 import { publicationId } from '../../js/bibliography.js';
 import {
     thesisByPerson,
+    coauthoredPapers,
     publicationReference,
     profileLink,
+    profilePublications,
     profilesFromList,
 } from '../../js/directory.js';
 import { peopleTabs } from '../../js/sections.js';
-import { worksByPerson } from '../../js/publications.js';
+import { profileNewsLink, profileStories } from '../../js/news-archive.js';
 import PublicationRow from '../components/PublicationRow.vue';
-import { BackLink, DateLabel } from '../../js/ui.js';
+import { ProfileSummary } from '../../js/profile-sections.js';
+import { BackLink, DateLabel, printing } from '../../js/ui.js';
 import PersonBiography from '../components/PersonBiography.vue';
 import DissertationRow from '../components/DissertationRow.vue';
 import RecordNavigation from '../components/RecordNavigation.vue';
 
 const props = defineProps( { person: { type: Object, required: true } } );
 const thesis = computed( () => thesisByPerson.get( props.person.id ) );
-const papers = computed( () =>
-    props.person.leader ? publications : worksByPerson.get( props.person.id ) || [],
-);
+const papers = computed( () => profilePublications( props.person ) );
 const paperLink = computed( () => publicationReference( props.person ) );
+const coauthors = computed( () => coauthoredPapers( props.person ) );
+const allStories = computed( () => profileStories( props.person ) );
 const stories = computed( () =>
-    news.filter(
-        ( story ) => story.people?.includes( props.person.id ) && story.id !== props.person.newsId,
-    ),
+    allStories.value.filter( ( story ) => story.id !== props.person.newsId ),
 );
 const back = computed( () => {
     const previous = history.state?.from?.split( '?' )[ 0 ];
@@ -50,13 +49,14 @@ const sequence = computed( () =>
             <BackLink :path="back[ 1 ]" :label="back[ 0 ]" />
         </RecordNavigation>
         <div class="researcher-layout">
-            <PersonBiography :person="person" detail />
+            <PersonBiography :person="person" :printing="printing" detail />
+            <ProfileSummary v-if="printing" :person="person" />
             <div
                 v-if="thesis || person.newsId || papers.length || stories.length"
                 class="researcher-work"
             >
                 <section v-if="thesis" class="block">
-                    <h2>Doctoral dissertation</h2>
+                    <h2 data-section="dissertation">Doctoral dissertation</h2>
                     <div class="entries">
                         <DissertationRow :thesis="thesis" :show-author="false" />
                     </div>
@@ -66,7 +66,7 @@ const sequence = computed( () =>
                 >
                 <section v-if="papers.length" class="block">
                     <div class="section-title">
-                        <h2>Publications</h2>
+                        <h2 data-section="publications">Publications</h2>
                         <a :href="paperLink.href" class="arrow" :aria-label="paperLink.ariaLabel">
                             {{ paperLink.label }}
                         </a>
@@ -81,7 +81,18 @@ const sequence = computed( () =>
                     </div>
                 </section>
                 <section v-if="stories.length" class="block">
-                    <h2>Group news</h2>
+                    <div class="section-title">
+                        <h2 data-section="news">Group news</h2>
+                        <a
+                            v-if="allStories.length > 1"
+                            class="arrow"
+                            :href="profileNewsLink( person )"
+                            :aria-label="
+                                'All ' + allStories.length + ' stories about ' + person.name
+                            "
+                            >All {{ allStories.length }} stories</a
+                        >
+                    </div>
                     <ul class="links profile-news">
                         <li v-for="story in stories.slice( 0, 4 )" :key="story.id">
                             <DateLabel :date="story.date" />
@@ -99,6 +110,25 @@ const sequence = computed( () =>
                     </details>
                 </section>
             </div>
+            <section
+                v-if="coauthors.length"
+                class="block profile-coauthors"
+                :class="{ 'coauthor-names': !paperLink }"
+            >
+                <h2 data-section="coauthors">CM³ coauthors</h2>
+                <ul>
+                    <li v-for="{ other, href, label } in coauthors" :key="other.id">
+                        <a :href="profileLink( other )">{{ other.name }}</a>
+                        <a
+                            v-if="paperLink"
+                            class="arrow"
+                            :href="href"
+                            :aria-label="label + ' by ' + person.name + ' and ' + other.name"
+                            >{{ label }}</a
+                        >
+                    </li>
+                </ul>
+            </section>
         </div>
     </article>
 </template>

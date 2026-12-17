@@ -1,3 +1,11 @@
+export const lloydDemo = {
+    title: 'Lloyd’s algorithm',
+    path: '#gallery/lloyd',
+    paper: '10.1137/040617364',
+    topic: 'voronoi',
+    figure: 'planar-tessellations',
+};
+
 export const gallerySections = [
     {
         id: 'overview',
@@ -63,7 +71,11 @@ export const gallerySections = [
             'Each cell contains the points closest to one generator. In a centroidal tessellation, each generator lies at the center of mass of its cell.',
         areas: [ 'data', 'analysis' ],
         project: 'centroidal-voronoi-tessellations',
-        papers: [ '2012-periodic-centroidal-voronoi-tessellations', '10.1137/s0036144599352836' ],
+        papers: [
+            '2012-periodic-centroidal-voronoi-tessellations',
+            lloydDemo.paper,
+            '10.1137/s0036144599352836',
+        ],
         photos: [
             {
                 id: 'planar-tessellations',

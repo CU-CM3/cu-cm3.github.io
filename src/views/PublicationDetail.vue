@@ -1,9 +1,8 @@
 <script setup>
 import { computed } from 'vue';
-import { gallery, gallerySections, figureLink } from '../../data/gallery.js';
-import { projects, projectLink } from '../../data/projects.js';
-import { areas } from '../../data/group.js';
-import { publicationId, publicationLink } from '../../js/bibliography.js';
+import { lloydDemo } from '../../data/gallery.js';
+import { workSections } from '../../js/research.js';
+import { publicationId, publicationLink, workPage } from '../../js/bibliography.js';
 import { meshPaperId } from '../../js/mesh-shapes.js';
 import {
     PublicationDescription,
@@ -20,7 +19,7 @@ import PublicationMesh from '../components/PublicationMesh.vue';
 
 const props = defineProps( { paper: { type: Object, required: true } } );
 const id = computed( () => publicationId( props.paper ) );
-const permalink = computed( () => new URL( publicationLink( props.paper ), location.href ).href );
+const permalink = computed( () => new URL( workPage( props.paper ), document.baseURI ).href );
 const from = history.state?.from;
 const back =
     from === '#publications/saved'
@@ -28,36 +27,7 @@ const back =
         : from?.startsWith( '#projects/' )
           ? 'Back to project'
           : 'All publications';
-const sections = computed( () =>
-    [
-        {
-            title: 'Research areas',
-            links: areas
-                .filter( ( area ) => area.papers?.includes( id.value ) )
-                .map( ( area ) => [ area.title, '#research/' + area.id ] ),
-        },
-        {
-            title: 'Research gallery',
-            links: [
-                ...gallery
-                    .filter( ( figure ) => figure.paper === id.value )
-                    .map( ( figure ) => [ figure.caption, figureLink( figure ) ] ),
-                ...gallerySections
-                    .filter( ( topic ) => topic.papers?.includes( id.value ) )
-                    .map( ( topic ) => [ topic.title, '#gallery/' + topic.id ] ),
-            ],
-        },
-        {
-            title: 'Related projects',
-            links: projects
-                .filter(
-                    ( project ) =>
-                        project.papers?.includes( id.value ) || project.reading?.includes( id.value ),
-                )
-                .map( ( project ) => [ project.title, projectLink( project ) ] ),
-        },
-    ].filter( ( section ) => section.links.length ),
-);
+const sections = computed( () => workSections( id.value ) );
 </script>
 
 <template>
@@ -75,8 +45,12 @@ const sections = computed( () =>
                 <PublicationMetadata :paper="paper" />
                 <h1>{{ paper.title }}</h1>
                 <PublicationDescription :paper="paper" :detail="true" />
+                <a v-if="id === lloydDemo.paper" :href="lloydDemo.path" class="arrow"
+                    >Try Lloyd’s algorithm</a
+                >
                 <div class="paper-actions">
                     <PublicationSources :paper="paper" :detail="true" />
+                    <a class="reading-view" :href="permalink">Reading view</a>
                     <CopyControl label="Copy link" :value="permalink" />
                     <SavePublication :paper="paper" />
                     <PrintControl>Print publication</PrintControl>

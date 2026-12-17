@@ -1,7 +1,8 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { createCatalog, filterSummary } from '../../js/catalog.js';
-import { useTitleContext } from '../navigation.js';
+import { printing } from '../../js/ui.js';
+import { useFilterAddress, useTitleContext } from '../navigation.js';
 import PrintControl from './PrintControl.vue';
 
 const props = defineProps( {
@@ -12,6 +13,8 @@ const props = defineProps( {
     section: String,
     printable: Boolean,
     text: Function,
+    match: Function,
+    lookup: Function,
     years: Function,
     filters: { type: Array, default: () => [] },
     sortOptions: { type: Array, default: () => [] },
@@ -27,6 +30,8 @@ const { selectors } = catalog;
 const hasFilterPanel = Boolean( props.searchLabel && selectors.length );
 const catalogId = props.name.replace( /\s+/g, '-' );
 const listHash = ref( path );
+// Sibling views can link to the same filters, including edits awaiting a history update.
+defineExpose( { query: computed( () => listHash.value.slice( path.length ) ) } );
 const resultsUrl = computed( () =>
     listHash.value === path ? '' : new URL( listHash.value, location.href ).href,
 );
@@ -35,22 +40,21 @@ const search = ref( catalog.search );
 const sort = ref( catalog.sort );
 const page = ref( parseInt( params.get( 'page' ), 10 ) || 1 );
 const filtersOpen = ref( history.state?.filtersOpen === true );
+const actionsOpen = ref( history.state?.actionsOpen === true );
 const showReturn = ref( false );
 const controls = ref( null );
 const filterToggle = ref( null );
 const input = ref( null );
 const info = ref( null );
+const context = ref( null );
 const list = ref( null );
-const printing = ref( false );
-const preparingPrint = ref( false );
 
+const reference = computed( () => props.lookup?.( search.value ) );
 const searchMatches = computed( () => catalog.find( search.value ) );
 const matches = computed( () => catalog.filter( searchMatches.value, selected, sort.value ) );
 const alternatives = computed( () => catalog.alternatives( searchMatches.value, selected ) );
 const visible = computed( () =>
-    printing.value || preparingPrint.value
-        ? matches.value
-        : matches.value.slice( 0, page.value * props.limit ),
+    printing.value ? matches.value : matches.value.slice( 0, page.value * props.limit ),
 );
 const remaining = computed( () => matches.value.length - visible.value.length );
 const itemCount = ( count ) => count + ' ' + props.name + ( count === 1 ? '' : 's' );
@@ -58,15 +62,11 @@ const resultSummary = computed( () => {
     const total = itemCount( matches.value.length );
     return remaining.value ? 'Showing ' + visible.value.length + ' of ' + total : total;
 } );
-const activeLabels = computed( () =>
-    selectors
-        .map( ( { key, options } ) => options.find( ( [ value ] ) => value === selected[ key ] )?.[ 1 ] )
-        .filter( Boolean ),
-);
+const activeLabels = computed( () => catalog.labels( selected ) );
 const canClear = computed( () => search.value.trim() || activeLabels.value.length );
 const summary = computed( () =>
     filterSummary(
-        search.value,
+        reference.value?.title || reference.value?.name || reference.value?.date || search.value,
         ...activeLabels.value,
         sort.value && props.sortOptions.find( ( option ) => option.key === sort.value )?.label,
     ),
@@ -78,7 +78,15 @@ const Contents = ( _, { slots } ) => slots.default();
 Contents.inheritAttrs = false;
 const matchedItems = computed( () => matches.value.map( ( entry ) => entry.item ) );
 
+// Show the other choices for one filter without dropping the rest of the search.
+function without( key ) {
+    return catalog
+        .filter( searchMatches.value, { ...selected, [ key ]: '' }, '' )
+        .map( ( entry ) => entry.item );
+}
+
 // Keep the filters in the fragment so a shared link opens the same results.
+const setAddress = useFilterAddress();
 function updateAddress() {
     page.value = Math.max( 1, Math.min( page.value, Math.ceil( matches.value.length / props.limit ) ) );
     const state = new URLSearchParams();
@@ -87,24 +95,15 @@ function updateAddress() {
     if ( sort.value ) state.set( 'sort', sort.value );
     if ( page.value > 1 ) state.set( 'page', page.value );
     listHash.value = state.size ? path + '?' + state : baseHash;
-    if ( listHash.value !== location.hash ) history.replaceState( history.state, '', listHash.value );
+    setAddress( listHash.value );
 }
 updateAddress();
 
 let catalogObserver;
-function startPrint() {
-    printing.value = true;
-}
-function endPrint() {
-    printing.value = false;
-}
 onMounted( () => {
-    // Printing includes every match without changing the shared URL or the on-screen page.
-    if ( props.printable && Number.isFinite( props.limit ) ) {
-        window.addEventListener( 'beforeprint', startPrint );
-        window.addEventListener( 'afterprint', endPrint );
-    }
-    if ( !hasFilterPanel || !( 'IntersectionObserver' in window ) ) return;
+    if ( !hasFilterPanel || typeof IntersectionObserver !== 'function' ) return;
+    // Keep the first row clear while the month picker or a term note is visible.
+    const lastControl = context.value || info.value;
     let listInView = false;
     catalogObserver = new IntersectionObserver( ( changes ) => {
         for ( const change of changes ) {
@@ -113,15 +112,13 @@ onMounted( () => {
         showReturn.value =
             listInView &&
             controls.value?.getBoundingClientRect().bottom <= 0 &&
-            info.value?.getBoundingClientRect().bottom <= 0;
+            lastControl.getBoundingClientRect().bottom <= 0;
     } );
     catalogObserver.observe( controls.value );
-    catalogObserver.observe( info.value );
+    catalogObserver.observe( lastControl );
     catalogObserver.observe( list.value );
 } );
 onUnmounted( () => {
-    window.removeEventListener( 'beforeprint', startPrint );
-    window.removeEventListener( 'afterprint', endPrint );
     catalogObserver?.disconnect();
 } );
 
@@ -237,6 +234,7 @@ async function showMore() {
                         </option>
                     </select>
                 </component>
+                <slot name="breakdown" :selected="selected" :without="without" />
             </component>
             <button
                 v-if="searchLabel"
@@ -255,9 +253,13 @@ async function showMore() {
             </p>
         </div>
         <component :is="searchLabel ? 'div' : Contents" class="catalog-results">
-            <p v-if="printable && summary" class="print-only">{{ summary }}</p>
+            <p v-if="summary && ( printable || Number.isFinite( limit ) )" class="print-only">
+                {{ summary }}
+            </p>
             <div ref="info" class="result-info">
-                <span role="status">{{ resultSummary }}</span>
+                <span role="status">
+                    <slot name="count" :items="matchedItems">{{ resultSummary }}</slot>
+                </span>
                 <label v-if="sortOptions.length && matchedItems.length > 1" class="catalog-sort">
                     Sort by
                     <select v-model="sort">
@@ -266,20 +268,37 @@ async function showMore() {
                         </option>
                     </select>
                 </label>
+                <button
+                    v-if="printable && $slots.action && matchedItems.length"
+                    type="button"
+                    class="result-toggle"
+                    :aria-controls="catalogId + '-actions'"
+                    :aria-expanded="actionsOpen"
+                    @click="actionsOpen = !actionsOpen"
+                >
+                    <slot name="action-label">
+                        {{ resultsUrl ? 'Export, share or print' : 'Export or print' }}
+                    </slot>
+                </button>
                 <!-- Clear copy feedback and manual links when the results change. -->
                 <div
                     v-if="$slots.action && matchedItems.length"
                     :key="listHash"
+                    :id="catalogId + '-actions'"
                     class="result-action"
+                    @focusin="actionsOpen = true"
                 >
-                    <slot name="action" :items="matchedItems" :results-url="resultsUrl" />
-                    <!-- Some browsers return from window.print() before they finish printing. -->
-                    <PrintControl
-                        v-if="printable"
-                        @prepare="preparingPrint = true"
-                        @finish="preparingPrint = false"
-                    >
-                        Print {{ itemCount( matchedItems.length ) }}
+                    <slot
+                        name="action"
+                        :items="matchedItems"
+                        :results-url="resultsUrl"
+                        :selected="selected"
+                    />
+                    <PrintControl v-if="printable">
+                        Print
+                        <slot name="count" :items="matchedItems">{{
+                            itemCount( matchedItems.length )
+                        }}</slot>
                     </PrintControl>
                 </div>
                 <button
@@ -291,14 +310,18 @@ async function showMore() {
                     Clear filters
                 </button>
             </div>
-            <slot name="context" :selected="selected" />
+            <div v-if="$slots.context" ref="context">
+                <slot name="context" :selected="selected" :without="without" />
+            </div>
             <component :is="hasFilterPanel ? 'div' : Contents" class="catalog-rows">
                 <div
                     v-if="hasFilterPanel"
                     class="catalog-return"
                     :class="{ 'is-visible': showReturn }"
                 >
-                    <span class="catalog-return-summary">{{ resultSummary }}</span>
+                    <span class="catalog-return-summary">
+                        <slot name="count" :items="matchedItems">{{ resultSummary }}</slot>
+                    </span>
                     <button type="button" class="catalog-return-button" @click="returnToFilters">
                         Back to filters
                     </button>
@@ -309,6 +332,7 @@ async function showMore() {
                         name="results"
                         :items="visible.map( ( entry ) => entry.item )"
                         :selected="selected"
+                        :search="reference ? '' : search"
                     />
                     <template v-else>
                         <slot
@@ -316,7 +340,7 @@ async function showMore() {
                             :key="key"
                             name="row"
                             :item="item"
-                            :search="search"
+                            :search="reference ? '' : search"
                         />
                     </template>
                     <p v-if="!visible.length" class="empty">

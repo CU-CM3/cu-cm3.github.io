@@ -77,18 +77,125 @@
 .seminar-archive .result-info > [role='status'] {
     flex-basis: auto;
 }
-.seminar-archive .result-action {
-    margin-inline-start: auto;
+.seminar-archive .result-action,
+.meeting-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+}
+.meeting-actions {
+    margin-bottom: 1.25rem;
+    font-size: 0.9rem;
+    font-weight: 550;
+}
+.meeting-actions > a,
+.meeting-actions .copy,
+.seminar-archive .copy {
+    min-height: 44px;
+    padding: 5px 11px;
+}
+.meeting-actions > a {
+    display: inline-flex;
+    align-items: center;
+    padding-inline: 0;
+}
+.seminar-months {
+    container: schedule / inline-size;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.92rem;
+}
+.seminar-months[open] {
+    padding-bottom: 1.25rem;
+}
+.seminar-months summary {
+    width: fit-content;
+    max-width: 100%;
+    min-height: 44px;
+}
+.seminar-months p {
+    margin-bottom: 0.875rem;
+}
+.seminar-year {
+    display: grid;
+    align-items: center;
+    gap: 0.5rem;
+    grid-template-columns: 3rem minmax(0, 1fr);
+    font-variant-numeric: tabular-nums;
+}
+.seminar-year + .seminar-year {
+    margin-top: 0.375rem;
+}
+.seminar-year strong {
+    color: var(--ink);
+    font-weight: 600;
+}
+.seminar-year > div {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 0.375rem;
+}
+.seminar-year button {
+    min-height: 48px;
+    padding-block: 0.25rem;
+    border-radius: 3px;
+    background: linear-gradient(to top, #d6e8f9 var(--share), var(--tint) 0);
+    color: var(--blue);
+    font-weight: 550;
+    line-height: 1.35;
+}
+.seminar-year button b {
+    display: block;
+    color: var(--ink);
+}
+.seminar-year button span {
+    font-size: 0.81rem;
+}
+.seminar-year :disabled,
+.seminar-year :disabled b {
+    color: var(--disabled-text);
+    background: transparent;
+    cursor: default;
+    font-weight: 400;
+}
+.seminar-year button:enabled:hover {
+    box-shadow: inset 0 0 0 1px var(--blue);
+}
+.seminar-year [aria-pressed='true'] {
+    background: var(--blue);
+    color: white;
+}
+.seminar-year [aria-pressed='true'] b {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}
+@container schedule (max-width: 41rem) {
+    .seminar-year {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .seminar-year > div {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .seminar-year + .seminar-year {
+        margin-top: 1rem;
+    }
+}
+@container schedule (max-width: 18.5rem) {
+    .seminar-year > div {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+@container schedule (max-width: 13rem) {
+    .seminar-year > div {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
 }
 .seminar-archive .schedule-note {
     margin: 12px 0;
     padding-inline-start: 12px;
     border-inline-start: 2px solid var(--line);
     font-size: 0.93rem;
-}
-.seminar-archive .copy {
-    min-height: 44px;
-    padding: 5px 11px;
 }
 .seminar-archive .more {
     margin-top: 18px;
@@ -249,7 +356,6 @@
 .meeting-details .photo img {
     height: auto;
     max-height: min(50vh, 28rem);
-    aspect-ratio: auto;
 }
 @container meeting-program (max-width: 27em) {
     .meeting-program .schedule-row {

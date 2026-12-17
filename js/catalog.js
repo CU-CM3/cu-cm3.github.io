@@ -6,15 +6,25 @@ export function normalize( text ) {
             .normalize( 'NFKD' )
             .replace( /\p{M}/gu, '' )
             .toLowerCase()
+            .replaceAll( 'γ', 'gamma' )
             // Keep dates inside DOI and arXiv identifiers out of calendar searches.
             .replace( /\b10\.\d{4,9}(?:\/\S+)?/gu, ( id ) => id.replace( /[^\p{L}\p{N}]/gu, '' ) )
             .replace( /\b(?:arxiv[:\s]+)?(\d{4})\.(\d{4,5})\b/gu, 'arxiv$1$2' )
-            // A name such as D’Elia can also appear as D'Elia or Delia in a query.
-            .replace( /(\p{L})['’](?=\p{L})/gu, '$1' )
+            // PDF text can substitute the modifier letter apostrophe in names such as D’Elia.
+            .replace( /(\p{L})['’ʼ](?=\p{L})/gu, '$1' )
             .replace( /\bnon[\p{Pd}\s]+(?=local)/gu, 'non' )
             .replace( /[^\p{L}\p{N}]+/gu, ' ' )
             .trim()
     );
+}
+
+// Before April 2007 an arXiv ID included the subject archive, as in cond-mat/0101370.
+export function arxivId( text ) {
+    const match =
+        /^(?:arxiv[:\s]+|10\.48550\/arxiv\.)?(\d{4}\.\d{4,5}|[a-z]+(?:-[a-z]+)*(?:\.[a-z]{2})?\/\d{7})(?:v\d+)?(?:\.pdf)?\/?$/i.exec(
+            text,
+        );
+    return match?.[ 1 ].toLowerCase();
 }
 
 function citationQuery( query ) {
@@ -39,10 +49,7 @@ function citationQuery( query ) {
         }
     }
     // All versions of a preprint use the same record in the publication catalog.
-    return value.replace(
-        /^(?:arxiv[:\s]+|10\.48550\/arxiv\.)?(\d{4}\.\d{4,5})(?:v\d+)?(?:\.pdf)?\/?$/i,
-        '$1',
-    );
+    return arxivId( value ) || value;
 }
 
 const months = [
@@ -225,7 +232,10 @@ export function filterSummary( search, ...labels ) {
 }
 
 // Detail pages use the same validated filters and order as the list that opened them.
-export function createCatalog( { items, text, years, filters = [], sortOptions = [] }, params ) {
+export function createCatalog(
+    { items, text, match, lookup, years, filters = [], sortOptions = [] },
+    params,
+) {
     const entries = items.map( ( item, key ) => ( {
         item,
         key,
@@ -252,8 +262,11 @@ export function createCatalog( { items, text, years, filters = [], sortOptions =
 
     function find( query = search ) {
         if ( !query.trim() ) return entries;
+        const record = lookup?.( query );
+        if ( record ) return entries.filter( ( entry ) => entry.item === record );
         const test = matchesQuery( query );
         return entries.filter( ( entry ) => {
+            if ( match ) return match( entry.item, test );
             entry.text ??= normalize( text( entry.item ) );
             return test( entry.text );
         } );
@@ -262,7 +275,7 @@ export function createCatalog( { items, text, years, filters = [], sortOptions =
     function filter( rows, choices = selected, order = sort ) {
         const results = rows.filter(
             ( entry ) =>
-                ( !choices.year || entry.years.includes( choices.year ) ) &&
+                ( !years || !choices.year || entry.years.includes( choices.year ) ) &&
                 filters.every(
                     ( { key, test } ) => !choices[ key ] || test( entry.item, choices[ key ], choices ),
                 ),
@@ -282,5 +295,14 @@ export function createCatalog( { items, text, years, filters = [], sortOptions =
             } ) )
             .filter( ( option ) => option.count );
     }
-    return { selectors, selected, search, sort, find, filter, alternatives };
+    function labels( choices = selected ) {
+        return selectors
+            .map( ( { key, options, summary } ) => {
+                const option = options.find( ( [ value ] ) => value === choices[ key ] );
+                if ( option ) return summary ? summary( option[ 0 ] ) : option[ 1 ];
+            } )
+            .filter( Boolean );
+    }
+
+    return { selectors, selected, search, sort, find, filter, alternatives, labels };
 }

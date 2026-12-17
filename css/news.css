@@ -7,7 +7,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem 1rem;
-    margin-bottom: 2rem;
+    margin-bottom: 1.25rem;
 }
 .news-heading h1,
 .news-heading .sources {
@@ -131,6 +131,110 @@
         -webkit-hyphenate-limit-after: 5;
     }
 }
+.news-images {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr));
+    gap: 1.75rem clamp(1.25rem, 2.2vw, 2.5rem);
+    padding: 1.5rem 0 0;
+    list-style: none;
+}
+.news-images li {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border-bottom: 1px solid var(--line);
+}
+.news-images .photo {
+    text-align: left;
+    cursor: zoom-in;
+}
+.news-images .photo :is(img, .photo-unavailable) {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    background: var(--tint);
+}
+.news-images .photo .photo-unavailable {
+    text-align: center;
+    align-content: center;
+}
+:is(.news-images, .story) .photo:hover span {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+.news-images .image-source {
+    align-self: start;
+    padding-block: 0.3rem;
+    font-size: 0.83rem;
+    line-height: 1.5;
+    text-decoration: underline;
+}
+.news-image-links,
+.story-topics {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 1rem;
+}
+.news-image-links {
+    justify-content: space-between;
+    margin-top: auto;
+    padding: 0.375rem 0;
+    font-size: 0.875rem;
+}
+.news-image-links time,
+.story-topics time {
+    margin: 0;
+    font-size: inherit;
+}
+.news-image-links .arrow,
+#viewer .viewer-story {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+}
+#viewer .viewer-story {
+    text-decoration: underline;
+    font-size: 0.9rem;
+    font-weight: 550;
+}
+.news-viewer .controls {
+    gap: clamp(0.25rem, 2vw, 1.25rem);
+    flex-wrap: wrap;
+}
+.news-viewer .controls span {
+    font-variant-numeric: tabular-nums;
+    width: 4em;
+}
+/* The caption and credit can wrap. Give the rest of the window to the image. */
+@media (orientation: portrait), (min-height: 30.01rem), (max-width: 33.99rem) {
+    #viewer.news-viewer {
+        height: min(56rem, calc(100dvh - 2.5rem), calc(100vw + 17rem));
+    }
+    #viewer.news-viewer figure {
+        height: 100%;
+        grid-template-rows: auto minmax(7.5rem, 1fr) auto auto;
+    }
+    .news-viewer .viewer-stage {
+        container-type: size;
+        max-height: none;
+    }
+    .news-viewer .viewer-image {
+        --stage-height: 100cqh;
+    }
+    .news-viewer figcaption {
+        text-wrap: balance;
+    }
+}
+@media screen and (orientation: landscape) and (min-width: 34rem) and (max-height: 30rem) {
+    #viewer.news-viewer .viewer-side-controls {
+        grid-template-columns: minmax(0, 1fr) clamp(18.5rem, 44vw, 22rem);
+    }
+    #viewer.news-viewer .viewer-tools {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem;
+    }
+}
 .story {
     container: story / inline-size;
 }
@@ -146,9 +250,14 @@
     font-size: clamp(2rem, 3.3vw, 3rem);
     text-wrap: balance;
 }
-.story time {
+.story-topics {
     font-size: 0.92rem;
-    margin: 0.8rem 0 0;
+    margin-top: 0.6rem;
+}
+.story-topics a {
+    padding-block: 0.25rem;
+    text-decoration: underline;
+    text-decoration-color: #9ebed9;
 }
 .story-text p {
     font-size: 1.07rem;
@@ -183,9 +292,16 @@
 .story .photo img {
     margin-inline: auto;
     max-height: min(65svh, 32rem);
+    border: 0;
 }
 .story .photo span {
     text-wrap: balance;
+}
+@container story (max-width: 40.99em) {
+    .story-layout .photo img {
+        /* Keep the HTML dimensions until the image loads. */
+        max-height: min(40svh, 17rem);
+    }
 }
 @container story (min-width: 41em) {
     .story-layout:has(.photos) {
@@ -204,7 +320,6 @@
     .story > .photos .photo img {
         width: 100%;
         aspect-ratio: 1.32;
-        border: 0;
     }
 }
 @container story (min-width: 62em) {
@@ -239,7 +354,9 @@
     }
 }
 @media screen and (any-pointer: coarse) {
-    .story .image-source {
+    .story .image-source,
+    .news-images .image-source,
+    .story-topics a {
         align-content: center;
         min-height: 44px;
     }
@@ -271,6 +388,19 @@
     border-top: 1px solid #b7cada;
     font-size: 0.92rem;
     font-weight: 550;
+}
+.story-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    min-width: 0;
+    max-width: 100%;
+}
+.story-actions a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    text-decoration: underline;
 }
 .story-steps {
     display: grid;

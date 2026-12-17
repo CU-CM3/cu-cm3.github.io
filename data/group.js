@@ -60,28 +60,63 @@ export const colloquium = [
     'https://www.apam.columbia.edu/physics-math/academics/seminars/applied-mathematics-colloquium',
 ];
 
-export const resources = [
-    [
-        'Distinguished Colloquium Series in Interdisciplinary and Applied Mathematics',
-        'https://www.apam.columbia.edu/physics-math/academics/seminars/distinguished-colloquium-series-interdisciplinary-and-applied-mathematics-dcsiam-0',
-    ],
-    colloquium,
-    [ 'Columbia SIAM Student Chapter', 'https://columbiasiam.github.io/' ],
-    [ 'Columbia NSF TRIPODS Institute', 'https://www.columbia.edu/~jw2966/TRIPODS.html' ],
-    [ 'Lecture slides on YouTube', 'https://www.youtube.com/watch?v=SsbiyzkEeSs&t=2s' ],
-    [ 'Web of Science', 'https://www.webofscience.com/' ],
-    [ 'MathSciNet', 'https://mathscinet.ams.org/' ],
-    [ 'Google Scholar', 'https://scholar.google.com/' ],
-    [
-        'How to write a research paper in mathematics',
-        'https://web.mit.edu/jrickert/www/mathadvice.html',
-    ],
-    [ 'Bill Layton’s guide to a 20-minute talk', 'https://www.math.pitt.edu/~wjl/class.html' ],
-    [
-        'Data Science Institute postdoctoral program',
-        'https://datascience.columbia.edu/research/postdoctoral-fellows-program',
-    ],
+export const icmLecture = {
+    paper: '2018-an-invitation-to-nonlocal-modeling-analysis-and-computation',
+    image: 'news/du-icm-2018.webp',
+    video: 'https://www.youtube.com/watch?v=SsbiyzkEeSs',
+    action: 'Watch on YouTube',
+    summary: 'Qiang Du explains how nonlocal models describe mechanics and diffusion.',
+};
+
+export const resourceGroups = [
+    {
+        title: 'Seminars and colloquia',
+        links: [
+            [ 'CM³ seminar archive', '#seminars/archive' ],
+            colloquium,
+            [
+                'Distinguished Colloquium Series in Interdisciplinary and Applied Mathematics',
+                'https://www.apam.columbia.edu/physics-math/academics/seminars/distinguished-colloquium-series-interdisciplinary-and-applied-mathematics-dcsiam-0',
+            ],
+        ],
+    },
+    {
+        title: 'Columbia programs and groups',
+        links: [
+            [ 'Columbia SIAM Student Chapter', 'https://columbiasiam.github.io/' ],
+            [ 'Columbia NSF TRIPODS Institute', 'https://www.columbia.edu/~jw2966/TRIPODS.html' ],
+            [
+                'Data Science Institute Postdoctoral Fellows Program',
+                'https://datascience.columbia.edu/research/postdoctoral-fellows-program',
+            ],
+        ],
+    },
+    {
+        title: 'Find publications',
+        links: [
+            [ 'Google Scholar', 'https://scholar.google.com/' ],
+            [ 'MathSciNet', 'https://mathscinet.ams.org/' ],
+            [ 'Web of Science', 'https://www.webofscience.com/' ],
+        ],
+    },
+    {
+        title: 'Writing and presenting',
+        links: [
+            [
+                'Ashley Reiter’s guide to writing a mathematics paper',
+                'https://web.mit.edu/jrickert/www/mathadvice.html',
+                'How to write a research paper in mathematics',
+            ],
+            [
+                'William Layton’s guide to a 20-minute talk',
+                'https://people.sc.fsu.edu/~jburkardt/vt2/miniconference_2009/good_talks.html',
+                'Bill Layton',
+            ],
+        ],
+    },
 ];
+
+export const resources = resourceGroups.flatMap( ( section ) => section.links );
 
 export const bibliographies = [
     [ 'Google Scholar', 'https://scholar.google.com/citations?user=bsqhvmAAAAAJ&hl=en&oi=ao' ],

@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { thesisByPerson, publicationReference } from '../../js/directory.js';
+import { BiographyText, thesisByPerson, publicationReference } from '../../js/directory.js';
 import { SafeLink } from '../../js/ui.js';
 import PersonContact from './PersonContact.vue';
 import PersonHeading from './PersonHeading.vue';
@@ -11,6 +11,7 @@ const props = defineProps( {
     collection: Array,
 } );
 const profile = computed( () => !props.former && props.person.url );
+const description = computed( () => props.person.detail || props.person.bio );
 const thesis = computed( () => thesisByPerson.get( props.person.id ) );
 const papers = computed( () => publicationReference( props.person ) );
 </script>
@@ -18,8 +19,10 @@ const papers = computed( () => publicationReference( props.person ) );
 <template>
     <article class="person">
         <PersonHeading :person="person" :collection="collection" />
-        <div class="person-info">
-            <p v-if="person.detail || person.bio">{{ person.detail || person.bio }}</p>
+        <div v-if="!former || description || thesis" class="person-info">
+            <p v-if="description">
+                <BiographyText :person="person" :text="description" />
+            </p>
             <PersonContact v-if="!former" :person="person" />
             <div v-if="profile || papers || thesis" class="profile-links">
                 <SafeLink

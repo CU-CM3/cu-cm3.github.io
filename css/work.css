@@ -1,0 +1,192 @@
+@import './bibliography.css';
+
+:root {
+    --content-width: 76rem;
+}
+.work {
+    max-width: 55rem;
+    padding-top: clamp(0.875rem, 2vw, 1.75rem);
+}
+.work-tools,
+.work .sources {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 1.25rem;
+    font-size: 0.95rem;
+    font-weight: 550;
+}
+.work-tools {
+    justify-content: space-between;
+    margin-bottom: clamp(1rem, 2.5vw, 2rem);
+}
+.work-tools a,
+.work .sources a,
+.work-citation summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    max-width: 100%;
+}
+.work-position {
+    color: var(--blue);
+    font-size: 0.92rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+.work h1 {
+    font-size: clamp(1.7rem, 4vw, 2.75rem);
+    line-height: 1.16;
+    margin-bottom: 1.15rem;
+    text-wrap: balance;
+}
+.work p {
+    margin-bottom: 0.35rem;
+}
+.work-byline {
+    color: var(--ink);
+    font-size: 1.125rem;
+    font-weight: 500;
+}
+@media screen {
+    .work-related li {
+        margin: 0;
+    }
+    .work-related a,
+    .work-byline a {
+        display: inline-block;
+        align-content: center;
+        max-width: 100%;
+        min-height: 44px;
+    }
+}
+.work-citation,
+.work-related,
+.work-steps {
+    margin-top: clamp(1.5rem, 3vw, 2rem);
+}
+.work-citation {
+    border-top: 3px solid var(--blue);
+    padding: clamp(1rem, 3vw, 1.75rem);
+    background: var(--tint);
+}
+.work h2 {
+    font-size: 1.6rem;
+    margin-bottom: 0.6rem;
+}
+.work-citation p {
+    max-width: none;
+}
+.work-citation summary {
+    display: list-item;
+    width: fit-content;
+    cursor: pointer;
+    padding-block: 0.6rem;
+    font-weight: 550;
+    font-size: 0.925rem;
+    color: var(--blue);
+}
+@media (max-width: 24rem) {
+    .work-tools {
+        column-gap: 0.5rem;
+        font-size: 0.875rem;
+    }
+    .work-citation .reader-downloads span {
+        flex-basis: 100%;
+        margin-top: 0.5rem;
+    }
+}
+.work-citation details {
+    border-top: 1px solid #c7d8ea;
+    margin-top: 0.55rem;
+    margin-bottom: -0.5rem;
+}
+.work-citation .preprint-citation {
+    margin-top: 0.85rem;
+}
+.work-citation .sources a {
+    min-width: 44px;
+    justify-content: center;
+}
+.work-citation pre {
+    white-space: pre-wrap;
+    margin: 0 0 0.5rem;
+    font:
+        0.9rem/1.5 ui-monospace,
+        'SFMono-Regular',
+        Consolas,
+        monospace;
+}
+.work-url {
+    display: none;
+}
+.work-steps {
+    display: grid;
+    gap: 0 var(--column-gap);
+}
+.work-steps a {
+    border-top: 1px solid var(--line);
+    color: var(--ink);
+    font: 550 1.175rem/1.35 var(--serif);
+    padding-block: 1rem;
+    text-wrap: pretty;
+}
+.work-steps span {
+    display: block;
+    color: var(--blue);
+    font:
+        550 0.9rem/1.5 Inter,
+        Arial,
+        sans-serif;
+    margin-bottom: 0.4rem;
+}
+@media (min-width: 42rem) {
+    .work-steps {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .work-steps [rel='next'] {
+        grid-column: 2;
+        text-align: right;
+    }
+}
+@media print {
+    .work-tools,
+    .work-position,
+    .work-citation details:not(.preprint-citation[open]),
+    .work-citation .preprint-citation .sources,
+    .work-related,
+    .work-steps {
+        display: none;
+    }
+    .work {
+        --ink: black;
+        font-size: 11pt;
+        line-height: 1.4;
+    }
+    .work h1 {
+        font-size: 20pt;
+        margin-bottom: 12pt;
+    }
+    .work-byline a {
+        color: inherit;
+        text-decoration: none;
+    }
+    .work h2 {
+        font-size: 15pt;
+    }
+    .work .sources a,
+    .work-url {
+        display: block;
+        min-height: 0;
+        color: inherit;
+        font-size: 10pt;
+        text-decoration: none;
+    }
+    .work-citation,
+    .work .work-url {
+        padding: 10pt 0 0;
+        margin-top: 12pt;
+        background: none;
+        border-top: 1px solid #aaa;
+    }
+}

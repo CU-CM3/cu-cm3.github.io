@@ -13,7 +13,7 @@ const props = defineProps( {
     items: Array,
 } );
 const { from, fromSearch, searchQuery } = history.state || {};
-useTitleContext( () => props.record.year );
+if ( props.record.year ) useTitleContext( () => props.record.year );
 // A search dialog can sit on top of an unrelated catalog.
 const source = fromSearch ? props.collection : from || props.collection;
 const records = computed( () => {

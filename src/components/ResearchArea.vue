@@ -1,8 +1,8 @@
 <script setup>
 import { computed } from 'vue';
-import { gallerySections, gallery } from '../../data/gallery.js';
-import { projects } from '../../data/projects.js';
-import { publicationById, publicationId } from '../../js/bibliography.js';
+import { areaDetails, areaPage } from '../../js/research.js';
+import { publicationId } from '../../js/bibliography.js';
+import { areaListLink } from '../../js/publication-lists.js';
 import BibliographyDownload from './BibliographyDownload.vue';
 import PublicationRow from './PublicationRow.vue';
 import { ProjectRow } from '../../js/projects.js';
@@ -11,16 +11,9 @@ import FigureGrid from './FigureGrid.vue';
 import SectionTitle from './SectionTitle.vue';
 
 const props = defineProps( { area: { type: Object, required: true } } );
-const figure = computed( () => gallery.find( ( item ) => item.id === props.area.figure ) );
-const topics = computed( () =>
-    gallerySections.filter( ( topic ) => topic.areas.includes( props.area.id ) ),
-);
-const relatedProjects = computed( () =>
-    projects.filter( ( project ) => project.areas?.includes( props.area.id ) ),
-);
-const papers = computed( () => ( props.area.papers || [] ).map( ( id ) => publicationById.get( id ) ) );
+const details = computed( () => areaDetails( props.area ) );
 const projectLabel = computed( () => {
-    const count = relatedProjects.value.length;
+    const count = details.value.relatedProjects.length;
     return 'All ' + count + ( count === 1 ? ' project' : ' projects' );
 } );
 
@@ -32,7 +25,10 @@ function publicationSearch( topic ) {
 <template>
     <article class="wrap page research-area">
         <BackLink path="#research" label="Research overview" />
-        <h1>{{ area.title }}</h1>
+        <div class="reader-heading">
+            <h1>{{ area.title }}</h1>
+            <div class="reader-actions"><a :href="areaPage( area )">Reading view</a></div>
+        </div>
         <div class="area-intro">
             <div>
                 <p class="lede">{{ area.description }}</p>
@@ -49,41 +45,42 @@ function publicationSearch( topic ) {
                     </a>
                 </div>
             </div>
-            <FigureGrid v-if="figure" :figures="[ figure ]" eager />
+            <FigureGrid v-if="details.figure" :figures="[ details.figure ]" eager />
         </div>
         <div class="section-columns">
-            <section v-if="papers.length" class="area-work">
+            <section v-if="details.papers.length" class="area-work">
                 <div class="section-title">
                     <h2>Selected publications</h2>
-                    <BibliographyDownload :papers="papers" :filename="'cm3-' + area.id" />
+                    <BibliographyDownload :papers="details.papers" :filename="'cm3-' + area.id" />
                 </div>
                 <div class="entries">
                     <PublicationRow
-                        v-for="paper in papers"
+                        v-for="paper in details.papers"
                         :key="publicationId( paper )"
                         :paper="paper"
                         tag="h3"
                     />
                 </div>
+                <a class="arrow" :href="areaListLink( area )">Open as a reading list</a>
             </section>
-            <section v-if="relatedProjects.length" class="area-work">
+            <section v-if="details.relatedProjects.length" class="area-work">
                 <SectionTitle
                     title="Related projects"
                     :label="projectLabel"
                     :url="'#projects?area=' + area.id"
                 />
                 <ProjectRow
-                    v-for="project in relatedProjects.slice( 0, 3 )"
+                    v-for="project in details.relatedProjects.slice( 0, 3 )"
                     :key="project.id"
                     :project="project"
                 />
             </section>
         </div>
-        <section v-if="topics.length" class="block">
+        <section v-if="details.topics.length" class="block">
             <h2>Research gallery</h2>
             <div class="topics">
                 <a
-                    v-for="topic in topics"
+                    v-for="topic in details.topics"
                     :key="topic.id"
                     :href="'#gallery/' + topic.id"
                     class="arrow"

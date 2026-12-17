@@ -45,6 +45,7 @@ async function copyValue() {
         target.select();
         // Keep the title visible when the selected text spans several lines.
         target.scrollTop = 0;
+        target.scrollIntoView( { block: 'nearest' } );
     }
 }
 </script>

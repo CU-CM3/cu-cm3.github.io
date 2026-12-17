@@ -11,6 +11,40 @@ import {
 
 const titleContext = Symbol( 'titleContext' );
 
+// WebKit limits history changes within ten seconds. Render every input, but combine
+// quick edits to the URL. Commit the last edit before following a link.
+export function useFilterAddress( { throttleAll = false } = {} ) {
+    let lastWrite = -Infinity;
+    let pending, timer;
+    function flush() {
+        clearTimeout( timer );
+        if ( pending?.from === location.href && pending.hash !== location.hash ) {
+            history.replaceState( history.state, '', pending.hash );
+            lastWrite = performance.now();
+        }
+        pending = null;
+    }
+    function beforeClick( event ) {
+        if ( !throttleAll || event.target.closest( 'a[href]' ) ) flush();
+    }
+    document.addEventListener( 'click', beforeClick, true );
+    if ( !throttleAll ) document.addEventListener( 'focusout', flush );
+    onBeforeUnmount( () => {
+        clearTimeout( timer );
+        document.removeEventListener( 'click', beforeClick, true );
+        document.removeEventListener( 'focusout', flush );
+    } );
+    return ( hash ) => {
+        pending = { hash, from: location.href };
+        clearTimeout( timer );
+        const delay = lastWrite + 160 - performance.now();
+        const field = document.activeElement;
+        const typing = field?.type === 'search' && field.value;
+        if ( delay > 0 && ( throttleAll || typing ) ) timer = setTimeout( flush, delay );
+        else flush();
+    };
+}
+
 // A list can change its filters without navigating to another page.
 export function useTitleContext( read ) {
     const context = inject( titleContext );
@@ -33,8 +67,9 @@ const recordLabels = {
 function readRoute( routes ) {
     const [ section, ...parts ] = ( location.hash.slice( 1 ).split( '?' )[ 0 ] || 'home' ).split( '/' );
     // A catalog can edit the current fragment in place between two visits to the same page.
-    const view = Object.hasOwn( routes, section ) ? routes[ section ] : null;
-    const id = Object.hasOwn( recordLabels, section ) ? parts.join( '/' ) : '';
+    const id = parts.join( '/' );
+    const valid = Object.hasOwn( routes, section ) && ( !id || Object.hasOwn( recordLabels, section ) );
+    const view = valid ? routes[ section ] : null;
     return { section, id, view, key: Symbol( section ) };
 }
 
@@ -50,6 +85,50 @@ export async function focusSection( target, block = 'start' ) {
             target.scrollIntoView( { block } );
         }
     }
+}
+
+// Search can select the same link twice. In that case there is no hashchange.
+export function focusLinkedSection( main ) {
+    const hash = location.hash;
+    if ( !hash.includes( '?' ) ) return false;
+    const params = new URLSearchParams( hash.split( '?' )[ 1 ] );
+    const section = params.get( 'section' );
+    if ( section ) {
+        const target = Array.from( main.querySelectorAll( '[data-section]' ) ).find(
+            ( node ) => node.dataset.section === section,
+        );
+        if ( target ) {
+            focusSection( target );
+            return true;
+        }
+    }
+    const date = main.querySelector( '.schedule-date' );
+    if ( date?.hash === hash ) {
+        focusSection( date.closest( '.schedule-row' ), 'nearest' );
+        return true;
+    }
+    const papers = main.querySelector( '.project-papers' );
+    if ( papers && ( hash.endsWith( '?papers' ) || papers.querySelector( '.catalog' ) ) ) {
+        focusSection( papers.querySelector( 'h2' ) );
+        return true;
+    }
+    if ( hash.endsWith( '?cite' ) ) {
+        const citation = main.querySelector( '.citation' );
+        if ( citation ) {
+            citation.querySelector( 'h2' ).focus( { preventScroll: true } );
+            const { top, bottom } = citation.getBoundingClientRect();
+            if ( top < 0 || bottom > window.innerHeight ) citation.scrollIntoView( { block: 'start' } );
+            return true;
+        }
+    }
+    if ( params.has( 'mesh' ) ) {
+        const figure = main.querySelector( '.paper-mesh .hero-figure' );
+        if ( figure ) {
+            focusSection( figure, 'nearest' );
+            return true;
+        }
+    }
+    return false;
 }
 
 export function useNavigation( main, routes, restoreSearch ) {
@@ -79,7 +158,8 @@ export function useNavigation( main, routes, restoreSearch ) {
         );
     }
 
-    function rememberDeparture( anchor ) {
+    // Save the result and the page under the search dialog in a single history update.
+    function rememberDeparture( anchor, searchResults ) {
         let focusLink = null;
         if ( main.value.contains( anchor ) ) {
             const href = anchor.getAttribute( 'href' );
@@ -93,13 +173,23 @@ export function useNavigation( main, routes, restoreSearch ) {
         }
         const filtersOpen =
             main.value.querySelector( '.filter-toggle' )?.getAttribute( 'aria-expanded' ) === 'true';
+        const actionsOpen =
+            main.value.querySelector( '.result-toggle' )?.getAttribute( 'aria-expanded' ) === 'true';
         history.replaceState(
-            { ...history.state, scrollY: window.scrollY, focusLink, filtersOpen },
+            {
+                ...history.state,
+                scrollY: window.scrollY,
+                focusLink,
+                filtersOpen,
+                actionsOpen,
+                searchResults,
+            },
             '',
         );
 
         pendingNavigation = null;
-        const fromSearch = Boolean( anchor.closest( '#search' ) );
+        if ( !anchor.hash ) return;
+        const fromSearch = Boolean( searchResults );
         const fromMap = fromSearch
             ? Boolean( anchor.closest( '.site-map' ) )
             : route.value.section === 'sitemap' && main.value.contains( anchor );
@@ -109,7 +199,7 @@ export function useNavigation( main, routes, restoreSearch ) {
                 returnPath: fromMap ? '#sitemap' : null,
                 fromLabel: fromMap ? 'Back to site map' : 'Back to search results',
                 fromSearch,
-                searchQuery: fromSearch ? history.state?.searchResults?.query : undefined,
+                searchQuery: searchResults?.query,
                 destination: anchor.href,
             };
             return;
@@ -131,12 +221,14 @@ export function useNavigation( main, routes, restoreSearch ) {
         const from = location.hash;
         const record = page.matches( 'article' );
         const destination = anchor.hash.split( '?' )[ 0 ];
-        const linkedPapers =
-            destination === '#publications' && anchor.closest( '.profile-links, .reading-list' );
-        if ( !record && !destination.includes( '/' ) && !linkedPapers ) return;
+        const linkedList =
+            [ '#publications', '#news' ].includes( destination ) &&
+            anchor.closest( '.profile-links, .reading-list' );
+        if ( !record && !destination.includes( '/' ) && !linkedList ) return;
         let fromLabel;
         if ( record ) fromLabel = page.dataset.backLabel || recordLabels[ from.slice( 1 ).split( '/' )[ 0 ] ];
-        else if ( page.matches( '.reading-list' ) ) fromLabel = 'Back to reading list';
+        else if ( page.matches( '.reading-list' ) )
+            fromLabel = page.dataset.backLabel || 'Back to reading list';
         else if ( from.includes( '?' ) ) fromLabel = 'Back to results';
         else
             fromLabel = ( page.querySelector( '.tabs [aria-current]' ) || page.querySelector( 'h1' ) )
@@ -173,36 +265,16 @@ export function useNavigation( main, routes, restoreSearch ) {
                 if ( target ) {
                     target.focus( { preventScroll: true } );
                     const rect = target.getBoundingClientRect();
-                    const visibleTop = Math.max( 0, Math.min( top, window.innerHeight - rect.height ) );
+                    // A viewer can advance to a card that was outside the viewport.
+                    const space = window.innerHeight - rect.height;
+                    const visibleTop = top < 0 || top > space ? Math.max( 0, space * 0.7 ) : top;
                     window.scrollBy( 0, rect.top - visibleTop );
                     return;
                 }
             }
         }
         window.scrollTo( 0, saved?.scrollY || 0 );
-        const date = main.value.querySelector( '.schedule-date' );
-        if ( saved?.scrollY == null && date?.hash === location.hash ) {
-            focusSection( date.closest( '.schedule-row' ), 'nearest' );
-            return;
-        }
-        if ( saved?.scrollY == null && route.value.section === 'projects' && route.value.id ) {
-            const papers = main.value.querySelector( '.project-papers' );
-            const filtered = location.hash.includes( '?' ) && papers?.querySelector( '.catalog' );
-            if ( papers && ( location.hash.endsWith( '?papers' ) || filtered ) ) {
-                focusSection( papers.querySelector( 'h2' ) );
-                return;
-            }
-        }
-        if ( saved?.scrollY == null && location.hash.endsWith( '?cite' ) ) {
-            const citation = main.value.querySelector( '.citation' );
-            if ( citation ) {
-                citation.querySelector( 'h2' ).focus( { preventScroll: true } );
-                if ( citation.getBoundingClientRect().bottom > window.innerHeight ) {
-                    citation.scrollIntoView( { block: 'start' } );
-                }
-                return;
-            }
-        }
+        if ( saved?.scrollY == null && focusLinkedSection( main.value ) ) return;
         if ( event ) main.value.focus( { preventScroll: true } );
     }
 
@@ -212,6 +284,9 @@ export function useNavigation( main, routes, restoreSearch ) {
     }
 
     async function navigate( event ) {
+        // WebKit gives a new fragment its own automatic scroll restoration mode.
+        // Keep the browser from undoing the position of the focused result on Back.
+        history.scrollRestoration = 'manual';
         if (
             pendingNavigation &&
             event?.newURL === pendingNavigation.destination &&
@@ -240,7 +315,8 @@ export function useNavigation( main, routes, restoreSearch ) {
             event.ctrlKey ||
             event.shiftKey ||
             event.altKey ||
-            anchor.target
+            anchor.target ||
+            anchor.closest( '#search' )
         )
             return;
         const steps = anchor.closest( '.record-steps, .story-steps' );
@@ -261,9 +337,11 @@ export function useNavigation( main, routes, restoreSearch ) {
             const focus = main.value.querySelector( target );
             if ( focus ) focusSection( focus, 'nearest' );
         } else if ( anchor.href !== location.href ) {
-            // Return to the person on screen when the visitor followed a portrait link.
-            const directoryLink = anchor.closest( '#viewer' ) && linksTo( anchor.hash )[ 0 ];
-            rememberDeparture( directoryLink || anchor );
+            // A story can have several images. Restore the link under the viewed image.
+            const viewerLink =
+                anchor.closest( '#viewer' ) &&
+                linksTo( anchor.hash )[ Number( anchor.dataset.storyImage || 0 ) ];
+            rememberDeparture( viewerLink || anchor );
         } else if ( anchor.closest( 'footer, #tour, #viewer' ) ) {
             // Following the current URL does not fire hashchange or close the tour.
             event.preventDefault();
@@ -278,7 +356,7 @@ export function useNavigation( main, routes, restoreSearch ) {
             event.defaultPrevented ||
             event.isComposing ||
             event.target.isContentEditable ||
-            event.target.closest( 'header, input, textarea, select' ) ||
+            event.target.closest( 'header, input, textarea, select, .hero-figure' ) ||
             event.altKey ||
             event.ctrlKey ||
             event.metaKey ||
@@ -324,5 +402,5 @@ export function useNavigation( main, routes, restoreSearch ) {
         finishNavigation();
     } );
     onUnmounted( () => events.abort() );
-    return route;
+    return { route, rememberDeparture };
 }

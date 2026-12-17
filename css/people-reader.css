@@ -1,0 +1,483 @@
+:root {
+    --content-width: 76rem;
+}
+.page {
+    max-width: 60rem;
+    container: profile / inline-size;
+}
+.page ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+.page a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    max-width: 100%;
+}
+.name-index section,
+.name-index li,
+.profile-sheet section,
+#letters {
+    scroll-margin-block-start: 1.5rem;
+}
+.name-index section,
+.name-index li a,
+.biography,
+.profile-records li,
+.profile-steps {
+    display: grid;
+    align-items: baseline;
+    gap: 0 var(--column-gap);
+}
+.name-index section {
+    grid-template-columns: 2.6rem minmax(0, 1fr) auto;
+    border-top: 1px solid #aec6df;
+    padding: 0.7rem 0;
+}
+.name-index h2 {
+    color: var(--blue);
+    margin: 0;
+}
+.name-index li + li {
+    border-top: 1px solid var(--line);
+}
+.name-index li a {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    padding: 0.85rem 0.5rem;
+    font: 550 1.2rem/1.35 var(--serif);
+    color: var(--ink);
+    text-decoration: none;
+}
+.name-index li a span + span {
+    color: var(--text);
+    font:
+        0.95rem/1.6 Inter,
+        Arial,
+        sans-serif;
+}
+.name-index li a:hover span:first-child {
+    text-decoration: underline;
+}
+.name-index li:target,
+.name-index li a:hover {
+    background: var(--tint);
+}
+.name-index :is(li, section):target {
+    box-shadow: -4px 0 var(--blue);
+}
+.all-letters {
+    font-size: 0.9rem;
+    font-weight: 550;
+}
+#letters,
+.profile-contents,
+.academic-links,
+.profile-tools,
+#coauthors ul {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
+    font-weight: 550;
+    font-size: 0.95rem;
+}
+#letters {
+    margin: 1.5rem 0;
+    border-top: 2px solid #8baece;
+    background: var(--tint);
+    padding: 0.5rem;
+    gap: 0.25rem;
+}
+#letters a {
+    min-width: 44px;
+    justify-content: center;
+    padding: 0.25rem;
+}
+.profile-tools {
+    justify-content: space-between;
+    margin-bottom: clamp(1rem, 2.5vw, 2rem);
+}
+.page:has(.profile-sheet) {
+    padding-top: clamp(0.875rem, 2vw, 1.75rem);
+}
+.biography {
+    grid-template-columns: min(22%, 11.25rem) minmax(0, 1fr);
+    align-items: start;
+}
+.portrait,
+.monogram {
+    grid-row: span 2;
+    aspect-ratio: 1;
+    background: var(--tint);
+    overflow: hidden;
+}
+.portrait img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.monogram {
+    display: grid;
+    place-items: center;
+    font: 500 clamp(1.6rem, 8cqi, 4rem) / 1 var(--serif);
+    color: var(--ink);
+}
+.identity h1 {
+    margin: 0.4rem 0;
+    line-height: 1.15;
+}
+.identity p {
+    margin: 0;
+}
+.biography-text p a {
+    display: inline;
+}
+.identity p:first-child {
+    color: var(--blue);
+    font-size: 0.94rem;
+    font-weight: 600;
+}
+.identity h1 + p {
+    color: var(--ink);
+    font: 500 1.35rem/1.4 var(--serif);
+}
+.biography-text p {
+    margin: 0.8rem 0 0;
+    max-width: 72ch;
+}
+.biography-text .academic-links {
+    margin-top: 0.65rem;
+}
+.profile-contents {
+    border-top: 2px solid #8baece;
+    padding: 0.25rem 1rem;
+    background: var(--tint);
+    margin-top: 1.5rem;
+}
+.profile-sheet section,
+.profile-steps {
+    border-top: 1px solid #b7cada;
+    padding-top: 1.25rem;
+    margin-top: 1.75rem;
+}
+.profile-contents + section {
+    border-top: 0;
+    margin-top: 0.5rem;
+}
+.profile-sheet section h2 {
+    margin-bottom: 0.7rem;
+}
+.profile-records li {
+    grid-template-columns: 4rem minmax(0, 1fr);
+    padding-block: 0.4rem;
+    color: var(--text);
+    font-size: 0.94rem;
+    font-variant-numeric: tabular-nums;
+}
+.profile-sheet #news li {
+    grid-template-columns: 10rem minmax(0, 1fr);
+}
+.profile-records li + li {
+    border-top: 1px solid var(--line);
+}
+.profile-records li a {
+    font: 550 1.2rem/1.35 var(--serif);
+    color: var(--ink);
+    text-wrap: pretty;
+}
+.profile-sheet #publications .arrow {
+    font-weight: 550;
+    font-size: 0.95rem;
+}
+.profile-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.profile-steps a {
+    display: block;
+    color: var(--ink);
+    font: 550 1.2rem/1.35 var(--serif);
+}
+.profile-steps [rel='next'] {
+    grid-column: 2;
+    text-align: right;
+}
+.profile-steps span {
+    display: block;
+    color: var(--blue);
+    font:
+        550 0.9rem/1.5 Inter,
+        Arial,
+        sans-serif;
+    margin-bottom: 0.4rem;
+}
+.profile-url {
+    display: none;
+}
+@container profile (width < 40rem) {
+    .name-index section {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .name-index ul {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+    .name-index li a,
+    .profile-sheet #news li {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 0.2rem;
+    }
+    .name-index li a {
+        padding-left: 0;
+    }
+    .name-index li:target,
+    .name-index section:target {
+        padding-left: 0.75rem;
+    }
+    .biography {
+        grid-template-columns: min(25%, 7.5rem) minmax(0, 1fr);
+        gap: 0 1rem;
+        align-items: center;
+    }
+    .portrait,
+    .monogram {
+        grid-row: auto;
+    }
+    .identity h1 {
+        font-size: clamp(1.6rem, 7cqi, 2.2rem);
+    }
+    .identity h1 + p {
+        font-size: 1.1rem;
+    }
+    .biography-text {
+        grid-column: 1 / -1;
+    }
+    .profile-records li {
+        padding-block: 0.8rem;
+        column-gap: 0.8rem;
+    }
+    .profile-sheet #news li a {
+        min-height: 0;
+    }
+}
+@container profile (width < 20rem) {
+    .biography,
+    .profile-steps,
+    .profile-records li {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .profile-steps,
+    .biography {
+        row-gap: 0.85rem;
+    }
+    .portrait,
+    .monogram {
+        width: 5.5rem;
+    }
+    .profile-steps [rel='next'] {
+        grid-column: 1;
+        text-align: left;
+    }
+}
+.connections > a {
+    margin-bottom: 1rem;
+    font-weight: 550;
+}
+.connections h1 {
+    margin-bottom: 1rem;
+}
+.connection-lists {
+    display: grid;
+    gap: 2rem var(--column-gap);
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 1.5rem;
+}
+@container profile (min-width: 49rem) {
+    .connection-lists {
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    }
+}
+.connection-lists h2 {
+    margin-bottom: 0.25rem;
+}
+.connection-lists section {
+    border-top: 2px solid #8baece;
+    padding-top: 1rem;
+    scroll-margin-top: 1.25rem;
+}
+.connection-lists section:focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 4px;
+}
+.connection-lists li {
+    padding-block: 0.75rem;
+    line-height: 1.5;
+}
+.connection-lists li + li {
+    border-top: 1px solid var(--line);
+}
+.connection-lists #visitors li > :is(a, span) {
+    font: 550 1.25rem/1.4 var(--serif);
+}
+.connection-lists li > span {
+    color: var(--ink);
+}
+.connection-lists p {
+    margin: 0;
+}
+.connection-lists ul a {
+    text-decoration: underline;
+}
+@media print {
+    .connections > a {
+        display: none;
+    }
+    .connections h1 {
+        margin-bottom: 6pt;
+    }
+    .connection-lists {
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+        margin: 0;
+        column-gap: 16pt;
+    }
+    .connection-lists section {
+        padding-top: 7pt;
+    }
+    .connection-lists h2 {
+        font-size: 13pt;
+    }
+    .connection-lists li {
+        padding-block: 3pt;
+        font-size: 9.5pt;
+        line-height: 1.25;
+        break-inside: avoid;
+    }
+    .connection-lists #visitors li > :is(a, span) {
+        font-size: 11pt;
+        line-height: 1.25;
+    }
+    body {
+        page: bibliography;
+        --ink: #111;
+        --blue: #222;
+        --text: #222;
+        font-size: 10.5pt;
+        line-height: 1.35;
+    }
+    .skip,
+    #letters,
+    .all-letters,
+    .name-index > p,
+    .profile-tools,
+    .profile-contents,
+    .profile-steps {
+        display: none;
+    }
+    .wrap {
+        width: 100%;
+    }
+    .page,
+    .page:has(.profile-sheet) {
+        padding: 10pt 0 0;
+        container-type: normal;
+    }
+    .page a {
+        color: inherit;
+        min-height: 0;
+    }
+    .page h1 {
+        font-size: 20pt;
+    }
+    .name-index section,
+    .name-index ul {
+        display: contents;
+    }
+    .name-index h2,
+    .name-index .all-letters {
+        display: none;
+    }
+    .name-index li,
+    .name-index section {
+        box-shadow: none !important;
+        background: none !important;
+    }
+    .name-index li a,
+    .name-index li a span + span {
+        font-size: 9.5pt;
+        line-height: 1.15;
+    }
+    .name-index li a {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+        column-gap: 8pt;
+        padding: 0.63pt 0;
+    }
+    .profile-sheet section h2 {
+        font-size: 14pt;
+        break-after: avoid;
+        margin-bottom: 4pt;
+    }
+    .biography {
+        grid-template-columns: 72pt minmax(0, 1fr);
+        column-gap: 14pt;
+    }
+    .identity h1 {
+        margin: 3pt 0;
+    }
+    .identity p:first-child {
+        font-size: 10pt;
+    }
+    .identity h1 + p {
+        font-size: 13pt;
+    }
+    .biography-text p {
+        margin-top: 6pt;
+    }
+    .biography-text .academic-links {
+        margin-top: 5pt;
+    }
+    .profile-sheet .arrow::after {
+        content: none;
+    }
+    .profile-sheet .academic-links,
+    .profile-sheet #coauthors ul,
+    .profile-sheet #publications .arrow,
+    .profile-sheet time {
+        font-size: 9.5pt;
+        line-height: 1.35;
+    }
+    .profile-sheet time {
+        color: inherit;
+    }
+    .profile-sheet #news li {
+        grid-template-columns: 94pt minmax(0, 1fr);
+    }
+    .profile-sheet section,
+    .profile-url {
+        display: block;
+        margin-top: 8pt;
+        padding-top: 6pt;
+        border-top: 1px solid;
+    }
+    .profile-sheet .profile-url {
+        max-width: none;
+        margin: 7pt 0 0;
+        font-size: 9pt;
+        break-before: avoid;
+    }
+    .profile-records li {
+        grid-template-columns: 31pt minmax(0, 1fr);
+        padding-block: 2pt;
+        font-size: 9.5pt;
+        column-gap: 9pt;
+    }
+    .profile-records li a {
+        font-size: 10.5pt;
+        line-height: 1.28;
+        text-wrap: wrap;
+    }
+    .profile-sheet #coauthors,
+    .profile-sheet li {
+        break-inside: avoid;
+    }
+}

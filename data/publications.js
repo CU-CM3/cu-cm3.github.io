@@ -1,4 +1,4 @@
-// Sources: Columbia’s CM³ bibliography, Crossref, arXiv and the sources in the citation supplements. See README.md.
+// Sources include Columbia’s CM³ bibliography, Crossref and arXiv. See README.md.
 // Each author or editor entry uses "Family, Given" in publication order. Use coauthors if the order is unknown.
 export const publications = [
     {
@@ -16,6 +16,7 @@ export const publications = [
         journal: 'Analysis and Applications',
         pages: '1–40',
         arxiv: '2506.00704',
+        preprint: { year: 2025 },
         doi: '10.1142/S0219530526500454',
     },
     {
@@ -27,6 +28,7 @@ export const publications = [
         issue: '5',
         pages: 'A2986–A3013',
         arxiv: '2601.02650',
+        preprint: { year: 2026 },
         doi: '10.1137/26M1837770',
     },
     {
@@ -48,6 +50,10 @@ export const publications = [
         issue: '2',
         pages: '791–810',
         arxiv: '2412.20385',
+        preprint: {
+            year: 2024,
+            title: 'A Particle Algorithm for Mean-Field Variational Inference',
+        },
         doi: '10.1137/25M1767297',
     },
     {
@@ -58,6 +64,7 @@ export const publications = [
         volume: '201',
         pages: '105061',
         arxiv: '2505.18529',
+        preprint: { year: 2025 },
         doi: '10.1016/j.spa.2026.105061',
     },
     {
@@ -69,6 +76,7 @@ export const publications = [
         issue: '358',
         pages: '589–612',
         arxiv: '2402.07749',
+        preprint: { year: 2024, authors: [ 'Du, Qiang', 'Scott, James M.', 'Tian, Xiaochuan' ] },
         doi: '10.1090/mcom/4064',
     },
     {
@@ -80,15 +88,24 @@ export const publications = [
         issue: '4',
         pages: '1575–1599',
         arxiv: '2507.09401',
+        preprint: { year: 2025 },
         doi: '10.1051/m2an/2026040',
     },
     {
         year: 2026,
         title: 'Ginzburg–Landau functionals in the large-graph limit',
-        authors: [ 'Zhang, Edith', 'Scott, James', 'Du, Qiang', 'Porter, Mason A.' ],
-        venue: 'Pure and Applied Functional Analysis, 11, 169–209, 2026',
-        preprintYear: 2024,
+        authors: [ 'Zhang, Edith J.', 'Scott, James', 'Du, Qiang', 'Porter, Mason A.' ],
+        journal: 'Pure and Applied Functional Analysis',
+        volume: '11',
+        issue: '1',
+        pages: '169–209',
+        url: 'https://www.math.ucla.edu/~mason/papers/pafav11n1p169-published.pdf',
         arxiv: '2408.00422',
+        preprint: {
+            year: 2024,
+            title: 'Ginzburg–Landau Functionals in the Large-Graph Limit',
+            authors: [ 'Zhang, Edith', 'Scott, James', 'Du, Qiang', 'Porter, Mason A.' ],
+        },
     },
     {
         year: 2026,
@@ -99,6 +116,7 @@ export const publications = [
         issue: '3',
         pages: '033801',
         arxiv: '2410.21880',
+        preprint: { year: 2024 },
         doi: '10.1103/9fqb-jflv',
     },
     {
@@ -106,10 +124,12 @@ export const publications = [
         title: 'Which Spaces can be Embedded in Lp-type Reproducing Kernel Banach Space? A characterization via Finite Hull Entropy',
         authors: [ 'Lu, Yiping', 'Lin, Daozhe', 'Du, Qiang' ],
         venue: 'Research in the Mathematical Sciences, 2026',
+        venueType: 'journal',
         status: 'Forthcoming',
         preprintTitle:
             'Which Spaces can be Embedded in Lₚ-type Reproducing Kernel Banach Space? A Characterization via Metric Entropy',
         preprintYear: 2024,
+        preprintWithdrawn: '2026-06-23',
         arxiv: '2410.11116',
     },
     {
@@ -117,6 +137,7 @@ export const publications = [
         title: 'Convergence analysis of the discrete constrained saddle dynamics and their momentum variants',
         authors: [ 'Du, Qiang', 'Shi, Baoming' ],
         venue: 'Mathematics of Computation, 2026',
+        venueType: 'journal',
         status: 'Forthcoming',
         preprintYear: 2026,
         arxiv: '2601.22341',
@@ -156,6 +177,10 @@ export const publications = [
         journal: 'IMA Journal of Numerical Analysis',
         pages: 'draf106',
         arxiv: '2409.09270',
+        preprint: {
+            year: 2024,
+            title: 'Error estimates of finite element methods for nonlocal problems using exact or approximated interaction neighborhoods',
+        },
         doi: '10.1093/imanum/draf106',
     },
     {
@@ -179,6 +204,10 @@ export const publications = [
         issue: '1',
         pages: '404–451',
         arxiv: '2308.05180',
+        preprint: {
+            year: 2023,
+            title: 'Nonlocal problems with local boundary conditions II: Green’s identities and regularity of solutions',
+        },
         doi: '10.1137/24M1643505',
     },
     {
@@ -190,6 +219,7 @@ export const publications = [
         issue: '2',
         pages: '481–513',
         arxiv: '2302.06404',
+        preprint: { year: 2023 },
         doi: '10.1007/s10589-024-00641-0',
     },
     {
@@ -200,6 +230,7 @@ export const publications = [
         volume: '250',
         pages: '113665',
         arxiv: '2401.05679',
+        preprint: { year: 2024 },
         doi: '10.1016/j.na.2024.113665',
     },
     {
@@ -234,6 +265,10 @@ export const publications = [
         issue: '6',
         pages: '7439–7462',
         arxiv: '2309.10352',
+        preprint: {
+            year: 2023,
+            title: 'Γ-convergence of Nonlocal Dirichlet Energies With Penalty Formulations of Dirichlet Boundary Data',
+        },
         doi: '10.1137/23M1604746',
     },
     {
@@ -245,6 +280,7 @@ export const publications = [
         issue: '5',
         pages: '2035–2059',
         arxiv: '2408.07261',
+        preprint: { year: 2024 },
         doi: '10.1051/m2an/2024064',
     },
     {
@@ -256,6 +292,7 @@ export const publications = [
         issue: '3',
         pages: '58',
         arxiv: '2305.00072',
+        preprint: { year: 2023 },
         doi: '10.1007/s10915-024-02675-2',
     },
     {
@@ -269,6 +306,7 @@ export const publications = [
         issue: '11',
         pages: '2099–2139',
         arxiv: '2407.15156',
+        preprint: { year: 2024 },
         doi: '10.1142/S0218202524500441',
     },
     {
@@ -282,6 +320,10 @@ export const publications = [
         issue: '3',
         pages: '4185–4222',
         arxiv: '2307.08855',
+        preprint: {
+            year: 2023,
+            title: 'Nonlocal problems with local boundary conditions I: function spaces and variational principles',
+        },
         doi: '10.1137/23M1588111',
     },
     {
@@ -293,6 +335,10 @@ export const publications = [
         issue: '3',
         pages: '1119–1144',
         arxiv: '2301.00803',
+        preprint: {
+            year: 2023,
+            title: 'Asymptotically compatibility of a class of numerical schemes for a nonlocal traffic flow model',
+        },
         doi: '10.1137/23M154488X',
     },
     {
@@ -327,6 +373,7 @@ export const publications = [
         issue: '1',
         pages: '100546',
         arxiv: '2301.00425',
+        preprint: { year: 2023 },
         doi: '10.1016/j.xinn.2023.100546',
     },
     {
@@ -353,6 +400,7 @@ export const publications = [
         issue: '5',
         pages: '95',
         arxiv: '2110.14837',
+        preprint: { year: 2021 },
         doi: '10.1007/s00332-023-09952-8',
     },
     {
@@ -364,6 +412,10 @@ export const publications = [
         issue: '6',
         pages: '1–31',
         arxiv: '1801.08000',
+        preprint: {
+            year: 2018,
+            title: 'Lᵖ compactness criteria with an application to variational convergence of some nonlocal energy functionals',
+        },
         doi: '10.3934/mine.2023097',
     },
     {
@@ -377,6 +429,7 @@ export const publications = [
         volume: '165',
         highlight: 'The 50th John H. Barrett Memorial Lectures.',
         arxiv: '2203.00167',
+        preprint: { year: 2022 },
         doi: '10.1007/978-3-031-34089-5_5',
     },
     {
@@ -388,6 +441,7 @@ export const publications = [
         issue: '7',
         pages: '071508',
         arxiv: '2302.14449',
+        preprint: { year: 2023 },
         doi: '10.1063/5.0148456',
     },
     {
@@ -399,6 +453,7 @@ export const publications = [
         issue: '9',
         pages: '3456–3484',
         arxiv: '2211.00796',
+        preprint: { year: 2022 },
         doi: '10.3934/dcds.2023054',
     },
     {
@@ -410,6 +465,7 @@ export const publications = [
         issue: '3',
         pages: '353–370',
         arxiv: '2003.03618',
+        preprint: { year: 2020 },
         doi: '10.4208/ijnam2023-1014',
     },
     {
@@ -421,6 +477,11 @@ export const publications = [
         issue: '2',
         pages: '203–216',
         arxiv: '2101.08431',
+        preprint: {
+            year: 2021,
+            title: 'A fast two-stage algorithm for non-negative matrix factorization in streaming data',
+            authors: [ 'Gu, Ran', 'Du, Qiang', 'Billinge, Simon J. L.' ],
+        },
         doi: '10.1107/S2053273323000761',
     },
     {
@@ -434,6 +495,10 @@ export const publications = [
         issue: '4',
         pages: '2046–2068',
         arxiv: '2109.12485',
+        preprint: {
+            year: 2021,
+            title: 'On the convergence to local limit of nonlocal models with approximated interaction neighborhoods',
+        },
         doi: '10.1137/21M1448227',
     },
     {
@@ -445,6 +510,7 @@ export const publications = [
         issue: '7',
         pages: '1815–1837',
         arxiv: '2108.11817',
+        preprint: { year: 2021 },
         doi: '10.4310/CMS.2022.v20.n7.a2',
     },
     {
@@ -456,6 +522,10 @@ export const publications = [
         issue: '4',
         pages: '2014–2045',
         arxiv: '2103.11488',
+        preprint: {
+            year: 2021,
+            title: 'The Discovery of Dynamics via Linear Multistep Methods and Deep Learning: Error Estimation',
+        },
         doi: '10.1137/21M140691X',
     },
     {
@@ -467,6 +537,7 @@ export const publications = [
         issue: '4',
         pages: '903–937',
         arxiv: '2203.14491',
+        preprint: { year: 2022 },
         doi: '10.4208/nmtma.OA-2022-0002s',
     },
     {
@@ -480,6 +551,7 @@ export const publications = [
         issue: '8',
         pages: '11688–11698',
         arxiv: '2106.03142',
+        preprint: { year: 2021 },
         doi: '10.1109/TITS.2021.3106259',
         selected: true,
     },
@@ -500,6 +572,7 @@ export const publications = [
         pages: '433–442',
         highlight: 'Cover article.',
         arxiv: '2112.10755',
+        preprint: { year: 2021, title: 'Discovering State Variables Hidden in Experimental Data' },
         doi: '10.1038/s43588-022-00281-6',
         selected: true,
     },
@@ -512,6 +585,7 @@ export const publications = [
         issue: '2',
         pages: '59',
         arxiv: '2201.07955',
+        preprint: { year: 2022 },
         doi: '10.1007/s10915-022-01915-7',
     },
     {
@@ -523,6 +597,10 @@ export const publications = [
         issue: '5',
         pages: '61',
         arxiv: '2111.09877',
+        preprint: {
+            year: 2021,
+            title: 'On the Ternary Ohta-Kawasaki Free Energy and Its One-dimensional Global Minimizers',
+        },
         doi: '10.1007/s00332-022-09814-9',
     },
     {
@@ -534,6 +612,10 @@ export const publications = [
         issue: '12',
         pages: '109453',
         arxiv: '2107.00177',
+        preprint: {
+            year: 2021,
+            title: 'Nonlocal Trace Spaces and Extension Results for Nonlocal Calculus',
+        },
         doi: '10.1016/j.jfa.2022.109453',
         selected: true,
     },
@@ -548,6 +630,7 @@ export const publications = [
         issue: '3',
         pages: '626–630',
         arxiv: '2202.12335',
+        preprint: { year: 2022 },
         doi: '10.1107/S1600576722002990',
     },
     {
@@ -560,6 +643,7 @@ export const publications = [
         issue: '1',
         pages: '137–162',
         arxiv: '2201.10097',
+        preprint: { year: 2022 },
         doi: '10.4171/IFB/470',
     },
     {
@@ -571,6 +655,7 @@ export const publications = [
         issue: '03',
         pages: '579–614',
         arxiv: '2103.09387',
+        preprint: { year: 2021 },
         doi: '10.1142/S0219530521500329',
     },
     {
@@ -582,6 +667,10 @@ export const publications = [
         issue: '1',
         pages: '221–243',
         arxiv: '2007.13915',
+        preprint: {
+            year: 2020,
+            title: 'Stability of a Nonlocal Traffic Flow Model for Connected Vehicles',
+        },
         doi: '10.1137/20M1355732',
     },
     {
@@ -594,10 +683,15 @@ export const publications = [
         issue: '3',
         pages: '3122–3138',
         arxiv: '2201.10100',
+        preprint: {
+            year: 2022,
+            title: 'The average distance problem with perimeter-to-area ratio penalization',
+        },
         doi: '10.1137/21M1422987',
     },
     {
-        year: 2021,
+        year: 2022,
+        previousYear: 2021,
         title: 'Asymptotically compatible approximations of linear nonlocal conservation laws with variable horizon',
         authors: [ 'Yu, Xiaoxuan', 'Xu, Yan', 'Du, Qiang' ],
         journal: 'Numerical Methods for Partial Differential Equations',
@@ -616,6 +710,7 @@ export const publications = [
         issue: '4',
         pages: '1035–1068',
         arxiv: '1906.07296',
+        preprint: { year: 2019 },
         doi: '10.1515/fca-2021-0045',
     },
     {
@@ -639,6 +734,10 @@ export const publications = [
         issue: '6',
         pages: '801–815',
         arxiv: '1903.00735',
+        preprint: {
+            year: 2019,
+            title: 'Deep ReLU networks overcome the curse of dimensionality for bandlimited functions',
+        },
         doi: '10.4208/jcm.2007-m2019-0239',
     },
     {
@@ -651,6 +750,7 @@ export const publications = [
         pages: '317–359',
         highlight: 'Research Spotlight.',
         arxiv: '2005.11465',
+        preprint: { year: 2020 },
         doi: '10.1137/19M1243750',
         selected: true,
     },
@@ -663,6 +763,11 @@ export const publications = [
         issue: '1',
         pages: '429–455',
         arxiv: '1912.12728',
+        preprint: {
+            year: 2019,
+            title: 'Discovery of Dynamics Using Linear Multistep Methods',
+            authors: [ 'Keller, Rachael', 'Du, Qiang' ],
+        },
         doi: '10.1137/19M130981X',
     },
     {
@@ -675,6 +780,7 @@ export const publications = [
         volume: '128',
         pages: '103189',
         arxiv: '2012.08388',
+        preprint: { year: 2020 },
         doi: '10.1016/j.trc.2021.103189',
     },
     {
@@ -686,6 +792,10 @@ export const publications = [
         issue: '2',
         pages: '239–280',
         arxiv: '2003.03070',
+        preprint: {
+            year: 2020,
+            title: 'The Graph Limit of The Minimizer of The Onsager-Machlup Functional and Its Computation',
+        },
         doi: '10.1007/s11425-019-1650-7',
     },
     {
@@ -706,7 +816,11 @@ export const publications = [
         volume: '29',
         issue: '3',
         pages: '729–746',
-        arxiv: '1910.05709',
+        arxiv: '2003.00416',
+        preprint: {
+            year: 2020,
+            title: 'Numerical Discretization of Variational Phase Field Model for Phase Transitions in Ferroelectric Thin Films',
+        },
         doi: '10.4208/cicp.OA-2020-0118',
     },
     {
@@ -748,6 +862,8 @@ export const publications = [
         volume: '80',
         issue: '3',
         pages: '1590–1606',
+        arxiv: '1910.05709',
+        preprint: { year: 2019 },
         doi: '10.1137/19M1291431',
     },
     {
@@ -779,6 +895,10 @@ export const publications = [
         issue: '4',
         pages: '801–826',
         arxiv: '1805.08261',
+        preprint: {
+            year: 2018,
+            title: 'Mathematics of Smoothed Particle Hydrodynamics: a Study via Nonlocal Stokes Equations',
+        },
         doi: '10.1007/s10208-019-09432-0',
     },
     {
@@ -796,6 +916,7 @@ export const publications = [
         volume: '29',
         pages: '1–124',
         arxiv: '2002.01401',
+        preprint: { year: 2020 },
         doi: '10.1017/S096249292000001X',
     },
     {
@@ -810,6 +931,10 @@ export const publications = [
         pages: '349–369',
         note: 'In Chinese.',
         arxiv: '1812.00174',
+        preprint: {
+            year: 2018,
+            title: 'Stochastic Training of Residual Networks: a Differential Equation Viewpoint',
+        },
         doi: '10.12286/jssx.2020.3.349',
     },
     {
@@ -822,6 +947,10 @@ export const publications = [
         series: 'Contemporary Mathematics',
         volume: '754',
         arxiv: '1909.00708',
+        preprint: {
+            year: 2019,
+            title: 'Multiscale Modeling, Homogenization and Nonlocal Effects: Mathematical and Computational Issues',
+        },
         doi: '10.1090/conm/754/15175',
     },
     {
@@ -865,6 +994,7 @@ export const publications = [
         issue: '4',
         pages: '2058–2085',
         arxiv: '1810.08788',
+        preprint: { year: 2018 },
         doi: '10.1016/j.spa.2019.06.011',
     },
     {
@@ -907,6 +1037,10 @@ export const publications = [
         series: 'Handbook of Numerical Analysis',
         volume: '21',
         arxiv: '1902.04924',
+        preprint: {
+            year: 2019,
+            title: 'The Phase Field Method for Geometric Moving Interfaces and Their Numerical Approximations',
+        },
         doi: '10.1016/bs.hna.2019.05.001',
         selected: true,
     },
@@ -984,6 +1118,10 @@ export const publications = [
         publisher: 'IEEE',
         venue: 'IEEE 22nd Intelligent Transportation Systems Conference (ITSC), 3269–3274, 2019',
         arxiv: '1906.01554',
+        preprint: {
+            year: 2019,
+            title: 'Stabilizing Traffic via Autonomous Vehicles: A Continuum Mean Field Game Approach',
+        },
         doi: '10.1109/ITSC.2019.8917021',
         conference: true,
     },
@@ -1008,6 +1146,7 @@ export const publications = [
         issue: '5',
         pages: '658–668',
         arxiv: '1901.07185',
+        preprint: { year: 2019 },
         doi: '10.1107/S2053273319008647',
     },
     {
@@ -1057,6 +1196,17 @@ export const publications = [
         issue: '4',
         pages: '633–643',
         arxiv: '1902.00594',
+        preprint: {
+            year: 2019,
+            title: 'Using a machine learning approach to determine the space group of a structure from the atomic pair distribution function (PDF)',
+            authors: [
+                'Liu, Chia-Hao',
+                'Tao, Yunzhe',
+                'Hsu, Daniel',
+                'Du, Qiang',
+                'Billinge, Simon J.L.',
+            ],
+        },
         doi: '10.1107/S2053273319005606',
     },
     {
@@ -1079,6 +1229,7 @@ export const publications = [
         pages: '1438–1466',
         doi: '10.1007/s10915-018-0815-6',
         url: 'https://par.nsf.gov/servlets/purl/10092962',
+        urlLabel: 'PDF',
     },
     {
         year: 2019,
@@ -1090,7 +1241,10 @@ export const publications = [
         volume: '43',
         pages: '217–236',
         publisher: 'International Press and Higher Education Press',
+        isbn: '978-1-57146-369-2',
         url: 'https://www.intlpress.com/site/pub/files/preview/bookpubs/00000598.pdf',
+        urlLabel: 'Book contents (PDF)',
+        manuscript: 'https://archive.ymsc.tsinghua.edu.cn/pacm_download/192/8701-dt16iccm.pdf',
         conference: true,
     },
     {
@@ -1130,9 +1284,19 @@ export const publications = [
         year: 2018,
         title: 'Nonlocal neural networks, nonlocal diffusion and nonlocal modeling',
         authors: [ 'Tao, Yunzhe', 'Sun, Qi', 'Du, Qiang', 'Liu, Wei' ],
+        booktitle: 'Advances in Neural Information Processing Systems',
+        conference: true,
+        volume: '31',
+        // Columbia and DBLP use this range. The printed volume has different pagination.
+        pages: '494–504',
+        publisher: 'Curran Associates, Inc.',
         venue: 'Advances in Neural Information Processing Systems 31 (NIPS 2018), 494–504, 2018',
-        preprintYear: 2018,
+        url: 'https://proceedings.neurips.cc/paper/2018/hash/d296c101daa88a51f6ca8cfc1ac79b50-Abstract.html',
         arxiv: '1806.00681',
+        preprint: {
+            year: 2018,
+            title: 'Nonlocal Neural Networks, Nonlocal Diffusion and Nonlocal Modeling',
+        },
     },
     {
         year: 2018,
@@ -1184,6 +1348,7 @@ export const publications = [
         issue: '3',
         pages: '1536–1552',
         arxiv: '1710.05119',
+        preprint: { year: 2017 },
         doi: '10.1137/17M1139874',
     },
     {
@@ -1205,6 +1370,7 @@ export const publications = [
         issue: '3',
         pages: '1386–1404',
         arxiv: '1704.00348',
+        preprint: { year: 2017 },
         doi: '10.1137/17M1124012',
     },
     {
@@ -1255,6 +1421,10 @@ export const publications = [
         volume: '372',
         pages: '893–911',
         arxiv: '1801.04902',
+        preprint: {
+            year: 2018,
+            authors: [ 'Slevinsky, Richard Mikael', 'Montanelli, Hadrien', 'Du, Qiang' ],
+        },
         doi: '10.1016/j.jcp.2018.06.024',
     },
     {
@@ -1316,6 +1486,10 @@ export const publications = [
         issue: '5',
         pages: '2465–2489',
         arxiv: '1611.08726',
+        preprint: {
+            year: 2016,
+            title: 'Nonlocal conservation laws. I. A new class of monotonicity-preserving models',
+        },
         doi: '10.1137/16M1105372',
     },
     {
@@ -1736,6 +1910,18 @@ export const publications = [
         doi: '10.1016/j.cma.2014.12.019',
     },
     {
+        year: 2015,
+        previousYear: 2014,
+        title: 'Robust discretization of nonlocal models related to peridynamics',
+        authors: [ 'Du, Qiang', 'Tian, Xiaochuan' ],
+        pages: '97–113',
+        booktitle: 'Meshfree Methods for Partial Differential Equations VII',
+        publisher: 'Springer International Publishing',
+        series: 'Lecture Notes in Computational Science and Engineering',
+        volume: '100',
+        doi: '10.1007/978-3-319-06898-5_6',
+    },
+    {
         year: 2014,
         title: 'Coarsening mechanism for systems governed by the Cahn-Hilliard equation with degenerate diffusion mobility',
         authors: [ 'Dai, Shibin', 'Du, Qiang' ],
@@ -1745,17 +1931,6 @@ export const publications = [
         pages: '1870–1889',
         doi: '10.1137/140952387',
         selected: true,
-    },
-    {
-        year: 2014,
-        title: 'Robust discretization of nonlocal models related to peridynamics',
-        authors: [ 'Du, Qiang', 'Tian, Xiaochuan' ],
-        pages: '97–113',
-        booktitle: 'Meshfree Methods for Partial Differential Equations VII',
-        publisher: 'Springer International Publishing',
-        series: 'Lecture Notes in Computational Science and Engineering',
-        volume: '100',
-        doi: '10.1007/978-3-319-06898-5_6',
     },
     {
         year: 2014,
@@ -2097,7 +2272,7 @@ export const publications = [
         isbn: '978-981-4360-89-0',
         publisher: 'World Scientific',
         doi: '10.1142/8212',
-        url: 'https://www.columbia.edu/~qd2125/Pre/mmams.pdf',
+        previousUrl: 'https://www.columbia.edu/~qd2125/Pre/mmams.pdf',
         book: true,
     },
     {
@@ -2364,7 +2539,8 @@ export const publications = [
         issue: '2',
         pages: '511–520',
         doi: '10.4310/CMS.2009.v7.n2.a13',
-        url: 'https://www.columbia.edu/~qd2125/Pre/ledu09cms.pdf',
+        url: 'https://intlpress.com/api/bgcloud-front/resource/pdf/volume/1806265747938693121-1806265747938693121-eedd073fdfc1f670295f52f950c7dcef.pdf',
+        previousUrl: 'https://www.columbia.edu/~qd2125/Pre/ledu09cms.pdf',
     },
     {
         year: 2009,
@@ -2394,7 +2570,8 @@ export const publications = [
         volume: '13',
         issue: '2',
         pages: '141–159',
-        url: 'https://www.columbia.edu/~qd2125/Pre/gdl09ksiam.pdf',
+        url: 'https://koreascience.or.kr/article/JAKO200934152712955.pdf',
+        previousUrl: 'https://www.columbia.edu/~qd2125/Pre/gdl09ksiam.pdf',
     },
     {
         year: 2009,
@@ -2619,7 +2796,9 @@ export const publications = [
         issue: '3',
         pages: '539–556',
         doi: '10.3934/dcdsb.2007.8.539',
-        url: 'https://www.columbia.edu/~qd2125/Pre/dll07dcds.pdf',
+        url: 'https://www.aimsciences.org/data/article/export-pdf?id=f562c9a0-0f9f-497e-bcb6-0b4852c6e960',
+        urlLabel: 'PDF',
+        previousUrl: 'https://www.columbia.edu/~qd2125/Pre/dll07dcds.pdf',
     },
     {
         id: '2007-a-multilevel-energy-based-quantization-scheme',
@@ -2644,7 +2823,8 @@ export const publications = [
         issue: '1',
         pages: '233–242',
         doi: '10.4310/CMS.2007.v5.n1.a10',
-        url: 'https://www.columbia.edu/~qd2125/Pre/dlrw07cms.pdf',
+        url: 'https://intlpress.com/api/bgcloud-front/resource/pdf/volume/1806266076012957697-1806266076012957697-df6714de4f4423237104565465c9008d.pdf',
+        previousUrl: 'https://www.columbia.edu/~qd2125/Pre/dlrw07cms.pdf',
     },
     {
         id: '2007-convergence-of-numerical-approximations-to-a-phase-field-bending-elasticity-model-of-membrane-deformations',
@@ -2656,7 +2836,8 @@ export const publications = [
         issue: '3–4',
         pages: '441–459',
         doi: '10.4208/ijnam.v4.n3-4.p441',
-        url: 'https://www.columbia.edu/~qd2125/Pre/dwijnam07.pdf',
+        url: 'https://www.math.ualberta.ca/ijnam/Volume-4-2007/No-3-07/2007-03-08.pdf',
+        previousUrl: 'https://www.columbia.edu/~qd2125/Pre/dwijnam07.pdf',
     },
     {
         id: '2007-quantized-vortices-in-superfluids-an-mathematical-and-computational-study',
@@ -2764,7 +2945,7 @@ export const publications = [
         issue: '3',
         pages: '265–280',
         doi: '10.4208/jcm.v24.n3.p265',
-        url: 'https://www.columbia.edu/~qd2125/Pre/duzhu06jcm.pdf',
+        previousUrl: 'https://www.columbia.edu/~qd2125/Pre/duzhu06jcm.pdf',
     },
     {
         id: '2006-monte-carlo-simulation-of-heterotypic-cell-aggregation-in-nonlinear-shear-flow',
@@ -2783,7 +2964,8 @@ export const publications = [
         issue: '4',
         pages: '683–696',
         doi: '10.3934/mbe.2006.3.683',
-        url: 'https://www.columbia.edu/~qd2125/Pre/wshlcd06.pdf',
+        url: 'https://www.aimspress.com/aimspress-data/mbe/2006/4/PDF/1551-0018_2006_4_683.pdf',
+        previousUrl: 'https://www.columbia.edu/~qd2125/Pre/wshlcd06.pdf',
     },
     {
         year: 2006,
@@ -2860,7 +3042,7 @@ export const publications = [
         issue: '3',
         pages: '537–548',
         doi: '10.3934/cpaa.2005.4.537',
-        url: 'https://www.columbia.edu/~qd2125/Pre/dlrw05cpaa.pdf',
+        previousUrl: 'https://www.columbia.edu/~qd2125/Pre/dlrw05cpaa.pdf',
     },
     {
         year: 2005,
@@ -2961,6 +3143,7 @@ export const publications = [
         title: 'Optimization-based methods for multidisciplinary simulation and optimization',
         coauthors: 'J. Lee and M. Gunzburger',
         venue: 'Journal of Proceedings of the Korean SIAM, 177–182, 2005',
+        venueType: 'journal',
     },
     {
         year: 2005,
@@ -2982,7 +3165,7 @@ export const publications = [
         pages: '257–268',
         publisher: 'Society for Industrial and Applied Mathematics',
         doi: '10.1137/1.9781611972740.24',
-        url: 'https://www.columbia.edu/~qd2125/Pre/sdm04_024.pdf',
+        previousUrl: 'https://www.columbia.edu/~qd2125/Pre/sdm04_024.pdf',
         conference: true,
     },
     {
@@ -3137,7 +3320,8 @@ export const publications = [
             'Numerical Analysis 2003: Proceedings of the 20th Biennial Conference on Numerical Analysis',
         pages: '29–38',
         publisher: 'University of Dundee',
-        url: 'https://www.columbia.edu/~qd2125/Pre/bdgl03dundee.pdf',
+        url: 'https://people.sc.fsu.edu/~jburkardt/publications/bdgl_2003.pdf',
+        previousUrl: 'https://www.columbia.edu/~qd2125/Pre/bdgl03dundee.pdf',
         conference: true,
     },
     {
@@ -3209,6 +3393,18 @@ export const publications = [
         doi: '10.1137/S0036142901398453',
     },
     {
+        year: 2003,
+        previousYear: 2002,
+        title: 'Centroidal Voronoi Tessellation Based Proper Orthogonal Decomposition Analysis',
+        authors: [ 'Du, Qiang', 'Gunzburger, Max D.' ],
+        pages: '137–150',
+        booktitle: 'Control and Estimation of Distributed Parameter Systems',
+        publisher: 'Birkhäuser Basel',
+        series: 'International Series of Numerical Mathematics',
+        volume: '143',
+        doi: '10.1007/978-3-0348-8001-5_9',
+    },
+    {
         year: 2002,
         title: 'Grid generation and optimization based on centroidal Voronoi tessellations',
         authors: [ 'Du, Qiang', 'Gunzburger, Max' ],
@@ -3247,17 +3443,6 @@ export const publications = [
         issue: '13–14',
         pages: '1349–1366',
         doi: '10.1016/S0045-7825(01)00327-9',
-    },
-    {
-        year: 2002,
-        title: 'Centroidal Voronoi Tessellation Based Proper Orthogonal Decomposition Analysis',
-        authors: [ 'Du, Qiang', 'Gunzburger, Max D.' ],
-        pages: '137–150',
-        booktitle: 'Control and Estimation of Distributed Parameter Systems',
-        publisher: 'Birkhäuser Basel',
-        series: 'International Series of Numerical Mathematics',
-        volume: '143',
-        doi: '10.1007/978-3-0348-8001-5_9',
     },
     {
         year: 2002,
@@ -3316,7 +3501,7 @@ export const publications = [
         issue: '3',
         pages: '327–340',
         doi: '10.3934/cpaa.2002.1.327',
-        url: 'https://www.columbia.edu/~qd2125/dd02cpaa.pdf',
+        previousUrl: 'https://www.columbia.edu/~qd2125/dd02cpaa.pdf',
     },
     {
         year: 2002,
@@ -3337,6 +3522,33 @@ export const publications = [
         issue: '1',
         pages: '239–256',
         doi: '10.1137/S0036141000378619',
+    },
+    {
+        year: 2002,
+        previousYear: 2001,
+        title: 'Efficient Parallel Algorithms for Parabolic Problems',
+        authors: [ 'Du, Qiang', 'Mu, M.', 'Wu, Z. N.' ],
+        journal: 'SIAM Journal on Numerical Analysis',
+        volume: '39',
+        issue: '5',
+        pages: '1469–1487',
+        doi: '10.1137/S0036142900381710',
+    },
+    {
+        year: 2002,
+        previousYear: 2001,
+        title: 'The bifurcation diagrams for the Ginzburg-Landau system of superconductivity',
+        authors: [ 'Aftalion, Amandine', 'Du, Qiang' ],
+        journal: 'Physica D: Nonlinear Phenomena',
+        volume: '163',
+        issue: '1–2',
+        pages: '94–105',
+        arxiv: 'cond-mat/0101370',
+        preprint: {
+            year: 2001,
+            title: 'The bifurcation diagrams for the Ginzburg-Landau system for superconductivity',
+        },
+        doi: '10.1016/S0167-2789(01)00385-2',
     },
     {
         year: 2001,
@@ -3379,26 +3591,6 @@ export const publications = [
         pages: '063603',
         doi: '10.1103/PhysRevA.64.063603',
         selected: true,
-    },
-    {
-        year: 2001,
-        title: 'Efficient Parallel Algorithms for Parabolic Problems',
-        authors: [ 'Du, Qiang', 'Mu, M.', 'Wu, Z. N.' ],
-        journal: 'SIAM Journal on Numerical Analysis',
-        volume: '39',
-        issue: '5',
-        pages: '1469–1487',
-        doi: '10.1137/S0036142900381710',
-    },
-    {
-        year: 2001,
-        title: 'The bifurcation diagrams for the Ginzburg-Landau system of superconductivity',
-        authors: [ 'Aftalion, Amandine', 'Du, Qiang' ],
-        journal: 'Physica D: Nonlinear Phenomena',
-        volume: '163',
-        issue: '1–2',
-        pages: '94–105',
-        doi: '10.1016/S0167-2789(01)00385-2',
     },
     {
         year: 2000,
@@ -3929,7 +4121,8 @@ export const publications = [
             'Fourth International Symposium on Domain Decomposition Methods for Partial Differential Equations',
         pages: '255–263',
         publisher: 'SIAM',
-        url: 'https://www.columbia.edu/~qd2125/Pre/dd91ddm4.pdf',
+        url: 'https://www.ddm.org/DD04/A_Domain_Decomposition_Method_for_Parabolic_Equations_Based_on_Finite_Elements.pdf',
+        previousUrl: 'https://www.columbia.edu/~qd2125/Pre/dd91ddm4.pdf',
         conference: true,
     },
     {

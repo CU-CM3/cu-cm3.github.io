@@ -1,12 +1,14 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue';
 import { imageUrl } from '../../js/ui.js';
-import { attachVoronoiMesh } from '../../js/voronoi.js';
+import { attachVoronoiMesh, meshLink, meshSettings } from '../../js/voronoi.js';
 import { defaultCellCount } from '../../js/sphere-mesh.js';
-import { meshShapes } from '../../js/mesh-shapes.js';
+import { shapeName } from '../../js/mesh-shapes.js';
 import MeshSettings from './MeshSettings.vue';
 
 const props = defineProps( { adjustable: Boolean } );
+// Back from the adjustable mesh restores the home illustration and its link.
+const initial = meshSettings( props.adjustable ? location.hash : history.state?.focusLink?.href );
 const canvas = ref( null );
 const renderer = shallowRef( null );
 const showPoster = ref( false );
@@ -16,13 +18,13 @@ const comparison = computed( () => state.value.comparison );
 const tracing = computed( () => Boolean( state.value.tracing ) );
 const band = computed( () => state.value.band );
 const scaleFocus = ref( 0 );
-const shape = shallowRef( meshShapes[ 0 ] );
-const counts = reactive( {} );
+const shape = shallowRef( initial.shape );
+const counts = reactive( { [ initial.shape.id ]: initial.count } );
 const count = computed( () => counts[ shape.value.id ] ?? defaultCellCount );
+const link = computed( () => renderer.value && meshLink( shape.value, count.value, state.value ) );
 const title = computed( () => {
     if ( shape.value.id === 'sphere' ) return 'Spherical Voronoi mesh';
-    const name =
-        { prism: 'hexagonal prism', pyramid: 'square pyramid' }[ shape.value.id ] ?? shape.value.id;
+    const name = shapeName( shape.value );
     const article = /^[aeiou]/.test( name ) ? 'an' : 'a';
     return `Voronoi mesh on ${article} ${name}`;
 } );
@@ -98,14 +100,18 @@ function moveAlongScale( event, distance ) {
 }
 
 onMounted( () => {
-    renderer.value = attachVoronoiMesh( canvas.value, ( next ) => {
-        if (
-            next.selected?.number !== selected.value?.number ||
-            scaleFocus.value >= next.selected?.colors.length
-        )
-            scaleFocus.value = 0;
-        state.value = next;
-    } );
+    renderer.value = attachVoronoiMesh(
+        canvas.value,
+        ( next ) => {
+            if (
+                next.selected?.number !== selected.value?.number ||
+                scaleFocus.value >= next.selected?.colors.length
+            )
+                scaleFocus.value = 0;
+            state.value = next;
+        },
+        initial,
+    );
     showPoster.value = !renderer.value;
 } );
 onBeforeUnmount( () => renderer.value?.destroy() );
@@ -125,7 +131,7 @@ onBeforeUnmount( () => renderer.value?.destroy() );
         width="768"
         height="768"
         :src="imageUrl( 'spherical-voronoi.webp' )"
-        :alt="description"
+        alt="Spherical Voronoi mesh with 128 cells"
     />
     <canvas
         v-else
@@ -176,7 +182,7 @@ onBeforeUnmount( () => renderer.value?.destroy() );
         <MeshSettings v-if="!adjustable" :shape="shape" @shape="changeShape" />
         <slot v-else name="controls" />
     </div>
-    <figcaption>
+    <figcaption @pointerdown.capture="renderer?.holdView()" @focusin="renderer?.holdView()">
         <div role="status" aria-atomic="true">
             <strong v-if="comparison?.distance === 0">
                 Both points in cell {{ selected.number }} · 0 steps
@@ -194,7 +200,7 @@ onBeforeUnmount( () => renderer.value?.destroy() );
             <strong v-else-if="state.focused"
                 >Cell {{ state.focused }} · Press Enter to select</strong
             >
-            <strong v-else>{{ title }}</strong>
+            <strong v-else>{{ showPoster ? 'Spherical Voronoi mesh' : title }}</strong>
             <span v-if="pathText" class="mesh-path">{{ pathText }}</span>
             <span v-if="selected && state.focused" class="mesh-path">
                 Cell {{ state.focused }} has focus.
@@ -251,6 +257,6 @@ onBeforeUnmount( () => renderer.value?.destroy() );
                 </button>
             </span>
         </div>
-        <slot />
+        <slot :mesh-link="link" />
     </figcaption>
 </template>

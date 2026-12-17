@@ -1,5 +1,5 @@
 <script setup>
-defineProps( { items: Array, active: String } );
+defineProps( { items: Array, active: String, query: { type: String, default: '' } } );
 </script>
 
 <template>
@@ -7,7 +7,7 @@ defineProps( { items: Array, active: String } );
         <a
             v-for="[ label, path ] in items"
             :key="path"
-            :href="path"
+            :href="path + query"
             :aria-current="path === active ? 'page' : null"
         >
             {{ label }}

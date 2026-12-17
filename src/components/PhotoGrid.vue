@@ -4,7 +4,7 @@ import ImageSource from './ImageSource.vue';
 import SiteImage from './SiteImage.vue';
 
 const props = defineProps( { photos: { type: Array, required: true }, eager: Boolean } );
-const sizes = import.meta.env.NEWS_IMAGE_SIZES;
+const sizes = import.meta.env.PHOTO_SIZES;
 
 function viewPhoto( event, index ) {
     event.currentTarget.focus( { preventScroll: true } );

@@ -1,5 +1,6 @@
 import { areas, group, groupLunch, seminar } from '../../data/group.js';
-import { gallery, gallerySections, figureLink } from '../../data/gallery.js';
+import { gallery, gallerySections, figureLink, lloydDemo } from '../../data/gallery.js';
+import { meshPath } from '../../js/mesh-shapes.js';
 import { news } from '../../data/news.js';
 import { formerMembers, lead, visitors } from '../../data/people.js';
 import { publications } from '../../data/publications.js';
@@ -74,7 +75,10 @@ const displays = {
             {
                 title: 'Spherical Voronoi mesh',
                 text: 'Each cell contains the points on the sphere closest to its dot. Du and Ju’s 2005 paper inspired this model.',
-                links: [ [ 'Read about the paper', '#publications/10.1137/s0036142903425410' ] ],
+                links: [
+                    [ 'Adjust the mesh', meshPath + '?mesh=sphere' ],
+                    [ 'Read about the paper', meshPath ],
+                ],
             },
             {
                 title: 'Graduation at Columbia',
@@ -106,13 +110,16 @@ const displays = {
                 area.id === 'analysis'
                     ? illustrations(
                           'extreme-sim',
-                          'planar-tessellations',
+                          lloydDemo.figure,
                           'quantum-vortex',
                           'energy-landscapes',
                           area.figure,
                       )
                     : illustrations( area.figure ),
-            links: [ [ 'Explore this area', '#research/' + area.id ] ],
+            links: [
+                [ 'Explore this area', '#research/' + area.id ],
+                ...( area.id === 'analysis' ? [ [ 'Try Lloyd’s algorithm', lloydDemo.path ] ] : [] ),
+            ],
         } ) ),
     },
     people: {

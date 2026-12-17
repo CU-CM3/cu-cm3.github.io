@@ -4,15 +4,16 @@ import {
     seminarLink,
     seminarLocation,
     seminarWeekday,
+    sessionId,
 } from '../../js/seminar-schedule.js';
-import { DateLabel } from '../../js/ui.js';
+import { DateLabel, printLink } from '../../js/ui.js';
 
 defineProps( { entry: { type: Object, required: true } } );
 </script>
 
 <template>
-    <div class="schedule-row">
-        <a v-if="entry.term" class="schedule-date" :href="seminarLink( entry )">
+    <div class="schedule-row" :data-section="entry.term ? null : sessionId( entry )">
+        <a v-if="entry.term" class="schedule-date" :href="printLink( seminarLink( entry ) )">
             <time :datetime="entry.date">{{ seminarDateLabel( entry.date ) }}</time>
             <span>{{ seminarWeekday( entry.date ) }}</span>
         </a>

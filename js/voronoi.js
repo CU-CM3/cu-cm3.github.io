@@ -2,13 +2,60 @@ import {
     cellDistances,
     clearMeshCache,
     closestSite,
+    maxCells,
+    minCells,
     nearestCell,
     shortestPath,
     visibleNeighbor,
     voronoiMesh,
 } from './voronoi-mesh.js';
 import { draw } from './draw-voronoi.js';
-import { meshShapes } from './mesh-shapes.js';
+import { meshPath, meshShapes } from './mesh-shapes.js';
+import { defaultCellCount, dot } from './sphere-mesh.js';
+
+// Only committed cells belong in a link. Hover and keyboard previews are transient.
+export function meshLink( shape, count, state ) {
+    const query = new URLSearchParams( { mesh: shape.id, cells: count } );
+    if ( state.selected ) query.set( 'start', state.selected.number );
+    if ( state.tracing ) query.set( 'trace', '1' );
+    if ( state.end ) query.set( 'end', state.end );
+    if ( state.band != null ) query.set( 'distance', state.band );
+    if ( state.view ) query.set( 'view', state.view.join( ',' ) );
+    return meshPath + '?' + query;
+}
+
+export function meshSettings( hash = '' ) {
+    const [ path, query ] = hash.split( '?' );
+    const params = new URLSearchParams( path === meshPath ? query : '' );
+    const shape = meshShapes.find( ( item ) => item.id === params.get( 'mesh' ) ) || meshShapes[ 0 ];
+    function integer( key, min, max ) {
+        const value = params.get( key );
+        if ( !value || !/^\d+$/.test( value ) ) return null;
+        const number = Number( value );
+        return number >= min && number <= max ? number : null;
+    }
+    const count = integer( 'cells', minCells, maxCells ) ?? defaultCellCount;
+    const start = integer( 'start', 1, count );
+    const end = start && integer( 'end', 1, count );
+    const tracing = Boolean( end ) || params.get( 'trace' ) === '1';
+    const band = start && integer( 'distance', 0, count - 1 );
+    const angles = params.get( 'view' )?.split( ',' );
+    const view =
+        angles?.length === 3 &&
+        angles.every( ( angle ) => angle.trim() && Math.abs( Number( angle ) ) <= 3.141593 )
+            ? angles.map( Number )
+            : null;
+    return { shape, count, start, end, tracing, band, view };
+}
+
+// Yaw and pitch locate the front axis. Roll describes the two screen axes around it.
+function viewAngles( [ right, up, front ] ) {
+    const yaw = Math.atan2( -front[ 0 ], front[ 2 ] );
+    const pitch = Math.atan2( -front[ 1 ], Math.hypot( front[ 0 ], front[ 2 ] ) );
+    const horizontal = [ Math.cos( yaw ), 0, Math.sin( yaw ) ];
+    const roll = Math.atan2( -dot( up, horizontal ), dot( right, horizontal ) );
+    return [ yaw, pitch, roll ].map( ( angle ) => Number( angle.toFixed( 6 ) ) );
+}
 
 const ramp = [
     '#ffb43e',
@@ -63,7 +110,7 @@ function initialAxes() {
     ];
 }
 
-export function attachVoronoiMesh( canvas, onChange ) {
+export function attachVoronoiMesh( canvas, onChange, initial = meshSettings() ) {
     let ctx;
     try {
         ctx = canvas.getContext( '2d' );
@@ -72,19 +119,25 @@ export function attachVoronoiMesh( canvas, onChange ) {
     }
     if ( !ctx || typeof Path2D === 'undefined' ) return null;
 
-    let shape = meshShapes[ 0 ];
-    let mesh = voronoiMesh( shape.id );
+    let shape = initial.shape;
+    let mesh = voronoiMesh( shape.id, initial.count );
     let requestedCount = mesh.sites.length;
-    let axes = initialAxes();
-    let selection = null;
+    let axes;
+    let view = initial.view;
+    let turned = false;
+    let selection = initial.start ? fromSite( mesh, initial.start - 1 ) : null;
     let preview = null;
-    let tracing = false;
-    let target = null;
+    let tracing = initial.tracing;
+    let target = initial.end
+        ? { index: initial.end - 1, point: mesh.sites[ initial.end - 1 ] }
+        : null;
     let path = null;
-    let band = null;
+    let band =
+        initial.band != null && initial.band < selection?.colors.length ? initial.band : null;
     let bandInView = true;
 
     function rotate( yaw, pitch ) {
+        turned = true;
         const [ right, up, front ] = axes;
         const cy = Math.cos( yaw ),
             sy = Math.sin( yaw );
@@ -99,6 +152,17 @@ export function attachVoronoiMesh( canvas, onChange ) {
         }
     }
 
+    function setView( [ yaw, pitch, roll = 0 ] ) {
+        axes = initialAxes();
+        rotate( yaw, pitch );
+        const [ right, up ] = axes;
+        const c = Math.cos( roll ),
+            s = Math.sin( roll );
+        axes[ 0 ] = right.map( ( value, i ) => c * value + s * up[ i ] );
+        axes[ 1 ] = up.map( ( value, i ) => c * value - s * right[ i ] );
+        turned = false;
+    }
+
     const reducedMotion = window.matchMedia( '(prefers-reduced-motion: reduce)' );
     const frictionTime = 460; // Milliseconds for spin speed to fall to 1/e.
     const minSpeed = 0.00005; // Radians per millisecond.
@@ -106,7 +170,7 @@ export function attachVoronoiMesh( canvas, onChange ) {
     let spin;
     let frame = null;
     let size = 0;
-    let visible = !( 'IntersectionObserver' in window );
+    let visible = typeof IntersectionObserver !== 'function';
     function requestFrame() {
         if ( frame === null && visible && !document.hidden && !events.signal.aborted ) {
             frame = requestAnimationFrame( render );
@@ -144,6 +208,7 @@ export function attachVoronoiMesh( canvas, onChange ) {
             report();
         }
         if ( spin ) requestFrame();
+        else if ( turned && !drag ) report();
     }
 
     let drag;
@@ -160,12 +225,18 @@ export function attachVoronoiMesh( canvas, onChange ) {
     }
     function report() {
         if ( events.signal.aborted ) return;
+        if ( turned ) {
+            view = viewAngles( axes );
+            turned = false;
+        }
         const end = target?.index ?? preview;
         const distance = selection && end !== null ? selection.distances[ end ] : 0;
         const comparing = distance > 0 || target !== null;
         path = tracing && comparing ? shortestPath( selection.previous, end ) : null;
         onChange?.( {
             tracing,
+            view,
+            end: target && target.index + 1,
             band,
             bandInView,
             focused: preview !== null && canvas.matches( ':focus-visible' ) ? preview + 1 : null,
@@ -280,9 +351,9 @@ export function attachVoronoiMesh( canvas, onChange ) {
         if ( !reducedMotion.matches && idle < 300 && releaseSpeed > minSpeed ) {
             const scale = releaseSpeed / speed;
             spin = { yaw: drag.yaw * scale, pitch: drag.pitch * scale, time: performance.now() };
-            requestFrame();
         }
         drag = null;
+        requestFrame();
     }
     function cancelDrag( event ) {
         if ( event.pointerId === drag?.id ) drag = null;
@@ -309,8 +380,8 @@ export function attachVoronoiMesh( canvas, onChange ) {
     function reset() {
         if ( events.signal.aborted ) return;
         stopDrag();
-        axes = initialAxes();
-        rotate( ...shape.view );
+        view = null;
+        setView( shape.view );
         tracing = false;
         select( null );
     }
@@ -376,9 +447,11 @@ export function attachVoronoiMesh( canvas, onChange ) {
     function motionPreferenceChanged() {
         if ( reducedMotion.matches ) spin = null;
     }
+    setView( view || shape.view );
+    report();
     const { signal } = events;
     let layout;
-    if ( 'ResizeObserver' in window ) {
+    if ( typeof ResizeObserver === 'function' ) {
         layout = new ResizeObserver( () => {
             if ( canvas.clientWidth !== size ) requestFrame();
         } );
@@ -430,5 +503,19 @@ export function attachVoronoiMesh( canvas, onChange ) {
         stopMotion();
         clearMeshCache();
     }
-    return { turn, setShape, setCellCount, toggleTrace, highlightDistance, reset, destroy };
+    // A visitor can copy a link while the mesh is still spinning.
+    function holdView() {
+        spin = null;
+        if ( turned ) report();
+    }
+    return {
+        turn,
+        setShape,
+        setCellCount,
+        toggleTrace,
+        highlightDistance,
+        reset,
+        holdView,
+        destroy,
+    };
 }

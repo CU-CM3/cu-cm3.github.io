@@ -1,4 +1,7 @@
 export const meshPaperId = '10.1137/s0036142903425410';
+export const meshPath = '#publications/' + meshPaperId;
+export const meshDescription =
+    'Open the interactive Voronoi mesh in full screen. Change the cell count from 16 to 512 cells.';
 
 // The initial angles show the defining faces, rims or hole of each surface.
 export const meshShapes = [
@@ -75,3 +78,8 @@ export const meshShapes = [
         icon: 'M12 1 22 6.5v11L12 23 2 17.5v-11ZM12 1 5 15h14ZM2 6.5 5 15l-3 2.5m20-11L19 15l3 2.5M5 15l7 8 7-8',
     },
 ];
+
+export const shapeName = ( shape ) =>
+    ( { prism: 'hexagonal prism', pyramid: 'square pyramid' } )[ shape.id ] || shape.id;
+export const shapeNames =
+    'Choose from ' + new Intl.ListFormat( 'en' ).format( meshShapes.map( shapeName ) ) + '.';

@@ -1,9 +1,11 @@
 <script setup>
 import { ref } from 'vue';
+import { printLink } from '../../js/ui.js';
 import AreaIcon from './AreaIcon.vue';
 
 defineProps( {
     area: { type: Object, required: true },
+    href: String,
     tag: { type: String, default: 'h3' },
 } );
 
@@ -26,7 +28,7 @@ function leave() {
 <template>
     <a
         class="area-row"
-        :href="'#research/' + area.id"
+        :href="printLink( href || '#research/' + area.id )"
         @pointerenter="point"
         @pointermove="point"
         @pointerleave="leave"

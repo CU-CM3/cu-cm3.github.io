@@ -1,5 +1,4 @@
 <script setup>
-import { computed } from 'vue';
 import { colloquium, groupLunch, seminar } from '../../data/group.js';
 import { projects } from '../../data/projects.js';
 import { meeting, scheduleSource, semesters } from '../../data/seminars.js';
@@ -7,61 +6,58 @@ import { ProjectRow } from '../../js/projects.js';
 import { seminarTabs } from '../../js/sections.js';
 import {
     archive,
-    locationFilter,
+    archivePage,
+    archivePeriod,
+    eventsPage,
     program,
-    seminarDates,
+    programPage,
+    scheduleCsv,
+    seminarCatalog,
     seminarsByTerm,
-    sessionText,
     termLink,
 } from '../../js/seminar-schedule.js';
-import { BackLink, DateLabel, SafeLink } from '../../js/ui.js';
+import { BackLink, DateLabel, downloadText, SafeLink } from '../../js/ui.js';
 import CopyControl from '../components/CopyControl.vue';
 import PhotoGrid from '../components/PhotoGrid.vue';
+import PrintControl from '../components/PrintControl.vue';
 import RecordCatalog from '../components/RecordCatalog.vue';
 import SectionTabs from '../components/SectionTabs.vue';
+import SeminarMonths from '../components/SeminarMonths.vue';
 import SeminarScheduleRow from '../components/SeminarScheduleRow.vue';
 
 defineProps( { id: String } );
-const dates = computed( seminarDates );
-const count = semesters.reduce( ( total, term ) => total + term.entries.length, 0 );
+const count = seminarCatalog.items.length;
 const project = projects.find( ( item ) => item.id === meeting.id );
-const termFilter = {
-    key: 'term',
-    field: 'Term',
-    label: 'All terms',
-    options: semesters.map( ( term ) => [ term.id, term.term ] ),
-    test: ( entry, id ) => entry.term.id === id,
-};
 const termNotes = new Map( semesters.map( ( term ) => [ term.id, term.note ] ) );
-const searchText = ( entry ) => entry.term.term + ' ' + sessionText( entry );
-const years = ( entry ) => [ entry.date.slice( 0, 4 ) ];
 const currentUrl = () => location.href;
+const meetingUrl = new URL( programPage, document.baseURI ).href;
 const hasReturnLink = Boolean( history.state?.fromLabel );
+function exportSchedule( items, name = 'seminars' ) {
+    downloadText( 'cm3-' + name + '.csv', 'text/csv', scheduleCsv( items ) );
+}
 </script>
 
 <template>
-    <div v-if="id === 'archive'" class="wrap page">
+    <div v-if="id === 'archive'" class="wrap page seminar-index">
         <BackLink v-if="hasReturnLink" path="#seminars" label="Seminars &amp; Events" />
         <h1>Seminar Archive</h1>
         <SectionTabs :items="seminarTabs" :active="archive" />
         <div class="schedule-source">
             <p>
-                The <SafeLink :href="scheduleSource">original CM³ schedule</SafeLink> groups
-                meetings by term. The year filter uses the meeting date. All times are local to New
-                York.
+                The <SafeLink :href="scheduleSource">original CM³ schedule</SafeLink> lists
+                {{ count }} dates from {{ archivePeriod }}. Each date stays under its original term.
+                Most entries give only the time and location. All times are local to New York.
+                <a :href="archivePage">Read all dates on one page</a>.
             </p>
-            <PhotoGrid :photos="[ seminar.photo ]" />
         </div>
         <div class="seminar-archive">
             <RecordCatalog
                 name="seminar"
-                :items="dates"
+                v-bind="seminarCatalog"
+                printable
                 :limit="40"
-                :text="searchText"
-                :years="years"
-                :filters="[ termFilter, locationFilter ]"
                 search-label="Search seminars"
-                placeholder="Date, speaker or topic"
+                placeholder="Date, weekday or room"
             >
                 <template #results="{ items, selected }">
                     <section
@@ -90,8 +86,14 @@ const hasReturnLink = Boolean( history.state?.fromLabel );
                         />
                     </section>
                 </template>
-                <template #action><CopyControl label="Copy link" :value="currentUrl" /></template>
-                <template #context="{ selected }">
+                <template #action="{ items }">
+                    <button type="button" class="copy" @click="exportSchedule( items )">
+                        Download CSV
+                    </button>
+                    <CopyControl label="Copy link" :value="currentUrl" />
+                </template>
+                <template #context="{ selected, without }">
+                    <SeminarMonths v-model="selected.month" :entries="without( 'month' )" />
                     <p v-if="termNotes.get( selected.term )" class="schedule-note">
                         {{ termNotes.get( selected.term ) }}
                     </p>
@@ -108,6 +110,18 @@ const hasReturnLink = Boolean( history.state?.fromLabel );
             <section class="block">
                 <h2>Tentative program</h2>
                 <p>All times are local to New York.</p>
+                <div class="meeting-actions">
+                    <a :href="meetingUrl">Reading view</a>
+                    <button
+                        type="button"
+                        class="copy"
+                        @click="exportSchedule( meeting.sessions, meeting.id )"
+                    >
+                        Download CSV
+                    </button>
+                    <CopyControl label="Copy link" :value="meetingUrl" />
+                    <PrintControl>Print program</PrintControl>
+                </div>
                 <div class="meeting-program">
                     <SeminarScheduleRow
                         v-for="entry in meeting.sessions"
@@ -132,7 +146,10 @@ const hasReturnLink = Boolean( history.state?.fromLabel );
     </div>
     <div v-else class="wrap page">
         <BackLink />
-        <h1>Seminars &amp; Events</h1>
+        <div class="reader-heading">
+            <h1>Seminars &amp; Events</h1>
+            <div class="reader-actions"><a :href="eventsPage">Reading view</a></div>
+        </div>
         <SectionTabs :items="seminarTabs" active="#seminars" />
         <div class="split seminar-overview">
             <section>

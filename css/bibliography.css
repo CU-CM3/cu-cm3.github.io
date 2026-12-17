@@ -1,0 +1,324 @@
+/* This page also works without JavaScript, including the year index and downloads. */
+:root {
+    --content-width: 84rem;
+}
+.page h1 {
+    margin-bottom: 1rem;
+}
+.page > .reader-intro {
+    margin-bottom: 2rem;
+    text-wrap: pretty;
+}
+.reader-layout {
+    display: grid;
+    grid-template-columns: 17rem minmax(0, 1fr);
+    align-items: start;
+    gap: 1.5rem var(--column-gap);
+}
+.reader-index {
+    background: var(--tint);
+    border-top: 3px solid var(--blue);
+    font-size: 0.95rem;
+}
+.reader-index > a,
+.reader-index summary {
+    min-height: 48px;
+    padding: 0.75rem 1rem;
+    font-weight: 600;
+}
+.reader-index > a {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+}
+.reader-index > a span {
+    font-weight: 450;
+    color: var(--text);
+}
+.reader-index details {
+    border-top: 1px solid var(--line);
+}
+.reader-index details:last-of-type {
+    border-bottom: 1px solid var(--line);
+}
+.reader-index summary {
+    color: var(--ink);
+    cursor: pointer;
+}
+.reader-index details div {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.25rem), 1fr));
+    padding: 0 0.5rem 0.5rem;
+}
+.reader-index details a {
+    padding: 0.65rem 0.25rem;
+    min-height: 44px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+.reader-index :is(a, summary):hover {
+    background: #e2effb;
+}
+.reader-index :focus-visible {
+    outline-offset: -3px;
+}
+.reader-layout :is(section, article),
+#contents,
+#publications {
+    scroll-margin-top: 1rem;
+}
+/* A year or the full list can span many screens. Mark the start of the target. */
+#contents:focus,
+.reader-layout section:focus {
+    outline: none;
+}
+#contents:focus-visible .reader-index,
+.reader-layout section:focus-visible .section-title,
+.reader-entry:focus-visible,
+#publications:focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 3px;
+}
+.reader-layout .section-title {
+    padding-block: 1.5rem 0.5rem;
+    break-after: avoid;
+}
+.section-title h2 {
+    margin: 0;
+}
+.section-title a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 0.925rem;
+    font-weight: 550;
+}
+.reader-layout .reader-intro p,
+.reader-entry :is(.incomplete, .preprint-note) {
+    font-size: 0.925rem;
+    margin: 0;
+}
+.reader-versions {
+    font-size: 0.925rem;
+    margin-top: 0.5rem;
+    padding-inline-start: 1.1rem;
+}
+.reader-versions summary {
+    min-height: 44px;
+    margin-inline-start: -1.1rem;
+    padding-block: 0.625rem;
+}
+.reader-versions[open] summary {
+    margin-bottom: 0.5rem;
+}
+.reader-versions .arrow {
+    min-height: 44px;
+}
+.reader-entry {
+    display: grid;
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: start;
+    padding-block: 1.25rem;
+    border-bottom: 1px solid var(--line);
+    break-inside: avoid;
+}
+.reader-entry:target,
+.reader-layout section:target .section-title {
+    background: var(--tint);
+    box-shadow: -5px 0 var(--blue);
+}
+.reader-entry > a {
+    display: block;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.92rem;
+    text-align: center;
+    border: 1px solid #b3cde5;
+    border-radius: 4px;
+    padding: 0.55rem 0.125rem;
+    min-height: 44px;
+}
+.reader-entry h3 {
+    font-size: 1.35rem;
+    line-height: 1.32;
+}
+.reader-entry h3 a {
+    color: var(--blue);
+}
+.reader-entry p {
+    max-width: none;
+    margin: 0.3rem 0 0;
+}
+.reader-entry .venue {
+    color: #52667d;
+}
+.reader-entry .sources {
+    margin: 0;
+    gap: 0 1.25rem;
+}
+.reader-entry .sources a {
+    display: inline-block;
+    max-width: 100%;
+    min-width: 44px;
+    min-height: 44px;
+    padding-block: 0.7rem;
+}
+@media screen and (min-width: 54rem) and (min-height: 40rem) {
+    .reader-index {
+        position: sticky;
+        top: 1rem;
+        max-height: calc(100vh - 2rem);
+        overflow-y: auto;
+    }
+}
+@media (max-width: 54rem) {
+    .reader-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .reader-index {
+        position: static;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: start;
+        justify-content: space-between;
+    }
+    .reader-index details,
+    .reader-index details:last-of-type {
+        border: 0;
+    }
+    .reader-index details[open] {
+        flex-basis: 100%;
+        background: #e2effb;
+    }
+}
+@media (max-width: 42rem) {
+    .page {
+        padding-top: 1.5rem;
+    }
+    .page > .reader-intro {
+        margin-bottom: 1.25rem;
+    }
+    .reader-layout {
+        row-gap: 0.875rem;
+    }
+    .reader-index > a {
+        flex-basis: 100%;
+    }
+    .reader-index summary {
+        font-size: 0.9rem;
+        padding-inline: 0.4rem;
+    }
+    .reader-entry {
+        grid-template-columns: 2.75rem minmax(0, 1fr);
+        gap: 0.65rem;
+    }
+    .reader-entry h3 {
+        font-size: 1.2rem;
+    }
+}
+@media (max-width: 30rem) {
+    .reader-layout .reader-downloads span {
+        flex-basis: 100%;
+    }
+    .reader-versions .reader-downloads {
+        margin-top: 0.75rem;
+    }
+}
+@media (max-width: 24rem) {
+    .page h1 {
+        font-size: clamp(1.55rem, 12vw, 2rem);
+    }
+    .reader-index summary {
+        font-size: 0.825rem;
+        padding-inline: 0;
+        text-align: center;
+    }
+    .reader-index details:not([open]) {
+        flex: 1 0 30%;
+        min-width: max-content;
+    }
+    .reader-downloads {
+        column-gap: 0.65rem;
+        font-size: 0.925rem;
+    }
+}
+@media print {
+    body {
+        page: bibliography;
+        color: #222;
+    }
+    .skip,
+    .reader-index,
+    .reader-intro,
+    .reader-downloads,
+    .preprint-note,
+    .section-title a {
+        display: none;
+    }
+    .wrap {
+        width: 100%;
+        padding: 0;
+    }
+    .page {
+        padding-top: 12pt;
+    }
+    .reader-layout {
+        display: block;
+        font-size: 10pt;
+        line-height: 1.3;
+    }
+    .page h1 {
+        font-size: 21pt;
+        margin-bottom: 0;
+    }
+    .reader-layout .section-title {
+        display: block;
+        position: static;
+        padding-block: 10pt 4pt;
+        break-after: avoid;
+    }
+    .section-title h2 {
+        font-size: 15pt;
+    }
+    .section-title::after {
+        content: none;
+    }
+    .reader-entry {
+        grid-template-columns: 2rem minmax(0, 1fr);
+        padding-block: 4.75pt;
+    }
+    .reader-entry p {
+        margin-top: 1pt;
+    }
+    .reader-entry h3,
+    .reader-entry > a {
+        font-size: 10.5pt;
+    }
+    #dissertations {
+        break-before: page;
+        line-height: 1.25;
+    }
+    #dissertations .reader-entry {
+        padding-block: 4pt;
+    }
+    #dissertations p {
+        margin-top: 0;
+    }
+    .reader-entry:target,
+    .reader-layout section:target .section-title {
+        box-shadow: none;
+        background: none;
+    }
+    .reader-entry a,
+    .reader-entry .sources a {
+        min-height: 0;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        color: black;
+    }
+    .sources a:not([href^='https://doi.org/'], [href^='https://arxiv.org/abs/'])::after
+    {
+        content: ' ' attr(href);
+    }
+}

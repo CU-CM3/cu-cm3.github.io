@@ -98,20 +98,12 @@
         margin-top: 10px;
     }
 }
-@media screen and (any-pointer: coarse) {
-    .project-profile > .back,
-    .project-profile .detail-links a,
+@media screen {
     .funding > p:first-of-type a,
     .award-record a {
         display: inline-flex;
         align-items: center;
         min-height: 44px;
-    }
-    .project-profile > .back {
-        margin-bottom: 16px;
-    }
-    .project-profile .detail-links li {
-        margin-block: 0;
     }
     .project-profile :is(.funding, .detail-links .block) h2 {
         margin-bottom: 6px;
@@ -189,6 +181,13 @@
     gap: 6px 20px;
     flex-wrap: wrap;
 }
+.project-actions .reading-view {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.925rem;
+    font-weight: 550;
+    min-height: 44px;
+}
 .project-actions {
     margin-top: 24px;
 }
@@ -241,9 +240,10 @@
 .project-papers .more {
     margin-top: 12px;
 }
-@media screen and (any-pointer: coarse) {
+@media screen {
     .project-info a,
     .jump-project,
+    .project-list .copy,
     .project-actions button,
     .paper-list-actions button {
         min-height: 44px;

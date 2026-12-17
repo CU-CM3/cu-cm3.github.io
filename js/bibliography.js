@@ -1,6 +1,9 @@
 import { publications } from '../data/publications.js';
 import { researchers, researcherById } from '../data/people.js';
+import { lloydDemo } from '../data/gallery.js';
 import { abbreviatedName } from './catalog.js';
+import { dateText } from './dates.js';
+import { meshDescription, meshPaperId, shapeNames } from './mesh-shapes.js';
 
 // Match the full published name or a verified variant. Different people can share a surname.
 const profiles = new Map();
@@ -28,6 +31,21 @@ function authorTerms( name ) {
 
 export function thesisCitation( thesis ) {
     return { ...thesis, authors: [ thesis.author ], school: 'Columbia University' };
+}
+
+// Only offer another citation when the preprint's year and byline are known.
+// Give it a separate key, even when both versions appeared in the same year.
+export function preprintCitation( paper ) {
+    const { preprint, arxiv } = paper;
+    if ( !preprint || !arxiv || paper.preprintWithdrawn ) return;
+    return {
+        id: 'arxiv-' + arxiv + '-preprint',
+        year: preprint.year,
+        preprintYear: preprint.year,
+        title: preprint.title || paper.title,
+        authors: preprint.authors || paper.authors,
+        arxiv,
+    };
 }
 
 export function thesisText( thesis ) {
@@ -85,12 +103,25 @@ export function venue( p ) {
     return notes ? description + '. ' + notes : description;
 }
 
+// A listed venue can refer to a later version than the preprint we can cite.
+export function journalName( p ) {
+    const name = p.journal || ( p.venueType === 'journal' && p.venue.split( ',' )[ 0 ] );
+    return name ? name.replace( ' - ', ' – ' ) : '';
+}
+
+export function journalLink( p ) {
+    return '#publications?' + new URLSearchParams( { journal: journalName( p ) } );
+}
+
 export function publicationText( p ) {
     const names = ( p.authors || p.editorNames || [] ).flatMap( authorTerms );
+    const preprint = preprintCitation( p );
+    const id = publicationId( p );
     return [
         p.title,
         p.alternateTitle,
         p.preprintTitle,
+        p.preprint?.title,
         byline( p ),
         ...names,
         ...paperResearchers( p ).flatMap( ( person ) => [ person.name, abbreviatedName( person.name ) ] ),
@@ -101,12 +132,17 @@ export function publicationText( p ) {
         p.publisher,
         p.isbn && 'ISBN ' + p.isbn.replaceAll( '-', '' ),
         p.preprintYear && 'Preprint ' + p.preprintYear,
+        p.preprintWithdrawn && 'Withdrawn preprint ' + p.preprintWithdrawn,
+        preprint && 'Preprint ' + preprint.year + ' ' + byline( preprint ),
         venue( p ),
         p.year,
+        p.previousYear,
         p.status,
         p.id?.startsWith( '10.' ) ? p.id : '',
         p.doi && 'DOI ' + p.doi,
         p.arxiv && 'arXiv ' + p.arxiv,
+        id === meshPaperId ? meshDescription + ' ' + shapeNames : '',
+        id === lloydDemo.paper ? lloydDemo.title : '',
     ].join( ' ' );
 }
 
@@ -132,13 +168,26 @@ for ( const paper of publications ) {
     if ( paper.arxiv ) publicationById.set( 'arxiv-' + paper.arxiv, paper );
 }
 export const publicationLink = ( p ) => '#publications/' + publicationId( p );
+// Reuse the existing citation filenames for permanent pages and individual downloads.
+export const workFilename = ( p ) => publicationId( p ).replace( /[^a-z0-9.-]/gi, '-' );
+export const workPage = ( p ) => 'works/' + workFilename( p ) + '.html';
 
 function sourceLinks( paper ) {
     return [
         paper.doi && 'https://doi.org/' + paper.doi,
-        paper.arxiv && 'https://arxiv.org/abs/' + paper.arxiv,
         paper.url,
+        paper.arxiv && 'https://arxiv.org/abs/' + paper.arxiv,
     ].filter( Boolean );
+}
+
+function withdrawalNotice( paper ) {
+    return (
+        'arXiv lists the ' +
+        paper.preprintYear +
+        ' preprint as withdrawn on ' +
+        dateText( paper.preprintWithdrawn ) +
+        '.'
+    );
 }
 
 // Plain text can show the available details without assuming an author order.
@@ -150,7 +199,9 @@ export function recordText( paper, baseUrl ) {
         byline( paper ),
         venue( paper ) || [ paper.status, paper.year ].filter( Boolean ).join( ', ' ),
         paper.isbn && 'ISBN ' + paper.isbn,
+        paper.preprintWithdrawn && withdrawalNotice( paper ),
         ...links,
+        paper.manuscript && 'Manuscript (PDF) ' + paper.manuscript,
     ]
         .filter( Boolean )
         .join( '\n' );
@@ -177,11 +228,29 @@ export function citationType( p ) {
     if ( !p.authors ) return null;
     if ( p.journal ) return 'article';
     if ( p.booktitle ) return p.conference ? 'inproceedings' : 'incollection';
-    if ( p.preprintYear && p.arxiv ) return 'misc';
+    if ( p.preprintYear && p.arxiv && !p.preprintWithdrawn ) return 'misc';
     return null;
 }
 
-// Cite the same version as the two download formats. A reading list can include other versions.
+export function citationIssue( p ) {
+    if ( p.preprintWithdrawn ) return withdrawalNotice( p ) + ' The journal citation is incomplete.';
+    if ( p.coauthors ) return 'This record does not specify the order of the authors.';
+    if ( !p.authors && !p.editorNames )
+        return 'This record does not include the full list of authors.';
+    return 'Some publication details are missing.';
+}
+
+export function citationHeading( p ) {
+    if ( !citationType( p ) ) return 'Incomplete citation';
+    if ( p.preprintYear ) return 'Cite the ' + p.preprintYear + ' arXiv preprint';
+    if ( p.preprint ) {
+        if ( p.conference ) return 'Cite the conference paper';
+        return p.booktitle ? 'Cite the book chapter' : 'Cite the journal article';
+    }
+    return p.school ? 'Cite this dissertation' : 'Cite this work';
+}
+
+// Cite the same version as the downloads. A reading list can include other versions.
 export function citationText( p ) {
     const kind = citationType( p );
     if ( !kind ) return null;
@@ -197,12 +266,18 @@ export function citationText( p ) {
     return parts.join( ' ' );
 }
 
+export function citationKey( p ) {
+    if ( !citationType( p ) ) return null;
+    const first = ( p.authors || p.editorNames )[ 0 ].split( ',' )[ 0 ].replace( /[^a-zA-Z]/g, '' );
+    // Preserve keys already used in manuscripts when we correct an issue year.
+    const year = p.preprintYear || p.previousYear || p.year;
+    return first + year + '-' + publicationId( p ).replace( /[^a-zA-Z0-9]/g, '' );
+}
+
 export function bibtex( p ) {
     const kind = citationType( p );
     if ( !kind ) return null;
-    const first = ( p.authors || p.editorNames )[ 0 ].split( ',' )[ 0 ].replace( /[^a-zA-Z]/g, '' );
-    const key =
-        first + ( p.preprintYear || p.year ) + '-' + publicationId( p ).replace( /[^a-zA-Z0-9]/g, '' );
+    const key = citationKey( p );
     const fields = {
         author: p.authors?.join( ' and ' ),
         editor: p.editorNames?.join( ' and ' ),
@@ -223,7 +298,7 @@ export function bibtex( p ) {
         howpublished: p.preprintYear && 'arXiv:' + p.arxiv,
         archivePrefix: p.arxiv && 'arXiv',
         eprint: p.arxiv,
-        url: !p.doi && !p.arxiv && p.url,
+        url: !p.doi && p.url,
         note: p.note,
     };
     const lines = Object.entries( fields )
@@ -248,11 +323,13 @@ const risTypes = {
     misc: 'MANSCPT',
 };
 
+export const pageRange = ( p ) => String( p.pages || '' ).split( /\s*(?:–|--?)\s*/ );
+
 // A preprint can have an earlier date and a different title from the published work.
 export function ris( p ) {
     const kind = citationType( p );
     if ( !kind ) return null;
-    const [ start, end ] = String( p.pages || '' ).split( /\s*(?:–|--?)\s*/ );
+    const [ start, end ] = pageRange( p );
     const fields = {
         TY: risTypes[ kind ],
         TI: p.preprintTitle || p.title,
@@ -283,4 +360,50 @@ export function ris( p ) {
         }
     }
     return lines.join( '\r\n' ) + '\r\nER  - ';
+}
+
+const cslTypes = {
+    article: 'article-journal',
+    book: 'book',
+    incollection: 'chapter',
+    inproceedings: 'paper-conference',
+    phdthesis: 'thesis',
+    misc: 'article',
+};
+
+function cslName( name ) {
+    const [ family, given ] = name.split( ', ' );
+    return { family, given };
+}
+
+// Keep the same keys in both formats so references in a manuscript stay valid.
+export function cslItem( p ) {
+    const kind = citationType( p );
+    if ( !kind ) return null;
+    const item = {
+        id: citationKey( p ),
+        type: cslTypes[ kind ],
+        title: p.preprintTitle || p.title,
+        issued: { 'date-parts': [ [ p.preprintYear || p.year ] ] },
+        author: p.authors?.map( cslName ),
+        editor: p.editorNames?.map( cslName ),
+        'container-title': p.journal || p.booktitle,
+        'collection-title': p.series,
+        publisher: p.school || p.publisher,
+        volume: p.volume,
+        issue: p.issue,
+        page: p.pages,
+        'chapter-number': p.chapter,
+        ISBN: p.isbn,
+        DOI: p.doi,
+        URL: sourceLinks( p )[ 0 ],
+        note: p.note,
+    };
+    if ( p.school ) item.genre = 'Doctoral dissertation';
+    if ( kind === 'misc' ) {
+        item.genre = 'Preprint';
+        item.archive = 'arXiv';
+        item.archive_location = p.arxiv;
+    }
+    return item;
 }

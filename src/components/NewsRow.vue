@@ -1,7 +1,7 @@
 <script setup>
 import { computed, reactive } from 'vue';
 import { newsPreview } from '../../js/news-preview.js';
-import { DateLabel, SearchText } from '../../js/ui.js';
+import { DateLabel, printLink, SearchText } from '../../js/ui.js';
 import SiteImage from './SiteImage.vue';
 
 const props = defineProps( {
@@ -25,7 +25,7 @@ const openingLetters = computed( () => {
 </script>
 
 <template>
-    <a class="news-row" :href="'#news/' + item.id">
+    <a class="news-row" :href="printLink( '#news/' + item.id )">
         <SiteImage
             v-if="thumbnail"
             :key="thumbnail.file"

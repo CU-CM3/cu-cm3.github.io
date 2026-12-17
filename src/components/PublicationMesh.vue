@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
 import VoronoiMesh from './VoronoiMesh.vue';
+import CopyControl from './CopyControl.vue';
 
 const container = ref( null );
 const dialog = ref( null );
@@ -9,6 +10,7 @@ const toggle = ref( null );
 const inlineHeight = ref( 0 );
 const expanded = computed( () => inlineHeight.value > 0 );
 const action = computed( () => ( expanded.value ? 'Exit full screen' : 'Full screen' ) );
+const absoluteLink = ( hash ) => new URL( hash, location.href ).href;
 
 async function expand() {
     // Keep the paper in place and move the live canvas with its current selection.
@@ -64,6 +66,13 @@ onBeforeUnmount( close );
         <Teleport :to="screen" :disabled="!expanded">
             <figure class="hero-figure" aria-label="Interactive Voronoi mesh">
                 <VoronoiMesh adjustable>
+                    <template #default="{ meshLink }">
+                        <CopyControl
+                            v-if="meshLink"
+                            label="Copy mesh link"
+                            :value="absoluteLink( meshLink )"
+                        />
+                    </template>
                     <template #controls>
                         <button
                             ref="toggle"

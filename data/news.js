@@ -1,8 +1,10 @@
-import { dissertations } from './dissertations.js';
+import { dissertationLink, dissertations } from './dissertations.js';
+import { icmLecture } from './group.js';
 import { researcherById } from './people.js';
+import { publicationById, publicationLink } from '../js/bibliography.js';
 import { dateText } from '../js/dates.js';
 import { nameInitials } from '../js/catalog.js';
-import { isNewsLink } from '../js/urls.js';
+import { isNewsLink, showImageSource } from '../js/urls.js';
 
 // Keep the preview, caption, optional full image and credit together for the site and RSS feed.
 function newsImage( path, caption, label, href, full ) {
@@ -27,21 +29,37 @@ function prepareStory( { archiveImages, ...article } ) {
     const thesis = dissertations.find(
         ( entry ) => researcherById.get( entry.person )?.newsId === article.id,
     );
-    if ( thesis )
+    if ( thesis ) {
+        article.dissertation = thesis.person;
         article.links = [
             [ 'Read the dissertation at Columbia', 'https://doi.org/' + thesis.doi ],
             ...article.links,
         ];
+    }
+    // Keep original links in the feed. On the site each paper has one link under its full title.
+    const linked = newsLinks( article )
+        .filter( ( [ , href ] ) => href.startsWith( '#publications/' ) )
+        .map( ( [ , href ] ) => href.slice( '#publications/'.length ).split( '?' )[ 0 ].toLowerCase() );
+    article.papers = [ ...new Set( [ ...( article.papers || [] ), ...linked ] ) ];
     return article;
 }
 
 const allianceVisit =
     'https://www.polytechnique.edu/en/news/visiting-professorships-columbia-university-and-ecole-polytechnique';
 
+export const newsTopics = {
+    honors: 'Awards and funding',
+    degrees: 'Degrees and defenses',
+    careers: 'People and careers',
+    publications: 'Publications',
+    events: 'Talks, events and visits',
+};
+
 // Dates indicate publication. Some older sources give only the year or month.
 export const news = [
     {
         id: 'qiang-du-elected-american-academy',
+        topics: [ 'honors' ],
         people: [ 'qiang-du' ],
         date: '2026-04-23',
         title: 'Qiang Du elected to the American Academy of Arts and Sciences',
@@ -66,6 +84,7 @@ export const news = [
     },
     {
         id: 'graduation-celebtration',
+        topics: [ 'degrees' ],
         people: [ 'zirui-xu', 'ling-lan', 'madison-ann-ihrig', 'edith-jin-zhang' ],
         date: '2025-05-20',
         title: 'Four CM³ students earn their PhDs',
@@ -90,6 +109,7 @@ export const news = [
     },
     {
         id: 'madison-defended-thesis',
+        topics: [ 'degrees' ],
         people: [ 'madison-ann-ihrig' ],
         date: '2025-04-03',
         title: 'Madison Ihrig defends her PhD thesis',
@@ -105,6 +125,7 @@ export const news = [
     },
     {
         id: 'edith-defended-thesis',
+        topics: [ 'degrees' ],
         people: [ 'edith-jin-zhang' ],
         date: '2025-04-03',
         title: 'Edith Zhang defends her PhD thesis',
@@ -120,6 +141,7 @@ export const news = [
     },
     {
         id: 'ling-defended-thesis',
+        topics: [ 'degrees' ],
         people: [ 'ling-lan' ],
         date: '2024-12-02',
         title: 'Ling Lan defends her PhD thesis',
@@ -135,6 +157,8 @@ export const news = [
     },
     {
         id: 'cm3-members-win-prize',
+        topics: [ 'honors', 'publications' ],
+        papers: [ '10.1017/s096249292000001x' ],
         people: [ 'xiaochuan-tian', 'zhi-zhou', 'qiang-du' ],
         date: '2024-11-20',
         title: 'CM³ researchers win the Frontiers of Science Award',
@@ -161,6 +185,8 @@ export const news = [
     },
     {
         id: 'zirui-defended-thesis',
+        topics: [ 'degrees' ],
+        papers: [ '10.1063/5.0148456', '10.1007/s00332-022-09814-9' ],
         people: [ 'zirui-xu' ],
         date: '2024-09-03',
         title: 'Zirui Xu defends his PhD thesis',
@@ -198,6 +224,7 @@ export const news = [
     },
     {
         id: 'idc-award',
+        topics: [ 'honors' ],
         people: [],
         date: '2023-04-13',
         title: 'Digital Twin NYC wins an IDC Smart Cities award',
@@ -219,6 +246,7 @@ export const news = [
     },
     {
         id: 'tian-won-sloan-fellowship',
+        topics: [ 'honors' ],
         people: [ 'xiaochuan-tian' ],
         date: '2023-03-01',
         title: 'Xiaochuan Tian receives a Sloan Research Fellowship',
@@ -243,6 +271,7 @@ export const news = [
     },
     {
         id: 'tian-won-nsf-career',
+        topics: [ 'honors' ],
         people: [ 'xiaochuan-tian' ],
         date: '2023-02-06',
         title: 'Xiaochuan Tian receives an NSF CAREER award',
@@ -267,7 +296,8 @@ export const news = [
     },
     {
         id: 'cm3-host-sdaml',
-        people: [ 'qiang-du' ],
+        topics: [ 'events' ],
+        people: [ 'lili-ju', 'qiang-du' ],
         date: '2023-01-31',
         title: 'CM³ to host a workshop on scientific data analytics and machine learning',
         paragraphs: [
@@ -287,6 +317,7 @@ export const news = [
     },
     {
         id: 'du-visits-ecole-polytechnique',
+        topics: [ 'events' ],
         people: [ 'qiang-du' ],
         date: '2022-11-22',
         title: 'Qiang Du visits École Polytechnique',
@@ -306,6 +337,8 @@ export const news = [
     },
     {
         id: 'cm3-teams-roboticists',
+        topics: [ 'publications' ],
+        papers: [ '10.1038/s43588-022-00281-6' ],
         people: [],
         date: '2022-07-30',
         title: 'CM³ and Columbia roboticists study hidden physics in video',
@@ -331,6 +364,7 @@ export const news = [
     },
     {
         id: 'kuang-defended-thesis',
+        topics: [ 'degrees' ],
         people: [ 'kuang-huang' ],
         date: '2022-04-15',
         title: 'Kuang Huang defends his PhD thesis',
@@ -345,6 +379,7 @@ export const news = [
     },
     {
         id: 'du-invited-jmm',
+        topics: [ 'events' ],
         people: [ 'qiang-du' ],
         date: '2022-04-10',
         title: 'Qiang Du gives the SIAM invited address at the Joint Mathematics Meetings',
@@ -361,6 +396,7 @@ export const news = [
     },
     {
         id: 'huang-awarded-fellowship',
+        topics: [ 'honors' ],
         people: [ 'kuang-huang' ],
         date: '2021-07-29',
         title: 'Kuang Huang receives a second year of CKGSB funding',
@@ -381,6 +417,7 @@ export const news = [
     },
     {
         id: 'du-awarded-medal',
+        topics: [ 'honors' ],
         people: [ 'qiang-du' ],
         date: '2021-07-26',
         title: 'Qiang Du receives the Thomas J. R. Hughes Medal',
@@ -402,6 +439,7 @@ export const news = [
     },
     {
         id: 'du-appointed-eics',
+        topics: [ 'careers', 'publications' ],
         people: [ 'qiang-du' ],
         date: '2021-05-29',
         title: 'Qiang Du takes editorial roles at SIAM and AMS',
@@ -428,6 +466,7 @@ export const news = [
     },
     {
         id: 'lee-defended-thesis',
+        topics: [ 'degrees' ],
         people: [ 'hwi-lee' ],
         date: '2021-04-01',
         title: 'Hwi Lee defends his PhD dissertation',
@@ -444,6 +483,7 @@ export const news = [
     },
     {
         id: 'cams-launched',
+        topics: [ 'careers', 'publications' ],
         people: [ 'qiang-du' ],
         date: '2021-02-16',
         title: 'AMS launches Communications of the American Mathematical Society',
@@ -471,6 +511,8 @@ export const news = [
     },
     {
         id: 'spinger-research-highlight',
+        topics: [ 'publications' ],
+        papers: [ '10.1007/s10208-019-09432-0' ],
         people: [ 'qiang-du', 'xiaochuan-tian' ],
         date: '2021-02-15',
         title: 'Springer Nature highlights research by Qiang Du and Xiaochuan Tian',
@@ -499,6 +541,7 @@ export const news = [
     },
     {
         id: 'cm3-tutors-mcm',
+        topics: [ 'events' ],
         people: [ 'qiang-du', 'zirui-xu', 'edith-jin-zhang' ],
         date: '2021-01-27',
         title: 'CM³ volunteers teach numerical methods for the Mathematical Contest in Modeling',
@@ -516,6 +559,7 @@ export const news = [
     },
     {
         id: 'cm3-onw',
+        topics: [ 'events' ],
         people: [ 'qiang-du', 'hwi-lee', 'kuang-huang', 'xiaochuan-tian' ],
         date: '2021-01-24',
         title: 'CM³ members join the first One Nonlocal World workshop',
@@ -536,6 +580,7 @@ export const news = [
     },
     {
         id: 'mlse2020-highlight',
+        topics: [ 'events' ],
         people: [],
         date: '2020-12-20',
         title: 'CM³ faculty help organize MLSE 2020',
@@ -561,6 +606,8 @@ export const news = [
     },
     {
         id: 'siam-most-cited-papers',
+        topics: [ 'publications' ],
+        papers: [ '10.1137/18m1189336', '10.1137/18m118236x' ],
         people: [ 'qiang-du' ],
         date: '2020-12-02',
         title: 'Two CM³ papers rank among SIAM’s most cited articles',
@@ -597,6 +644,7 @@ export const news = [
     },
     {
         id: 'keller-defended-thesis',
+        topics: [ 'degrees' ],
         people: [ 'rachael-keller' ],
         date: '2020-11-19',
         title: 'Rachael Keller defends her PhD thesis',
@@ -611,7 +659,8 @@ export const news = [
     },
     {
         id: 'lee-gets-honored',
-        people: [ 'hwi-lee' ],
+        topics: [ 'honors' ],
+        people: [ 'hwi-lee', 'qiang-du' ],
         date: '2020-08-05',
         title: 'Hwi Lee wins the Korean Honor Scholarship',
         paragraphs: [
@@ -633,6 +682,8 @@ export const news = [
     },
     {
         id: 'sigest-paper-award',
+        topics: [ 'honors', 'publications' ],
+        papers: [ '10.1137/19m1296720' ],
         people: [ 'xiaochuan-tian', 'qiang-du' ],
         date: '2020-02-15',
         title: 'SIAM Review selects a paper by Xiaochuan Tian and Qiang Du for SIGEST',
@@ -656,6 +707,7 @@ export const news = [
     },
     {
         id: 'du-named-ams-fellow',
+        topics: [ 'honors' ],
         people: [ 'qiang-du' ],
         date: '2019-12-27',
         title: 'Qiang Du named a Fellow of the American Mathematical Society',
@@ -679,6 +731,8 @@ export const news = [
     },
     {
         id: 'book-published-siam',
+        topics: [ 'publications' ],
+        papers: [ '10.1137/1.9781611975628' ],
         people: [ 'qiang-du' ],
         date: '2019-05-19',
         title: 'SIAM publishes Qiang Du’s book on nonlocal modeling',
@@ -703,7 +757,8 @@ export const news = [
     },
     {
         id: 'tao-defended-thesis',
-        people: [ 'yunzhe-tao' ],
+        topics: [ 'degrees' ],
+        people: [ 'yunzhe-tao', 'qiang-du' ],
         date: '2018-11-26',
         title: 'Yunzhe Tao defends his PhD thesis',
         paragraphs: [
@@ -719,6 +774,9 @@ export const news = [
     },
     {
         id: 'tian-won-awm-prize',
+        topics: [ 'honors' ],
+        dissertation: 'xiaochuan-tian',
+        papers: [ '10.1137/130942644', '10.1137/13091631x' ],
         people: [ 'xiaochuan-tian', 'qiang-du' ],
         date: '2017-12-11',
         title: 'Xiaochuan Tian wins the AWM Dissertation Prize',
@@ -743,6 +801,7 @@ export const news = [
     },
     {
         id: 'tian-received-award',
+        topics: [ 'honors' ],
         people: [ 'xiaochuan-tian', 'qiang-du' ],
         date: '2017-06-30',
         title: 'China Scholarship Council honors Xiaochuan Tian',
@@ -761,6 +820,7 @@ export const news = [
     },
     {
         id: 'nsf-cbms-lectures-delivered',
+        topics: [ 'events' ],
         people: [ 'qiang-du', 'xiaochuan-tian', 'tadele-mengesha' ],
         date: '2017-06-18',
         title: 'CM³ researchers deliver NSF–CBMS lectures on nonlocal dynamics',
@@ -782,6 +842,8 @@ export const news = [
     },
     {
         id: 'images-selected-journal-cover',
+        topics: [ 'publications' ],
+        papers: [ '10.1016/j.commatsci.2015.04.046' ],
         people: [],
         date: '2017-03-26',
         title: 'Computational Materials Science features CM³ simulations on its cover',
@@ -804,6 +866,7 @@ export const news = [
     },
     {
         id: 'cm3-members-invited-him-bonn',
+        topics: [ 'events' ],
         people: [ 'xiaochuan-tian', 'jiang-yang' ],
         date: '2017-03-22',
         title: 'Xiaochuan Tian and Jiang Yang join the Hausdorff trimester program',
@@ -823,7 +886,9 @@ export const news = [
     },
     {
         id: 'du-invited-speak-icm2018',
+        topics: [ 'events' ],
         people: [ 'qiang-du' ],
+        papers: [ icmLecture.paper ],
         date: '2017',
         title: 'Qiang Du invited to speak at ICM 2018',
         paragraphs: [
@@ -837,15 +902,16 @@ export const news = [
         ],
         images: [
             newsImage(
-                'news/du-icm-2018.webp',
+                icmLecture.image,
                 'Qiang Du presents his work on nonlocal models at ICM 2018 in Rio de Janeiro.',
                 'ICM 2018 lecture recording',
-                'https://www.youtube.com/watch?v=SsbiyzkEeSs',
+                icmLecture.video,
             ),
         ],
     },
     {
         id: 'muri-review-120516',
+        topics: [ 'events' ],
         people: [],
         date: '2016-11-18',
         title: 'Program for the December 2016 MURI review',
@@ -881,6 +947,7 @@ export const news = [
     },
     {
         id: 'du-competes-gordon-bell',
+        topics: [ 'honors' ],
         people: [ 'qiang-du' ],
         date: '2016-08-29',
         title: 'Qiang Du named a Gordon Bell Prize finalist',
@@ -916,6 +983,7 @@ export const news = [
     },
     {
         id: 'cm3-hosts-muri-project-review',
+        topics: [ 'events' ],
         people: [],
         date: '2016-08-09',
         title: 'CM³ to host the annual MURI review on fractional equations',
@@ -959,6 +1027,7 @@ export const news = [
     },
     {
         id: 'news-about-group',
+        topics: [ 'honors', 'events', 'careers' ],
         people: [
             'xiaochuan-tian',
             'jiang-yang',
@@ -997,6 +1066,7 @@ export const news = [
     },
     {
         id: 'cm3-members-win-siam-prize',
+        topics: [ 'honors', 'publications' ],
         people: [ 'xiaochuan-tian', 'qiang-du' ],
         date: '2016-03-16',
         title: 'Xiaochuan Tian and Qiang Du win a SIAM Outstanding Paper Prize',
@@ -1016,6 +1086,7 @@ export const news = [
     },
     {
         id: 'professor-qiang-du-and-colleagues-win-muri-grant',
+        topics: [ 'honors' ],
         people: [ 'qiang-du' ],
         date: '2015-10-01',
         title: 'Qiang Du and colleagues win a MURI grant',
@@ -1040,6 +1111,7 @@ export const news = [
     },
     {
         id: 'news-about-alumni',
+        topics: [ 'honors', 'careers' ],
         people: [
             'yunzhe-tao',
             'yanxiang-zhao',
@@ -1095,6 +1167,7 @@ export const news = [
     },
     {
         id: 'new-seas-faculty-introduction',
+        topics: [ 'careers' ],
         people: [ 'qiang-du' ],
         date: '2014-10-21',
         title: 'Columbia Engineering introduces Qiang Du',
@@ -1118,6 +1191,8 @@ export const news = [
     },
     {
         id: 'peridynamics-siam-news-042014',
+        topics: [ 'publications' ],
+        papers: [ '2014-peridynamics-fracture-and-nonlocal-continuum-models' ],
         people: [ 'qiang-du' ],
         date: '2014-04',
         title: 'Peridynamics, fracture and nonlocal continuum models',
@@ -1151,6 +1226,19 @@ export function newsLinks( { links = [] } ) {
     return links.filter( ( [ , href ] ) => isNewsLink( href ) );
 }
 
+export function newsResearch( story ) {
+    const links = [];
+    if ( story.dissertation ) {
+        const thesis = dissertations.find( ( entry ) => entry.person === story.dissertation );
+        if ( thesis ) links.push( [ 'Dissertation · ' + thesis.title, dissertationLink( thesis ) ] );
+    }
+    for ( const id of story.papers ) {
+        const paper = publicationById.get( id );
+        if ( paper ) links.push( [ paper.title, publicationLink( paper ) ] );
+    }
+    return links;
+}
+
 export function newsNames( story ) {
     return ( story.people || [] ).flatMap( ( id ) => {
         const person = researcherById.get( id );
@@ -1165,8 +1253,12 @@ export function newsText( story ) {
         story.date,
         dateText( story.date ),
         ...story.paragraphs,
-        ...story.images.map( ( [ , caption ] ) => caption ),
+        ...story.images.flatMap( ( [ , caption, , source ] ) =>
+            showImageSource( source ) ? [ caption, source.label ] : [ caption ],
+        ),
+        ...( story.topics || [] ).map( ( key ) => newsTopics[ key ] ),
         ...newsLinks( story ).map( ( [ label ] ) => label ),
+        ...newsResearch( story ).map( ( [ title ] ) => title ),
         ...names,
         ...names.flatMap( nameInitials ),
     ].join( ' ' );

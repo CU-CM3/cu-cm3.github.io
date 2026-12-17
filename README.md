@@ -44,7 +44,7 @@ Keep news stories in date order, newest first. The homepage shows the first thre
 
 For publications, enter the journal or book title, volume, issue and pages in separate fields. The site and citation exports use these fields. Use `note` for information that belongs in a citation, such as the language of the paper. Use `highlight` for details that appear only on the website, such as a cover feature.
 
-When a preprint appears in a journal, keep its arXiv ID and add the DOI to the same record. If the record has an explicit `id`, keep it. Readers can still open the older link and find the paper in their saved lists.
+When a preprint appears in a journal, keep its arXiv ID and add the DOI to the same record. If the record has no `id`, first copy the part of its URL after `#publications/` into `id` to preserve existing links.
 
 Use the image folder that matches the data file, such as `img/people/` for portraits in `data/people.js`. Record paths relative to `img/`. When a news story uses a profile photo or gallery figure, reuse its existing path.
 
@@ -70,7 +70,7 @@ The [original CM3 site](https://cm3.apam.columbia.edu/) supplied the content.
 
 ## Site map
 
-The footer on every [CM3 page](https://cu-cm3.github.io/) links to the [site map](https://cu-cm3.github.io/#sitemap). Press **Ctrl+K** or **⌘K** to search from any page.
+The footer on the [interactive site](https://cu-cm3.github.io/) links to the [site map](https://cu-cm3.github.io/#sitemap). Press **Ctrl+K** or **⌘K** to search.
 
 ```mermaid
 ---
@@ -93,6 +93,8 @@ flowchart LR
 ## Interactive figures
 
 On the home page, choose one of 12 shapes with 128 cells each. Drag the mesh to rotate it. Select a cell to see the fewest steps to each other cell. Use **Trace path** to show a shortest path between two cells.
+
+In the research gallery, open **Voronoi tessellations** and select **Try Lloyd’s algorithm** to track a cell across iterations.
 
 In the image viewer, select a detail to zoom in. Drag to pan.
 

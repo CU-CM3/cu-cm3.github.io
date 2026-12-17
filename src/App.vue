@@ -18,6 +18,9 @@ import Seminars from './views/Seminars.vue';
 import SiteMap from './views/SiteMap.vue';
 import { initReadingList } from '../js/reading-list.js';
 import { sections } from '../js/sections.js';
+import { usePrintEvents } from '../js/ui.js';
+
+usePrintEvents();
 
 const routes = {
     home: Home,
@@ -59,7 +62,9 @@ function releaseTour() {
     if ( !tour.value.open ) tourView.value = null;
 }
 
-const route = useNavigation( main, routes, ( saved ) => search.value.restore( saved ) );
+const { route, rememberDeparture } = useNavigation( main, routes, ( saved ) =>
+    search.value.restore( saved ),
+);
 // A page reached from an exhibit offers a way back. Ordinary visits still start in
 // the page's own section and never reopen the tour automatically.
 watch( route, () => {
@@ -92,8 +97,8 @@ onUnmounted( stopReadingList );
         />
         <SiteMap v-else missing />
     </main>
-    <SiteFooter />
-    <SiteSearch ref="search" />
+    <SiteFooter :home="route.section === 'home'" />
+    <SiteSearch ref="search" @follow="rememberDeparture" />
     <ImageViewer />
     <dialog ref="tour" id="tour" aria-label="CM³ 3D tour" @close="releaseTour">
         <component

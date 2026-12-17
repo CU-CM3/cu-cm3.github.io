@@ -3,7 +3,8 @@
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>CM3 | Computational Mathematics and Multiscale Modeling</title>
+        <title>CM³ | Computational Mathematics and Multiscale Modeling</title>
+        <link rel="canonical" href="https://cu-cm3.github.io/" />
         <meta
             name="description"
             content="Qiang Du, the Fu Foundation Professor of Applied Mathematics at Columbia University, leads the Computational Mathematics and Multiscale Modeling group."
@@ -20,58 +21,193 @@
         <meta property="og:image:alt" content="A spherical Voronoi mesh" />
         <link rel="icon" href="img/cm3-icon-32.png" />
         <link rel="alternate" type="application/rss+xml" title="CM³ News" href="./news.xml" />
-        <link rel="stylesheet" href="css/style.css" />
-        <link rel="stylesheet" href="css/directory.css" />
-        <link rel="stylesheet" href="css/gallery.css" />
-        <link rel="stylesheet" href="css/publications.css" />
-        <link rel="stylesheet" href="css/projects.css" />
-        <link rel="stylesheet" href="css/seminars.css" />
-        <link rel="stylesheet" href="css/news.css" />
-        <link rel="stylesheet" href="css/interactions.css" />
+        <link rel="stylesheet" href="css/reading.css" />
+        <link rel="stylesheet" href="css/interactive.css" />
+        <link rel="stylesheet" href="css/print.css" media="print" />
         <script type="module" src="src/main.js"></script>
     </head>
     <body>
         <div id="app">
-            <main id="main" tabindex="-1">
-                <div id="basic-site" class="wrap page">
-                    <h1>Computational Mathematics and Multiscale Modeling</h1>
-                    <p>
-                        <a href="mailto:qd2125@columbia.edu">Qiang Du</a>, the Fu Foundation
-                        Professor of Applied Mathematics, leads the CM³ group at Columbia
-                        University.
-                    </p>
-                    <p id="load-message" role="status">
-                        Enable JavaScript to browse the full site.
-                    </p>
-                    <button type="button" hidden>Reload page</button>
-                    <ul class="links">
-                        <li>
-                            <a href="https://www.columbia.edu/~qd2125/pubyear.html"
-                                >Columbia bibliography</a
-                            >
-                        </li>
-                        <li><a href="./news.xml">CM³ news (RSS)</a></li>
-                        <li>
-                            <a
-                                href="https://www.engineering.columbia.edu/faculty-staff/directory/qiang-du"
-                                >Qiang Du’s faculty profile</a
-                            >
-                        </li>
-                    </ul>
-                </div>
-            </main>
+            <div id="basic-site">
+                <a class="skip" href="#main">Skip to content</a>
+                <!-- reading header -->
+                <main id="main" tabindex="-1">
+                    <div class="wrap load-status">
+                        <p id="load-message" role="status">
+                            Enable JavaScript to search the site and use the interactive figures.
+                        </p>
+                        <!-- offline edition -->
+                        <a id="load-target" hidden></a>
+                        <button type="button" hidden>Reload page</button>
+                    </div>
+                    <section class="hero">
+                        <div class="wrap hero-grid">
+                            <div class="intro">
+                                <div class="eyebrow">Applied Physics and Applied Mathematics</div>
+                                <h1>Computational Mathematics and Multiscale Modeling</h1>
+                                <p>
+                                    <a href="./people/qiang-du.html">Qiang Du</a> leads the CM³
+                                    group at Columbia University. He is the Fu Foundation Professor
+                                    of Applied Mathematics.
+                                    <!-- group focus -->
+                                </p>
+                                <div class="actions">
+                                    <a class="primary arrow" href="./bibliography.html"
+                                        >Browse publications</a
+                                    >
+                                    <a class="arrow" href="./people/">Meet the group</a>
+                                </div>
+                            </div>
+                            <!-- research figure -->
+                        </div>
+                    </section>
+                    <!-- group highlights -->
+                    <div class="wrap basic-resources">
+                        <section>
+                            <h2>Seminars and news</h2>
+                            <ul class="links">
+                                <li><a href="./seminars/events.html">Seminars and events</a></li>
+                                <li>
+                                    <a href="./seminars/">Seminar archive and meeting program</a>
+                                </li>
+                                <li>
+                                    <a href="./cm3-seminars.csv" download>Seminar archive (CSV)</a>
+                                </li>
+                                <li>
+                                    <a href="./cm3-dygenai.csv" download
+                                        >DyGenAI tentative program (CSV)</a
+                                    >
+                                </li>
+                                <li><a href="./news.xml">CM³ news (RSS)</a></li>
+                            </ul>
+                        </section>
+                        <section id="contact" tabindex="-1">
+                            <h2>Contact Qiang Du</h2>
+                            <address>
+                                <a href="mailto:qd2125@columbia.edu">qd2125@columbia.edu</a>
+                                <!-- group contact -->
+                            </address>
+                            <ul class="links">
+                                <!-- building information -->
+                                <li>
+                                    <a
+                                        href="https://www.engineering.columbia.edu/faculty-staff/directory/qiang-du"
+                                        >Faculty profile</a
+                                    >
+                                </li>
+                                <li>
+                                    <a href="https://www.columbia.edu/~qd2125/pubyear.html"
+                                        >Columbia bibliography</a
+                                    >
+                                </li>
+                            </ul>
+                        </section>
+                    </div>
+                </main>
+            </div>
         </div>
         <script>
             // Keep a copy outside the mount point in case startup fails after Vue clears it.
             (() => {
                 const app = document.getElementById('app');
-                const basic = app.querySelector('main');
+                const basic = document.getElementById('basic-site');
                 const message = basic.querySelector('#load-message');
-                basic.remove();
+                // The reading indexes use the same record IDs as the interactive site.
+                // Keep IDs in fragments so old or incomplete links still open an index.
+                function showReadingLink() {
+                    const target = basic.querySelector('#load-target');
+                    const [path, query] = location.hash.slice(1).split('?');
+                    const [section, id] = path.split('/');
+                    const params = new URLSearchParams(query);
+                    const year = params.get('year');
+                    const yearId = /^\d{4}$/.test(year) ? 'year-' + year : '';
+                    target.hidden = true;
+                    function offer(page, label, fragment = '') {
+                        target.href = (page ? './' + page : '') + (fragment ? '#' + fragment : '');
+                        target.textContent = label;
+                        target.hidden = false;
+                    }
+                    if (section === 'people' && id === 'dissertations') {
+                        offer(
+                            'bibliography.html',
+                            'Find the dissertation',
+                            path.split('/')[2] ? path : id,
+                        );
+                    } else if (section === 'people' && ['visitors', 'collaborators'].includes(id)) {
+                        offer(
+                            'people/collaborations.html',
+                            'Browse visitors and collaborators',
+                            id,
+                        );
+                    } else if (section === 'people') {
+                        const initial = params.get('initial');
+                        const letter =
+                            id === 'directory' && /^[A-Z]$/.test(initial)
+                                ? 'letter-' + initial
+                                : '';
+                        const list = id === 'alumni' || id === 'directory';
+                        offer('people/', 'Browse people', list ? letter : id);
+                    } else if (section === 'news') {
+                        offer('news/', 'Browse news', id && id !== 'images' ? id : yearId);
+                    } else if (section === 'contact') {
+                        offer('', 'Contact Qiang Du', 'contact');
+                    } else if (section === 'projects') {
+                        offer('projects/', 'Browse funded projects', id);
+                    } else if (section === 'research') {
+                        offer('research/', 'Browse research areas', id);
+                    } else if (section === 'gallery') {
+                        const figure = id === 'figure' ? path.split('/')[2] : id;
+                        offer(
+                            'research/gallery.html',
+                            'Browse figures',
+                            id === 'lloyd' ? 'voronoi' : figure,
+                        );
+                    } else if (section === 'resources') {
+                        offer('research/resources.html', 'Browse resources');
+                    } else if (section === 'publications' && id === 'shared') {
+                        const first = params.get('id');
+                        const area = params.get('area');
+                        if (first)
+                            offer(
+                                'bibliography.html',
+                                'Find the first shared publication',
+                                'publications/' + first.toLowerCase(),
+                            );
+                        else if (area) offer('research/', 'Read selected publications', area);
+                        else offer('bibliography.html', 'Browse publications');
+                    } else if (section === 'publications') {
+                        const entry = id ? path : yearId || 'publications';
+                        offer(
+                            'bibliography.html',
+                            'Browse publications',
+                            id === 'saved' ? '' : entry,
+                        );
+                    } else if (section === 'seminars') {
+                        const date = params.get('q') || '';
+                        const term = params.get('term') || '';
+                        if (!id) offer('seminars/events.html', 'Browse seminars and events');
+                        else if (id === 'dygenai')
+                            offer('seminars/dygenai.html', 'Read the tentative program');
+                        else
+                            offer(
+                                'seminars/',
+                                'Browse seminars',
+                                /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : term,
+                            );
+                    }
+                }
+                if (!('noModule' in document.createElement('script'))) {
+                    message.textContent = 'You can use the reading views in this browser.';
+                    return;
+                }
+                // Keep the fallback images inert while the interactive site starts.
+                document.createElement('template').content.append(basic);
                 // Keep the essential links available if the application takes time to download.
                 const pending = setTimeout(() => {
                     if (app.firstElementChild) return;
-                    message.textContent = 'The full site is loading. You can use these links now.';
+                    message.textContent =
+                        'The interactive site is loading. You can use the reading views now.';
+                    showReadingLink();
                     app.append(basic);
                 }, 600);
                 document.addEventListener(
@@ -80,11 +216,38 @@
                         clearTimeout(pending);
                         if (!basic.isConnected && app.querySelector('main h1')) return;
                         message.textContent =
-                            'The full site could not load. You can still use these links.';
+                            'The interactive site could not load. You can still use the reading views.';
+                        showReadingLink();
+                        // A second link to the same page changes only the fragment.
+                        window.addEventListener('hashchange', showReadingLink);
                         const retry = basic.querySelector('button');
                         retry.hidden = false;
-                        retry.addEventListener('click', () => location.reload());
-                        if (!basic.isConnected) app.replaceChildren(basic);
+                        retry.addEventListener('click', async () => {
+                            retry.disabled = true;
+                            message.textContent = 'Reloading the site…';
+                            // WebKit can reuse a failed module preload across reloads. Ask for
+                            // the missing files again only when the reader chooses to retry.
+                            const links = document.querySelectorAll(
+                                'head link[rel="modulepreload"]',
+                            );
+                            const missing = Array.from(links).filter(
+                                (link) =>
+                                    !performance
+                                        .getEntriesByName(link.href)
+                                        .some((entry) => entry.decodedBodySize > 0),
+                            );
+                            const reload = () => location.reload();
+                            const timeout = setTimeout(reload, 3000);
+                            await Promise.allSettled(
+                                missing.map((link) => fetch(link.href, { cache: 'reload' })),
+                            );
+                            clearTimeout(timeout);
+                            reload();
+                        });
+                        if (!app.contains(basic)) {
+                            app.textContent = '';
+                            app.appendChild(basic);
+                        }
                     },
                     { once: true },
                 );

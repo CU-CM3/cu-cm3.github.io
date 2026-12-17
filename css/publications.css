@@ -14,6 +14,17 @@
     background: var(--tint);
     margin-block: 0;
 }
+.paper-mesh .copy-control {
+    justify-content: center;
+    margin-top: 0.5rem;
+}
+.paper-mesh .copy {
+    font-size: 0.85rem;
+}
+.paper-mesh .hero-figure:focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 4px;
+}
 @media (min-width: 64rem) {
     .detail-overview {
         display: grid;
@@ -61,7 +72,8 @@
     display: grid;
     place-items: center;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(10rem, 1fr) auto auto;
+    /* Let the manual copy field extend the scroll area without covering the controls. */
+    grid-template-rows: auto minmax(10rem, 1fr) auto max-content;
     gap: clamp(0.5rem, 2vmin, 1.25rem);
     width: 100%;
     height: 100%;
@@ -84,17 +96,17 @@
 }
 .mesh-screen figcaption {
     width: 100%;
-    min-height: 7rem;
+    min-height: 8.75rem;
 }
-/* Keep the canvas still when a longer scale needs a second or third row. */
+/* Reserve space for the copy button and up to three rows of distances. */
 @container mesh (max-width: 33rem) {
     .mesh-screen figcaption {
-        min-height: 8rem;
+        min-height: 10.5rem;
     }
 }
 @container mesh (max-width: 22rem) {
     .mesh-screen figcaption {
-        min-height: 10rem;
+        min-height: 12.5rem;
     }
 }
 /* On wide screens the controls can share the full height with the mesh.
@@ -114,7 +126,7 @@
     .mesh-screen .hero-figure {
         position: relative;
         grid-column: 2;
-        grid-template-rows: auto auto auto;
+        grid-template-rows: auto auto max-content;
         align-content: safe center;
         min-height: var(--diameter);
     }
@@ -143,7 +155,7 @@
     }
 }
 /* Leave room for the distance legend on short phone screens. */
-@media (max-height: 23rem), (max-width: 32rem) and (max-height: 40rem) {
+@media (max-height: 26.5rem), (max-width: 32rem) and (max-height: 40rem) {
     .mesh-screen {
         --rim: 0.625rem;
     }
@@ -176,8 +188,27 @@
     }
     @container mesh (max-width: 22rem) {
         .mesh-screen figcaption {
-            min-height: 9.25rem;
+            min-height: 11.75rem;
         }
+    }
+}
+/* Keep all three rows and the copy button in view on landscape phones. */
+@media (min-width: 32rem) and (max-height: 22rem) {
+    .mesh-screen .hero-figure {
+        gap: 0.25rem;
+    }
+    .mesh-screen figcaption {
+        min-height: 10.5rem;
+    }
+    .mesh-screen .mesh-legend {
+        margin-block: 0;
+        row-gap: 0;
+    }
+    .mesh-screen .mesh-scale button {
+        min-height: 1.5rem;
+    }
+    .mesh-screen .copy-control {
+        margin-top: 0.25rem;
     }
 }
 .paper h1 {
@@ -258,6 +289,138 @@
 .publication-list .bibliography {
     justify-content: flex-start;
 }
+.decade-filter {
+    container: decades / inline-size;
+    min-width: 0;
+    color: var(--ink);
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+.decade-bars {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    font-variant-numeric: tabular-nums;
+}
+.decade-bars button {
+    padding-block: 0.25rem;
+    border-radius: 3px;
+    color: var(--blue);
+    font-size: 0.78rem;
+    font-weight: 550;
+}
+.decade-bars button:disabled {
+    cursor: default;
+    color: var(--disabled-text);
+}
+.decade-bars button:enabled:is(:hover, :focus-visible) {
+    background: #deedfb;
+}
+.decade-bars button[aria-pressed='true'] {
+    background: var(--ink);
+    color: white;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+.decade-bars button[aria-pressed='true']:is(:hover, :focus-visible) {
+    background: var(--blue);
+}
+.decade-bars button:focus-visible {
+    outline-offset: 1px;
+}
+.decade-plot {
+    display: flex;
+    justify-content: center;
+    align-items: end;
+    height: 3.75rem;
+    margin-bottom: 0.25rem;
+    padding-top: 1.35rem;
+    border-bottom: 1px solid #95b3ce;
+}
+.decade-bar {
+    position: relative;
+    width: min(65%, 2.25rem);
+    height: var(--share);
+    background: currentColor;
+    border-radius: 2px 2px 0 0;
+}
+.decade-bar span {
+    position: absolute;
+    white-space: nowrap;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.82rem;
+}
+/* Keep each decade and its count together when the labels outgrow five columns. */
+@container decades (13rem <= width < 15rem) {
+    .decade-bars {
+        margin-inline: -0.65rem;
+    }
+}
+@container decades (width < 13rem) {
+    .decade-bars {
+        grid-auto-flow: row;
+    }
+    .decade-bars button {
+        display: flex;
+        flex-direction: row-reverse;
+        align-items: center;
+        gap: 0.5rem;
+        min-height: 44px;
+        padding-inline: 0.25rem;
+    }
+    .decade-plot {
+        flex: 1;
+        justify-content: start;
+        height: 0.75rem;
+        margin: 0 2.25rem 0 0;
+        padding: 0;
+        border: 0;
+    }
+    .decade-bar {
+        width: var(--share);
+        height: 100%;
+        border-radius: 0 2px 2px 0;
+    }
+    .decade-bar span {
+        left: calc(100% + 0.25rem);
+        bottom: 50%;
+        transform: translateY(50%);
+    }
+}
+@media (forced-colors: active) {
+    .decade-bar {
+        forced-color-adjust: none;
+        color: ButtonText;
+    }
+    .decade-bars button[aria-pressed='true'] {
+        outline: 2px solid Highlight;
+    }
+}
+@media (min-width: 581px) and (max-width: 79.999rem) {
+    .decade-filter {
+        grid-column: 1 / -1;
+        width: min(100%, 24rem);
+    }
+}
+@media (min-width: 581px) and (max-width: 79.999rem) and (pointer: fine) {
+    .decade-filter {
+        grid-column: auto;
+    }
+}
+@media (min-width: 80rem) and (max-height: 44rem) {
+    .publication-list .catalog-panel {
+        position: static;
+    }
+}
+@media print {
+    .publication mark {
+        color: inherit;
+        background: none;
+        font-weight: inherit;
+    }
+}
 .paper .venue {
     font-size: 1rem;
     color: #52667d;
@@ -279,6 +442,19 @@
     margin: 0;
     font: inherit;
 }
+.paper-actions a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    max-width: 100%;
+}
+.paper-actions > a {
+    text-decoration: underline;
+    text-decoration-color: #9ebed9;
+}
+.paper-actions > a:hover {
+    text-decoration-color: currentColor;
+}
 .copy-control {
     position: relative;
     gap: 6px 14px;
@@ -288,12 +464,21 @@
     color: transparent;
 }
 .copy-feedback {
+    /* Keep the live region available without covering the button when it is empty. */
     position: absolute;
+}
+.copy-feedback:not(:empty) {
     inset: 0;
     display: grid;
     place-items: center;
     color: var(--blue);
     pointer-events: none;
+}
+@media (forced-colors: active) {
+    .copy-feedback:not(:empty) {
+        background: Canvas;
+        border: 1px solid ButtonText;
+    }
 }
 .copy-control label {
     min-width: 0;
@@ -334,6 +519,27 @@
 .citation code {
     font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
 }
+.preprint-citation summary {
+    width: fit-content;
+    min-height: 44px;
+    padding-block: 0.55rem;
+    color: var(--blue);
+    font-size: 0.95rem;
+    font-weight: 550;
+    cursor: pointer;
+}
+.preprint-citation .sources {
+    margin: 0;
+    gap: 0 1.25rem;
+    font-size: 0.925rem;
+}
+.preprint-citation .sources a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+}
 .research-link {
     margin-top: 2rem;
 }
@@ -355,13 +561,18 @@
 }
 .result-action {
     margin-inline-start: auto;
+    min-width: 0;
+    max-width: 100%;
 }
-.result-action:has(.bib-export) {
+.result-action button {
+    scroll-margin-block: 0.75rem;
+}
+.result-action:has(.bib-export),
+.catalog-page .result-action {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 0.5rem 1rem;
-    max-width: 100%;
 }
 .result-info:has(.catalog-sort) {
     padding-block: 8px;
@@ -399,10 +610,32 @@
     gap: 0 14px;
     font-size: 0.9rem;
 }
+.bib-versions {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+}
+@container catalog (max-width: 31rem) {
+    .bib-versions {
+        flex-basis: 100%;
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .bib-versions > span {
+        color: var(--ink);
+        font-weight: 550;
+    }
+    .bib-versions > span:not(:first-child) {
+        margin-top: 0.5rem;
+    }
+}
 .citation-downloads {
     display: flex;
+    align-items: baseline;
     flex-wrap: wrap;
     gap: 0 1rem;
+}
+.citation-downloads button {
+    min-width: 44px;
+    min-height: 44px;
 }
 .citation-downloads button,
 .reading-notice button {
@@ -486,7 +719,6 @@
 }
 .save-paper,
 .remove-paper {
-    min-height: 34px;
     color: var(--blue);
 }
 .save-paper:hover,
@@ -521,21 +753,318 @@
 .save-paper[aria-pressed='true']::before {
     clip-path: polygon(5% 0, 95% 0, 95% 100%, 50% 78%, 5% 100%);
 }
-.reading-list h1 {
+.reading-list > h1,
+.reading-list .publication-header {
     margin-bottom: 16px;
 }
 .reading-list > p {
-    max-width: none;
+    max-width: 76ch;
 }
 .reading-list {
-    container: reading-list / inline-size;
+    container: reading-list research / inline-size;
+}
+.reading-layout {
+    margin-top: 1.5rem;
+}
+.reading-tools {
+    background: var(--tint);
+    border-top: 3px solid var(--blue);
+    padding: 0.25rem 1rem 1rem;
+}
+.reading-tools .filter-toggle {
+    display: none;
+}
+.reading-tools .add-papers {
+    margin-top: 0.75rem;
 }
 .reading-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.625rem;
+    font-size: 0.92rem;
+    font-weight: 550;
+    margin-top: 0.875rem;
+}
+.reading-actions :is(.copy-list-link, .copy-control:has(label)) {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+.reading-actions .copy {
+    width: 100%;
+    min-height: 44px;
+    background: white;
+    padding-inline: 0.5rem;
+}
+.reading-actions .copy:hover {
+    border-color: var(--blue);
+}
+.reading-actions p {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-weight: 400;
+}
+@container reading-list (min-width: 36rem) and (max-width: 53.999rem) {
+    .reading-actions {
+        grid-template-columns: 3fr repeat(2, minmax(0, 2fr));
+    }
+    .reading-actions .copy-list-link:not(:has(label)) {
+        grid-column: auto;
+    }
+}
+.reading-list .entries {
+    grid-template-columns: minmax(0, 1fr);
+}
+.move-result {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+.paper-position {
+    display: inline-flex;
+    gap: 0.375rem;
+}
+.paper-position button {
+    width: 2.125rem;
+    min-height: 2.125rem;
+    border: 1px solid #98b6d3;
+    border-radius: 4px;
+    font-size: 1.125rem;
+    line-height: 1;
+}
+.paper-position button[aria-disabled='false']:hover {
+    border-color: var(--blue);
+    background: var(--tint);
+}
+.paper-position button[aria-disabled='true'] {
+    color: var(--disabled-text);
+    border-color: var(--line);
+    cursor: default;
+}
+.add-papers {
+    width: 100%;
+    margin-block: 0.5rem 0.25rem;
+    font-size: 0.92rem;
+}
+.add-papers .primary {
+    font-weight: 550;
+    padding: 0.75rem 1rem;
+    min-height: 44px;
+}
+.reading-tools .primary {
+    width: 100%;
+}
+.add-papers .primary[aria-disabled='true'] {
+    background: #deeaf6;
+    color: var(--ink);
+    cursor: default;
+}
+.add-papers [role='status'] {
+    display: block;
+    font-weight: 400;
+}
+.add-papers [role='status']:not(:empty) {
+    margin-top: 0.375rem;
+}
+.reference-import {
+    margin-block: 1.5rem;
+    border-block: 1px solid var(--line);
+    font-size: 0.95rem;
+}
+.reference-import summary,
+.reference-file button,
+.reference-review button:not(.primary) {
+    color: var(--blue);
+    font-weight: 550;
+    padding-block: 0.65rem;
+    min-height: 44px;
+}
+.reference-import summary:hover,
+.reference-file button:hover,
+.reference-review button:not(.primary):hover {
+    text-decoration: underline;
+}
+.reference-import > div {
+    padding-block: 0.375rem 1.25rem;
+}
+.reference-import > div > div {
+    min-width: 0;
+}
+.reference-import label {
+    color: var(--ink);
+    font-weight: 600;
+}
+.reference-import p {
+    margin-block: 0.25rem 0.75rem;
+}
+.reference-import textarea {
+    display: block;
+    width: 100%;
+    resize: vertical;
+    padding: 0.75rem;
+    min-height: 6rem;
+    border-radius: 4px;
+    border: 1px solid #829db8;
+    font:
+        1rem/1.5 Inter,
+        Arial,
+        sans-serif;
+    color: var(--ink);
+}
+.reference-import textarea::placeholder {
+    color: #586d80;
+    opacity: 1;
+}
+.reference-file {
+    margin-top: 1.25rem;
+    overflow-wrap: anywhere;
+}
+.reference-file input {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    font-size: 1rem;
+    cursor: pointer;
+}
+.reference-file input::file-selector-button {
+    font:
+        550 0.925rem Inter,
+        Arial,
+        sans-serif;
+    background: white;
+    color: var(--blue);
+    border: 1px solid #9ebed9;
+    border-radius: 4px;
+    margin-right: 0.65rem;
+    padding-inline: 0.75rem;
+    min-height: 44px;
+    cursor: pointer;
+}
+.reference-file input:hover::file-selector-button {
+    background: var(--tint);
+}
+.reference-review > div:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 1rem;
+    padding-top: 0.25rem;
+}
+.reference-review :is(ol, ul) {
+    margin: 0;
+    background: var(--tint);
+    padding: 0.75rem 1rem 0.75rem 2.75rem;
+    overflow-wrap: anywhere;
+}
+.reference-review ol {
+    max-height: 17rem;
+    overflow-y: auto;
+    scroll-padding-block: 0.75rem;
+    padding: 0.375rem 1rem;
+    list-style: none;
+}
+.reference-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.85rem;
+    align-items: center;
+    margin-block: 0.375rem;
+}
+.reference-filter input {
+    min-width: 0;
+    min-height: 44px;
+    flex: 1 1 15rem;
+    padding-inline: 0.75rem;
+    font-size: 1rem;
+    color: var(--ink);
+    border-color: #829db8;
+}
+.reference-filter input::placeholder {
+    color: #586d80;
+    opacity: 1;
+}
+.reference-review li label,
+.reference-all,
+.reference-review li > span {
     display: flex;
     align-items: baseline;
-    flex-wrap: wrap;
-    gap: 0.5rem 0.75rem;
-    padding-block: 0.5rem;
+    gap: 0.75rem;
+    min-height: 44px;
+    padding-block: 0.625rem;
+}
+.reference-review li > span {
+    display: block;
+}
+.reference-review label,
+.reference-review input[type='checkbox'] {
+    cursor: pointer;
+}
+.reference-review .reference-all {
+    padding-inline: 1rem;
+}
+.reference-review input[type='checkbox'] {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin: 0;
+    align-self: flex-start;
+    margin-top: 0.2rem;
+    accent-color: var(--blue);
+}
+.reference-review li label {
+    font-weight: 450;
+}
+.reference-review li label:hover {
+    text-decoration: underline;
+}
+.reference-review ol li + li {
+    border-top: 1px solid var(--line);
+}
+.reference-review .skip-choices:not(:focus) {
+    position: absolute;
+    clip-path: inset(50%);
+}
+.reference-review ul li + li {
+    margin-top: 0.5rem;
+}
+.reference-review .add-papers {
+    margin-top: 1rem;
+}
+@media screen {
+    @container reading-list (min-width: 54rem) {
+        .reading-layout {
+            display: grid;
+            grid-template-columns: 20rem minmax(0, 1fr);
+            gap: var(--column-gap);
+            align-items: start;
+        }
+        .reference-import > div {
+            display: grid;
+            grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+            gap: var(--column-gap);
+            align-items: start;
+        }
+        .reference-review > div:first-child {
+            margin-top: -0.9rem;
+        }
+        .reference-import textarea {
+            min-height: 10rem;
+        }
+    }
+}
+@media screen and (min-height: 42rem) {
+    @container reading-list (min-width: 54rem) {
+        .reading-tools:not(:has(textarea)) {
+            position: sticky;
+            top: 1rem;
+        }
+        .reading-notice:not(:empty) + .reading-layout .reading-tools {
+            top: calc(5rem + env(safe-area-inset-top));
+        }
+    }
 }
 .print-only {
     display: none;
@@ -546,10 +1075,11 @@
     grid-template-rows: minmax(44px, auto) auto;
     gap: 6px 16px;
     align-items: center;
-    padding-top: 6px;
+    padding: 0;
 }
 .reading-search input {
     grid-column: 1 / -1;
+    width: 100%;
 }
 .reading-search .clear-filters {
     grid-area: 1 / 2;
@@ -559,8 +1089,52 @@
     font-weight: 550;
 }
 .reading-list .empty {
-    padding-top: 22px;
-    border-top: 1px solid var(--line);
+    margin-top: 1.5rem;
+}
+/* Give the first paper space on a phone. Keep the primary action in view. */
+@media screen and (max-width: 580px) {
+    .publication-list,
+    .reading-list {
+        padding-top: 1.25rem;
+    }
+    .publication-list .bibliography {
+        margin-bottom: 1rem;
+        row-gap: 0.25rem;
+    }
+    .publication-list .bibliography .links {
+        row-gap: 0;
+    }
+    .publication-list .publication-header {
+        row-gap: 0;
+        margin-bottom: 1.5rem;
+    }
+    .reading-layout {
+        margin-top: 1rem;
+    }
+    .reading-tools .filter-toggle,
+    .result-info .result-toggle {
+        scroll-margin-block: 0.75rem;
+        display: flex;
+        min-height: 44px;
+        width: 100%;
+        align-items: center;
+        justify-content: space-between;
+        color: var(--blue);
+        font-size: 0.925rem;
+        font-weight: 550;
+    }
+    .reading-tools:has(.filter-toggle[aria-expanded='false']) {
+        padding-bottom: 0.25rem;
+    }
+    .reading-tools .filter-toggle[aria-expanded='false'] + #reading-options,
+    .result-info .result-toggle[aria-expanded='false'] + .result-action {
+        display: none;
+    }
+    .reading-tools:has(.filter-toggle[aria-expanded='false']) + .reading-results .reading-query {
+        display: block;
+        margin-block: 0.5rem;
+        font-size: 0.925rem;
+    }
 }
 .reading-notice:not(:empty) {
     position: sticky;
@@ -668,15 +1242,9 @@
     }
 }
 
-@media screen and (any-pointer: coarse) {
-    :is(.paper, .reading-list) > .back {
-        margin-bottom: 1rem;
-    }
-    :is(.paper, .reading-list) > .back,
-    .paper .research-link,
+@media screen {
     .save-control a,
     :is(.publication, .paper) .sources > a,
-    .bibliography .links a,
     .reading-link {
         display: inline-flex;
         align-items: center;
@@ -685,6 +1253,7 @@
     }
     .save-paper,
     .remove-paper,
+    .paper-position button,
     .bib-omitted summary,
     .citation-downloads button,
     .catalog .copy,
@@ -696,184 +1265,5 @@
     }
     .publication .sources {
         gap: 0 12px;
-    }
-}
-
-@page bibliography {
-    margin: 17mm 18mm;
-    @bottom-right {
-        content: 'Page ' counter(page) ' of ' counter(pages);
-        font:
-            9pt Inter,
-            Arial,
-            sans-serif;
-        color: #364c64;
-    }
-}
-@media print {
-    body:has(main > :is(.paper, .reading-list, .publication-list, .dissertation-list)) {
-        overflow: visible;
-    }
-    #app:has(main > :is(.paper, .reading-list, .publication-list, .dissertation-list)) {
-        page: bibliography;
-        display: block;
-        min-height: 0;
-        --ink: #111;
-        --text: #222;
-        --blue: #222;
-        --line: #bbb;
-        color: var(--text);
-        font-size: 10.5pt;
-        line-height: 1.4;
-
-        .skip,
-        .navbar > :not(.brand),
-        .brand img,
-        footer,
-        dialog,
-        dialog::backdrop,
-        button,
-        .back,
-        .record-navigation,
-        .paper-mesh,
-        .copy-control,
-        .save-control,
-        .citation-bar,
-        .detail-links,
-        .arrow,
-        .sources a[href^='#'],
-        .reading-storage-note,
-        .reading-notice,
-        .reading-search,
-        .reading-actions,
-        .reading-link,
-        .bibliography,
-        .tabs,
-        .filters,
-        .catalog-panel,
-        .catalog-sort,
-        .catalog-return,
-        .result-action,
-        .dissertation-list > :is(h1, p),
-        .bib-export {
-            display: none;
-        }
-        .wrap {
-            width: 100%;
-        }
-        .navbar {
-            display: block;
-            min-height: 0;
-            padding-bottom: 6pt;
-        }
-        .brand {
-            gap: 8pt;
-            font-size: 15pt;
-        }
-        .brand .university {
-            display: inline;
-            margin: 0;
-            padding: 0 0 0 8pt;
-            font-size: 10.5pt;
-        }
-        .page {
-            padding: 12pt 0 0;
-        }
-        .page h1,
-        .dissertation-list > h2 {
-            max-width: none;
-            margin-bottom: 8pt;
-            font-size: 21pt;
-        }
-        .publication-header {
-            margin: 0;
-        }
-        h1,
-        h2,
-        h3 {
-            break-after: avoid;
-        }
-        .detail-overview,
-        .publication-header,
-        .catalog,
-        .catalog-rows,
-        .entries,
-        .publication,
-        .sources,
-        .sources a,
-        .paper-actions,
-        .print-only {
-            display: block;
-        }
-        .description p,
-        .metadata,
-        .sources,
-        .result-info {
-            font-size: inherit;
-        }
-        .description p {
-            max-width: none;
-            margin: 2pt 0 0;
-        }
-        a {
-            color: inherit;
-            text-decoration: none;
-        }
-        .paper-actions {
-            margin: 0;
-        }
-        .sources,
-        .description .print-only {
-            margin-top: 5pt;
-            font-size: 9pt;
-            font-weight: 500;
-            text-decoration: none;
-        }
-        :is(.reading-list, .publication-list) .sources a[href^='http']::after,
-        .paper.dissertation .sources a[href^='http']::after,
-        .paper .sources a[href^='http']:not([href^='https://doi.org/'], [href^='https://arxiv.org/abs/'])::after
-        {
-            content: ' ' attr(href);
-        }
-        .citation {
-            margin-top: 14pt;
-            padding-top: 9pt;
-            border-top: 1px solid var(--line);
-        }
-        .citation h2 {
-            margin-bottom: 5pt;
-            font-size: 15pt;
-        }
-        .citation pre {
-            margin: 0;
-            padding: 0;
-            background: none;
-            overflow-wrap: anywhere;
-            font-size: 9pt;
-            line-height: 1.4;
-        }
-        .result-info {
-            display: block;
-            min-height: 0;
-            padding: 0 0 5pt;
-            break-after: avoid;
-        }
-        .publication {
-            padding: 8pt 0;
-            break-inside: avoid;
-        }
-        .publication :is(h2, h3) {
-            font-size: 13pt;
-        }
-        .metadata {
-            margin-bottom: 3pt;
-        }
-        .publication .paper-kind {
-            display: inline;
-            font-size: inherit;
-        }
-        .publication .paper-kind::before {
-            content: ' · ';
-        }
     }
 }

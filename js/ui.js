@@ -1,8 +1,52 @@
-import { h, shallowRef } from 'vue';
+import { computed, h, onMounted, onUnmounted, shallowRef } from 'vue';
 import { normalize } from './catalog.js';
 import { dateText } from './dates.js';
-import { isSiteLink } from './urls.js';
+import { readingLink } from './reading-links.js';
+import { isSiteLink, site } from './urls.js';
 export { imageUrl } from './urls.js';
+
+// A print button can sit outside the catalog it expands, as on a project page.
+export const preparingPrint = shallowRef( false );
+
+// One pair of listeners covers all result rows, including those rendered only for print.
+const browserPrinting = shallowRef( false );
+export const printing = computed( () => browserPrinting.value || preparingPrint.value );
+
+export function usePrintEvents() {
+    const start = () => {
+        browserPrinting.value = true;
+    };
+    const end = () => {
+        browserPrinting.value = false;
+    };
+    onMounted( () => {
+        window.addEventListener( 'beforeprint', start );
+        window.addEventListener( 'afterprint', end );
+    } );
+    onUnmounted( () => {
+        window.removeEventListener( 'beforeprint', start );
+        window.removeEventListener( 'afterprint', end );
+        end();
+    } );
+}
+
+// PDF printers can discard fragments of the current document. Prefer a reading
+// page. For a filter that requires the app, use its other public entry point.
+export function printLink( url ) {
+    if ( !printing.value || !url?.startsWith( '#' ) ) return url;
+    const app = globalThis.location?.pathname?.endsWith( '/index.html' ) ? site : site + 'index.html';
+    return readingLink( url, site, app );
+}
+
+export function downloadText( filename, type, content ) {
+    const anchor = document.createElement( 'a' );
+    const file = URL.createObjectURL( new Blob( [ content ], { type: type + ';charset=utf-8' } ) );
+    anchor.href = file;
+    anchor.download = filename;
+    anchor.click();
+    // Leave the object URL available until the browser starts the download.
+    setTimeout( () => URL.revokeObjectURL( file ), 1000 );
+}
 
 function props( classNameOrProps ) {
     if ( typeof classNameOrProps === 'string' )
@@ -31,7 +75,7 @@ export const groupLinks = ( links ) =>
     element(
         'ul',
         'links',
-        links.map( ( [ label, url ] ) => element( 'li', '', link( label, url ) ) ),
+        links.map( ( [ label, url ] ) => element( 'li', '', link( label, printLink( url ) ) ) ),
     );
 
 export const LinkList = ( { links } ) => groupLinks( links );
@@ -47,14 +91,18 @@ export const DateLabel = ( { date } ) => dateLabel( date );
 export function SearchText( { text, query } ) {
     const terms = normalize( query ).split( ' ' ).filter( Boolean );
     if ( !terms.length ) return text;
-    return text.split( /([\p{L}\p{N}\p{M}]+(?:['’][\p{L}\p{N}\p{M}]+)*)/u ).map( ( part, index ) => {
-        if ( index % 2 === 0 ) return part;
-        const word = normalize( part );
-        const match = terms.some( ( term ) =>
-            term.length === 1 ? term === word : word.startsWith( term ),
-        );
-        return match ? h( 'mark', part ) : part;
-    } );
+    return text
+        .split(
+            /(\bnon[\p{Pd}\s]+local[\p{L}\p{M}]*|[\p{L}\p{N}\p{M}]+(?:['’][\p{L}\p{N}\p{M}]+)*)/iu,
+        )
+        .map( ( part, index ) => {
+            if ( index % 2 === 0 ) return part;
+            const word = normalize( part );
+            const match = terms.some( ( term ) =>
+                term.length === 1 ? term === word : word.startsWith( term ),
+            );
+            return match ? h( 'mark', part ) : part;
+        } );
 }
 
 export const viewerRequest = shallowRef( null );

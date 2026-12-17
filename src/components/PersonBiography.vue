@@ -1,45 +1,33 @@
 <script setup>
 import { computed } from 'vue';
 import { formerMembers } from '../../data/people.js';
-import { phdLabel } from '../../js/catalog.js';
-import { profileLink, publicationReference } from '../../js/directory.js';
+import {
+    academicLinks,
+    BiographyText,
+    profileLink,
+    profilePage,
+    profileRole,
+    publicationReference,
+} from '../../js/directory.js';
 import { SafeLink } from '../../js/ui.js';
+import { site } from '../../js/urls.js';
 import CopyControl from './CopyControl.vue';
 import PersonContact from './PersonContact.vue';
 import PersonPortrait from './PersonPortrait.vue';
+import PrintControl from './PrintControl.vue';
 
 const props = defineProps( {
     person: { type: Object, required: true },
     detail: Boolean,
+    printing: Boolean,
     collection: Array,
 } );
-const permalink = () => new URL( profileLink( props.person ), location.href ).href;
+const permalink = computed( () => new URL( profilePage( props.person ), document.baseURI ).href );
 const former = computed( () => formerMembers.includes( props.person ) );
-const formerRoles = {
-    'PhD Student': 'Former doctoral student',
-    'MS Student': 'Former MS student',
-    'Undergraduate Student': 'Former undergraduate student',
-    'Postdoctoral Researcher': 'Former postdoctoral researcher',
-};
-const role = computed( () => {
-    const person = props.person;
-    if ( person.phdYear ) return phdLabel( person, 'Applied Mathematics PhD' );
-    if ( person.leader ) return 'Group leader';
-    return former.value ? formerRoles[ person.role ] : person.role;
-} );
 const links = computed( () => {
     const { person, detail } = props;
-    const links = [];
-    if ( person.url )
-        links.push( {
-            label: person.leader ? 'Faculty profile' : 'Academic profile',
-            href: person.url,
-        } );
-    if ( detail && person.orcid )
-        links.push( { label: 'ORCID', href: 'https://orcid.org/' + person.orcid } );
-    if ( detail ) {
-        for ( const [ label, href ] of person.links || [] ) links.push( { label, href } );
-    } else {
+    const links = academicLinks( person, detail );
+    if ( !detail ) {
         const papers = publicationReference( person );
         if ( papers ) links.push( papers );
     }
@@ -57,7 +45,7 @@ const links = computed( () => {
             :collection="collection"
         />
         <div class="leader-name">
-            <span class="eyebrow">{{ role }}</span>
+            <span class="eyebrow">{{ profileRole( person ) }}</span>
             <h1 v-if="detail">{{ person.name }}</h1>
             <h2 v-else>
                 <a :href="profileLink( person )">{{ person.name }}</a>
@@ -65,8 +53,9 @@ const links = computed( () => {
             <p v-if="person.academicTitle">{{ person.academicTitle }}</p>
         </div>
         <div class="leader-info">
-            <p v-if="person.detail">{{ person.detail }}</p>
-            <p v-if="person.bio">{{ person.bio }}</p>
+            <p v-for="text in [ person.detail, person.bio ].filter( Boolean )" :key="text">
+                <BiographyText :person="person" :text="text" :root="printing ? site : ''" />
+            </p>
             <PersonContact :person="person" :former="former" />
             <div v-if="links.length || detail" class="profile-links">
                 <SafeLink
@@ -78,7 +67,11 @@ const links = computed( () => {
                 >
                     {{ link.label }}
                 </SafeLink>
-                <CopyControl v-if="detail" label="Copy profile link" :value="permalink" />
+                <template v-if="detail">
+                    <a class="reading-view" :href="permalink">Reading view</a>
+                    <CopyControl label="Copy profile link" :value="permalink" />
+                    <PrintControl>Print summary</PrintControl>
+                </template>
             </div>
         </div>
     </div>

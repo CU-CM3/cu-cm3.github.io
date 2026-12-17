@@ -1,5 +1,6 @@
 <script setup>
 import { publicationLink } from '../../js/bibliography.js';
+import { SearchText, printLink } from '../../js/ui.js';
 import {
     PublicationDescription,
     PublicationMetadata,
@@ -9,6 +10,7 @@ import SavePublication from './SavePublication.vue';
 
 defineProps( {
     paper: { type: Object, required: true },
+    query: { type: String, default: '' },
     tag: { type: String, default: 'h2' },
 } );
 </script>
@@ -18,9 +20,11 @@ defineProps( {
         <PublicationMetadata :paper="paper" />
         <div>
             <component :is="tag">
-                <a :href="publicationLink( paper )">{{ paper.title }}</a>
+                <a :href="printLink( publicationLink( paper ) )"
+                    ><SearchText :text="paper.title" :query="query"
+                /></a>
             </component>
-            <PublicationDescription :paper="paper" />
+            <PublicationDescription :paper="paper" :query="query" />
             <PublicationSources :paper="paper">
                 <slot><SavePublication :paper="paper" /></slot>
             </PublicationSources>

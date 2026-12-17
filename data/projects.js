@@ -15,6 +15,7 @@ export const funders = {
 export const funderId = ( project ) =>
     project.funder || project.sponsor.split( /[- ]/, 1 )[ 0 ].toLowerCase();
 export const projectLink = ( project ) => '#projects/' + project.id;
+export const projectPapersLink = ( project ) => projectLink( project ) + '?papers';
 
 export const projects = [
     {

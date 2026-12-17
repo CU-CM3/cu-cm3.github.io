@@ -10,12 +10,15 @@ import NewsRow from '../components/NewsRow.vue';
 import SectionTitle from '../components/SectionTitle.vue';
 import FigureGrid from '../components/FigureGrid.vue';
 import { ProjectRow } from '../../js/projects.js';
-import { meshPaperId } from '../../js/mesh-shapes.js';
-import { BackLink } from '../../js/ui.js';
+import { meshPath } from '../../js/mesh-shapes.js';
+import { BackLink, printLink } from '../../js/ui.js';
+import { site } from '../../js/urls.js';
+import GroupContact from '../components/GroupContact.vue';
 import PublicationRow from '../components/PublicationRow.vue';
 import VoronoiMesh from '../components/VoronoiMesh.vue';
 
 const latestNews = news.slice( 0, 3 );
+const overviewRows = 1 + Math.max( latestNews.length, areas.length );
 const featuredProjects = projects.filter( ( project ) => project.featured );
 const featuredPaper = publications.find( ( paper ) => paper.featured ) || publications[ 0 ];
 </script>
@@ -28,8 +31,9 @@ const featuredPaper = publications.find( ( paper ) => paper.featured ) || public
                 <div class="eyebrow">{{ group.department }}</div>
                 <h1>{{ group.title }}</h1>
                 <p>
-                    <a :href="'#people/' + lead.id">{{ lead.name }}</a
-                    >, the {{ lead.academicTitle }}, leads the CM³ group at {{ group.university }}.
+                    <a :href="printLink( '#people/' + lead.id )">{{ lead.name }}</a>
+                    leads the CM³ group at {{ group.university }}. He is the
+                    {{ lead.academicTitle }}.
                     {{ group.focus }}
                 </p>
                 <div class="actions">
@@ -38,18 +42,17 @@ const featuredPaper = publications.find( ( paper ) => paper.featured ) || public
                 </div>
             </div>
             <figure class="hero-figure">
-                <VoronoiMesh>
+                <VoronoiMesh v-slot="{ meshLink }">
                     Illustration inspired by
-                    <a
-                        :href="'#publications/' + meshPaperId"
-                        title="Open the paper and change the number of cells"
-                        >Du and Ju (2005)</a
+                    <a :href="printLink( meshPath )">Du and Ju (2005)</a>
+                    <span v-if="meshLink" class="mesh-more">
+                        · <a :href="meshLink">Adjust this mesh</a></span
                     >
                 </VoronoiMesh>
             </figure>
         </div>
     </section>
-    <div class="wrap highlights home-overview">
+    <div class="wrap highlights home-overview" :style="{ '--overview-rows': overviewRows }">
         <section>
             <SectionTitle title="Latest News" label="All news" url="#news" />
             <NewsRow v-for="item in latestNews" :key="item.id" :item="item" />
@@ -74,5 +77,9 @@ const featuredPaper = publications.find( ( paper ) => paper.featured ) || public
             <SectionTitle title="Selected Publication" label="Publications" url="#publications" />
             <PublicationRow :paper="featuredPaper" tag="h3" />
         </section>
+    </div>
+    <div class="print-only overview-contact">
+        <a :href="site">{{ site }}</a>
+        <GroupContact />
     </div>
 </template>

@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import { printLink } from '../../js/ui.js';
 import { dissertationLink } from '../../data/dissertations.js';
 import { researcherById } from '../../data/people.js';
 
@@ -16,10 +17,10 @@ const url = computed( () => 'https://doi.org/' + props.thesis.doi );
         <span class="metadata">{{ thesis.year }}</span>
         <div>
             <h3>
-                <a :href="dissertationLink( thesis )">{{ thesis.title }}</a>
+                <a :href="printLink( dissertationLink( thesis ) )">{{ thesis.title }}</a>
             </h3>
             <p v-if="showAuthor">
-                <a :href="'#people/' + person.id">{{ person.name }}</a>
+                <a :href="printLink( '#people/' + person.id )">{{ person.name }}</a>
             </p>
             <div class="sources">
                 <a :href="url" :aria-label="'DOI ' + thesis.doi + ' in Academic Commons'"

@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { figureLink, gallery, gallerySections } from '../../data/gallery.js';
+import { figurePage } from '../../js/research.js';
 import { matchingGalleryGroups } from '../../js/gallery-filter.js';
 import { searchSequence } from '../../js/search.js';
 import { BackLink, openViewer } from '../../js/ui.js';
@@ -102,6 +103,7 @@ const permalink = computed( () => new URL( figureLink( props.figure ), location.
                     </figcaption>
                 </figure>
                 <div class="figure-tools">
+                    <a :href="figurePage( figure )">Reading view</a>
                     <CopyControl label="Copy link" :value="permalink" />
                     <button
                         v-if="figure.alternate"

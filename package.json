@@ -20,7 +20,9 @@
     },
     "devDependencies": {
         "@vitejs/plugin-vue": "6.0.3",
+        "@vue/compiler-dom": "3.5.26",
         "acorn": "8.15.0",
+        "fflate": "0.8.3",
         "image-size": "2.1.0",
         "prettier": "3.6.2",
         "vite": "7.3.6"

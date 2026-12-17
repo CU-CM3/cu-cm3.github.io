@@ -23,7 +23,10 @@ const collaborations = [
     </div>
     <div v-else class="wrap page research-overview">
         <BackLink />
-        <h1>Research</h1>
+        <div class="reader-heading">
+            <h1>Research</h1>
+            <div class="reader-actions"><a href="./research/">Reading view</a></div>
+        </div>
         <ResearchTabs active="#research" />
         <p class="lede">{{ group.overview[ 0 ] }}</p>
         <div class="area-list">
@@ -45,10 +48,11 @@ const collaborations = [
                     >.
                 </p>
                 <p>
-                    For postdoctoral research opportunities, contact
+                    To ask about postdoctoral research, contact
                     <a :href="'mailto:' + lead.email">{{ lead.name }}</a
-                    >, {{ lead.academicTitle }}. AFOSR, the National Science Foundation and the
-                    Department of Energy supported past projects.
+                    >, {{ lead.academicTitle }}. The Air Force Office of Scientific Research, the
+                    National Science Foundation and the Department of Energy supported past
+                    projects.
                 </p>
                 <a href="#resources" class="arrow">Student and postdoctoral resources</a>
             </section>

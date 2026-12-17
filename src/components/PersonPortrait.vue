@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { portraitsInList } from '../../js/directory.js';
+import { portraitInitials, portraitsInList } from '../../js/directory.js';
 import { openPortrait } from '../../js/ui.js';
 import SiteImage from './SiteImage.vue';
 
@@ -17,10 +17,7 @@ function viewPortrait( event ) {
     event.currentTarget.focus( { preventScroll: true } );
     openPortrait( person, collection && portraitsInList( collection ) );
 }
-const initials = computed( () => {
-    const parts = props.person.name.trim().split( /\s+/ );
-    return ( parts[ 0 ][ 0 ] + ( parts.length > 1 ? parts.at( -1 )[ 0 ] : '' ) ).toUpperCase();
-} );
+const initials = computed( () => portraitInitials( props.person ) );
 </script>
 
 <template>

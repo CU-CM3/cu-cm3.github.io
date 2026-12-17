@@ -1,9 +1,12 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
-import { findResults, inSection, searchIndex } from '../../js/search.js';
+import { catalogResult, findResults, inSection, searchIndex } from '../../js/search.js';
+import { resolveReference } from '../../js/references.js';
 import { SearchText } from '../../js/ui.js';
+import { focusLinkedSection } from '../navigation.js';
 import SiteMapLinks from './SiteMapLinks.vue';
 
+const emit = defineEmits( [ 'follow' ] );
 const dialog = ref( null );
 const input = ref( null );
 const list = ref( null );
@@ -35,6 +38,7 @@ const batch = 15;
 const limit = ref( batch );
 const index = computed( searchIndex );
 const text = computed( () => query.value.trim() );
+const reference = computed( () => resolveReference( text.value ) );
 const showMap = computed( () => !text.value && !scope.value );
 const matches = computed( () => {
     if ( showMap.value ) return [];
@@ -52,20 +56,13 @@ const visible = computed( () =>
 );
 const otherCount = computed( () => ( rows.value.length ? 0 : matches.value.length ) );
 const remaining = computed( () => Math.max( 0, rows.value.length - limit.value ) );
-const catalog = computed( () => {
-    const section = scope.value || 'publications';
-    if ( ![ 'publications', 'projects', 'news' ].includes( section ) ) return;
-    const count = inSection( rows.value, section ).length;
-    if ( !count || ( !scope.value && count <= 6 ) ) return;
-    const query = text.value ? '?' + new URLSearchParams( { q: text.value } ) : '';
-    const noun = { publications: 'publication', projects: 'project', news: 'news item' }[ section ];
-    const label = count === 1 ? 'View in ' + section : 'View all ' + count + ' ' + noun + 's';
-    return { label, href: '#' + section + query };
-} );
+const catalog = computed( () => catalogResult( scope.value, text.value, rows.value ) );
 const count = computed( () =>
     showMap.value
         ? 'Site map'
-        : rows.value.length + ( rows.value.length === 1 ? ' result' : ' results' ),
+        : reference.value && rows.value.length
+          ? '1 matching reference'
+          : rows.value.length + ( rows.value.length === 1 ? ' result' : ' results' ),
 );
 
 // The map groups links by section. Keyboard navigation follows their document order.
@@ -195,25 +192,26 @@ function follow( event ) {
     if ( !anchor ) return;
     const hash = anchor.hash;
     const resultIndex = resultLinks().indexOf( anchor );
-    const label = rows.value[ resultIndex ]?.label;
+    const row = rows.value[ resultIndex ];
+    const label = row?.label;
     if ( hash === location.hash ) {
         forgetResults();
     } else {
-        const searchResults = {
+        emit( 'follow', anchor, {
             query: query.value,
             scope: scope.value,
             limit: limit.value,
             scrollTop: list.value.scrollTop,
             resultIndex,
-        };
-        history.replaceState( { ...history.state, searchResults }, '' );
+        } );
     }
     dialog.value.close();
-    if ( !label && hash !== location.hash ) return;
+    if ( ( !label || row?.href ) && hash !== location.hash ) return;
     // A visitor or resource can share a destination page with other results.
     const focusResult = async () => {
         await nextTick();
         if ( location.hash !== hash ) return;
+        if ( row?.href && focusLinkedSection( document.querySelector( 'main' ) ) ) return;
         const result = Array.from(
             document.querySelectorAll(
                 'main h1, main h2, main h3, main summary, main a, main .schedule-topic strong, main .schedule-date time',
@@ -279,7 +277,7 @@ onUnmounted( () => {
                 autocorrect="off"
                 enterkeyhint="go"
                 aria-label="Search the website"
-                placeholder="Name, topic, title or DOI"
+                placeholder="Name, topic, DOI, citation or link"
                 autofocus
             />
             <div class="search-scope select-wrap">
@@ -304,11 +302,11 @@ onUnmounted( () => {
         <div ref="list" class="search-list" @click="follow">
             <SiteMapLinks v-if="showMap" />
             <div v-else id="results">
-                <a v-for="row in visible" :key="row.url + row.label" :href="row.url">
+                <a v-for="row in visible" :key="row.url + row.label" :href="row.href || row.url">
                     <small>{{ row.type }}</small>
-                    <SearchText :text="row.label" :query="text" />
+                    <SearchText :text="row.label" :query="reference || row.href ? '' : text" />
                     <small v-if="row.detail" class="result-detail">
-                        <SearchText :text="row.detail" :query="text" />
+                        <SearchText :text="row.detail" :query="reference || row.href ? '' : text" />
                     </small>
                 </a>
                 <template v-if="!rows.length">

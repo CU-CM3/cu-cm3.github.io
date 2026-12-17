@@ -32,7 +32,8 @@ export const people = [
         academicTitle: 'Chu Assistant Professor',
         image: 'people/qihao-ye.webp',
         ...photoProfile( 'https://yee172.com/' ),
-        bio: 'Ye’s research spans numerical analysis, scientific computing and machine learning. He develops computational methods for PDEs, nonlocal models, stochastic dynamics and data-driven inference. He also studies how AI can accelerate mathematical research. Ye joined CM³ in 2026 after earning his PhD in mathematics at UC San Diego under the supervision of Prof. Xiaochuan Tian.',
+        mentions: [ 'xiaochuan-tian' ],
+        bio: 'Ye’s research spans numerical analysis, scientific computing and machine learning. He develops computational methods for PDEs, nonlocal models, stochastic dynamics and data-driven inference. He also studies how AI can accelerate mathematical research. Ye earned his PhD in mathematics at UC San Diego under the supervision of Prof. Xiaochuan Tian. He joined CM³ in 2026.',
     },
     {
         id: 'baoming-shi',
@@ -40,7 +41,8 @@ export const people = [
         name: 'Baoming Shi',
         role: 'Postdoctoral Researcher',
         image: 'people/baoming-shi.webp',
-        bio: 'Shi develops algorithms to find saddle points on energy landscapes. These points help explain how physical systems move between stable states. Before joining CM³ in 2025, Shi earned a PhD in mathematics at Peking University under Prof. Lei Zhang.',
+        mentions: [ 'lei-zhang' ],
+        bio: 'Shi develops algorithms to find saddle points on energy landscapes. These points help explain how physical systems move between stable states. Shi earned a PhD in mathematics at Peking University under Prof. Lei Zhang. Shi joined CM³ in 2025.',
     },
     {
         id: 'tian-yi-zhou',
@@ -79,6 +81,7 @@ export const people = [
         name: 'Jin Hu',
         role: 'MS Student',
         image: 'people/jin-hu.webp',
+        mentions: [ 'qiang-du' ],
         bio: 'Hu is a master’s student at Columbia University and a member of Qiang Du’s Computational Mathematics and Multiscale Modeling group.',
     },
     {
@@ -99,7 +102,7 @@ export const people = [
     {
         id: 'edith-jin-zhang',
         phdYear: 2025,
-        publishedAs: [ 'Edith Zhang' ],
+        publishedAs: [ 'Edith Zhang', 'Edith J. Zhang' ],
         alumnus: true,
         newsId: 'edith-defended-thesis',
         name: 'Edith Jin Zhang',
@@ -183,6 +186,7 @@ export const people = [
         email: '',
         office: '',
         url: 'https://fulbrightscholars.org/grantee/jacek-aleksander-gruca',
+        mentions: [ 'qiang-du' ],
         bio: 'Qiang Du hosted Gruca at Columbia through the Fulbright Scholar Program.',
     },
     {
@@ -199,6 +203,7 @@ export const people = [
     },
     {
         id: 'neel-vinod-rakholia',
+        columbiaGraduate: true,
         links: [
             [
                 'Columbia Egleston Scholars',
@@ -285,6 +290,7 @@ export const alumni = [
                 'https://faculty.ustc.edu.cn/yxu/en/zdylm/987554/list/index.htm',
             ],
         ],
+        mentions: [ 'qiang-du' ],
         bio: 'Yu analyzed and simulated nonlocal conservation laws. In these models, the range of interactions varies from point to point. Yan Xu and Qiang Du supervised this research.',
     },
     {
@@ -345,6 +351,7 @@ export const alumni = [
         phdInstitution: pennState,
         url: 'https://sites.google.com/view/yanping-ma',
         links: [ genealogyLink( 156780 ) ],
+        mentions: [ 'qiang-du' ],
         bio: 'Ma modeled how cells of different types form clusters and studied how to estimate the model parameters. Qiang Du and Cheng Dong co-supervised the research.',
     },
     {
@@ -471,6 +478,7 @@ export const alumni = [
         phdInstitution: 'Iowa State University',
         url: 'https://hillhawk74.github.io/homepage/',
         links: [ genealogyLink( 78820 ) ],
+        mentions: [ 'qiang-du' ],
         bio: 'Ju studied probabilistic and parallel algorithms for computing centroidal Voronoi tessellations. Max Gunzburger and Qiang Du co-supervised the research.',
     },
     {
@@ -572,6 +580,7 @@ export const alumni = [
     {
         id: 'brandon-chabaud',
         name: 'Brandon Chabaud',
+        mentions: [ 'qiang-du' ],
         detail: 'Chabaud earned his PhD at the University of Minnesota in 2009 for his work on polymer gels. From 2009 to 2011, he studied regional ocean models with Qiang Du at Penn State. He later joined Los Alamos National Laboratory.',
         links: [
             [
@@ -594,26 +603,38 @@ export const alumni = [
     },
 ];
 
-// A PhD supervised by Qiang Du takes precedence over other roles.
-const doctoralIds = new Set( dissertations.map( ( thesis ) => thesis.person ) );
-const profiles = new Map();
-for ( const record of [ ...alumni, ...people ] ) {
-    if ( record.phdYear || record.role === 'PhD Student' ) doctoralIds.add( record.id );
-    const profile = { ...profiles.get( record.id ), ...record };
-    if ( doctoralIds.has( record.id ) ) profile.role = 'PhD Student';
-    profiles.set( record.id, profile );
+function publicDirectory() {
+    // A PhD supervised by Qiang Du takes precedence over other roles.
+    const columbiaPhDs = new Set( dissertations.map( ( thesis ) => thesis.person ) );
+    const doctoralIds = new Set( columbiaPhDs );
+    const profiles = new Map();
+    for ( const record of [ ...alumni, ...people ] ) {
+        if ( record.phdYear || record.role === 'PhD Student' ) doctoralIds.add( record.id );
+        const profile = { ...profiles.get( record.id ), ...record };
+        if ( doctoralIds.has( record.id ) ) profile.role = 'PhD Student';
+        profiles.set( record.id, profile );
+    }
+
+    // The main directory determines current status when someone also has a past appointment.
+    const members = people
+        .filter( ( person ) => !person.alumnus )
+        .map( ( person ) => profiles.get( person.id ) );
+    for ( const member of members ) profiles.delete( member.id );
+
+    // Keep both source records intact. Only Columbia graduates have public alumni biographies.
+    const formerMembers = Array.from( profiles.values(), ( person ) => {
+        const graduate = columbiaPhDs.has( person.id ) || person.columbiaGraduate;
+        const { bio, detail, mentions, ...identity } = person;
+        return { role: 'Postdoctoral Researcher', ...( graduate ? person : identity ) };
+    } );
+    return { members, formerMembers };
 }
 
-// The main directory determines current status when a person also has a past appointment.
-export const members = people
-    .filter( ( person ) => !person.alumnus )
-    .map( ( person ) => profiles.get( person.id ) );
+// Embed only public profiles in the production bundle. In development, use the live records.
+export const { members, formerMembers } = import.meta.env?.PROD
+    ? import.meta.env.PEOPLE_DIRECTORY
+    : publicDirectory();
 export const lead = members.find( ( person ) => person.leader );
-for ( const member of members ) profiles.delete( member.id );
-export const formerMembers = [ ...profiles.values() ].map( ( person ) => ( {
-    role: 'Postdoctoral Researcher',
-    ...person,
-} ) );
 export const researchers = [ ...members, ...formerMembers ];
 export const researcherById = new Map( researchers.map( ( person ) => [ person.id, person ] ) );
 

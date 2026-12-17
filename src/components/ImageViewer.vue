@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { profileLink } from '../../js/directory.js';
+import { newsLink } from '../../js/news-archive.js';
 import { imageUrl, loadedViewerImage, viewerRequest } from '../../js/ui.js';
 import ImageSource from './ImageSource.vue';
 import SiteImage from './SiteImage.vue';
@@ -109,10 +110,17 @@ function restoreCenter() {
 }
 
 onMounted( () => {
+    if ( typeof ResizeObserver !== 'function' ) {
+        window.addEventListener( 'resize', restoreCenter );
+        return;
+    }
     observer = new ResizeObserver( restoreCenter );
     observer.observe( stage.value );
 } );
-onBeforeUnmount( () => observer.disconnect() );
+onBeforeUnmount( () => {
+    observer?.disconnect();
+    window.removeEventListener( 'resize', restoreCenter );
+} );
 
 async function zoom( to, point ) {
     if ( to === level.value || to < 0 || to >= levels.length || !ratio.value ) return;
@@ -214,6 +222,7 @@ function shortcut( event ) {
         :class="{
             'portrait-viewer': portrait,
             'portrait-series': portrait && photos.length > 1,
+            'news-viewer': photo?.story,
         }"
         :aria-label="portrait ? 'Portrait of ' + portrait.name : 'Image viewer'"
         @close="releaseImage"
@@ -222,7 +231,9 @@ function shortcut( event ) {
         @touchend.passive="finishSwipe"
         @touchcancel.passive="swipe = null"
     >
-        <figure :class="{ 'viewer-side-controls': portrait || ( ratio && ratio < 2 ) }">
+        <figure
+            :class="{ 'viewer-side-controls': portrait || photo?.story || ( ratio && ratio < 2 ) }"
+        >
             <div class="viewer-tools">
                 <button
                     v-if="preview"
@@ -320,24 +331,35 @@ function shortcut( event ) {
                     />
                 </button>
             </div>
-            <div class="controls" :hidden="photos.length <= 1">
-                <button
-                    id="previous"
-                    aria-label="Previous image"
-                    aria-keyshortcuts="ArrowLeft"
-                    @click="step( -1 )"
+            <div class="controls" :hidden="photos.length <= 1 && !photo?.story">
+                <template v-if="photos.length > 1">
+                    <button
+                        id="previous"
+                        aria-label="Previous image"
+                        aria-keyshortcuts="ArrowLeft"
+                        @click="step( -1 )"
+                    >
+                        ←
+                    </button>
+                    <span>{{ index + 1 }} / {{ photos.length }}</span>
+                    <button
+                        id="next"
+                        aria-label="Next image"
+                        aria-keyshortcuts="ArrowRight"
+                        @click="step( 1 )"
+                    >
+                        →
+                    </button>
+                </template>
+                <a
+                    v-if="photo?.story"
+                    class="viewer-story"
+                    :href="newsLink( photo.story )"
+                    :data-story-image="photo.index"
+                    :aria-label="'Read story, ' + photo.story.title"
+                    :title="photo.story.title"
+                    >Read story</a
                 >
-                    ←
-                </button>
-                <span>{{ index + 1 }} / {{ photos.length }}</span>
-                <button
-                    id="next"
-                    aria-label="Next image"
-                    aria-keyshortcuts="ArrowRight"
-                    @click="step( 1 )"
-                >
-                    →
-                </button>
             </div>
             <figcaption id="viewer-caption" aria-live="polite">
                 <span>

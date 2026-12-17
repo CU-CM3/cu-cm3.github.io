@@ -6,14 +6,13 @@ select:enabled {
     cursor: pointer;
 }
 @media screen {
-    :where(.hero-figure figcaption, .grant-facts) a {
+    .hero-figure figcaption a {
         display: inline-block;
         max-width: 100%;
     }
     /* Leave space between links when several sources wrap onto the next line. */
-    :where(.sources, .save-control, .record-steps, .foot-base, .profile-links, .member-section) > a,
-    :where(.hero-figure figcaption, .grant-facts, .section-title) a,
-    .figure-detail > a.metadata {
+    :where(.record-steps, .profile-links, .member-section) > a,
+    .hero-figure figcaption a {
         min-height: 28px;
         align-content: center;
     }
@@ -61,11 +60,12 @@ footer a:active {
     }
     #menu a[aria-current],
     #menu a:hover,
-    a.primary:hover {
+    .tabs [aria-current],
+    .primary:hover {
         text-decoration: underline;
     }
-    a.primary {
-        border: 1px solid LinkText;
+    .primary {
+        border: 1px solid currentColor;
     }
 }
 @media print {
@@ -118,7 +118,7 @@ button.photo {
 .mesh-controls .mesh-trace[aria-pressed='true']:active {
     background: #073c76;
 }
-a.primary:active {
+.primary:active {
     background: #062d59;
 }
 #open-tour:active,
@@ -134,6 +134,12 @@ a.primary:active {
             text-decoration-color 120ms,
             box-shadow 180ms,
             scale 160ms ease-out;
+    }
+    /* Switch the label and background together when a button changes state. */
+    :where(button[aria-pressed], button[aria-disabled]) {
+        transition:
+            border-color 120ms,
+            box-shadow 180ms;
     }
     .brand img,
     #menu a::after,
@@ -214,37 +220,34 @@ a.primary:active {
         transition-duration: 70ms;
     }
 }
-@media screen and (any-pointer: coarse) {
-    .foot-columns a,
+/* Keep a full row clickable for standalone actions. Leave links in prose inline. */
+@media screen {
     main .links a,
-    .record-steps a,
-    .figure-steps a,
     .figure-detail > a.metadata,
-    .hero-figure figcaption a,
-    .news-heading .sources a,
     main a.arrow,
-    .page > .back,
-    .past-contact summary {
+    .page > .back {
         min-height: 44px;
         align-content: center;
     }
     .page > .back {
         align-items: center;
+        margin-bottom: 1rem;
     }
-    main .links a,
-    .foot-columns a {
+    main .links a {
         display: inline-block;
         max-width: 100%;
     }
-    .foot-columns section > a {
-        display: block;
-        width: fit-content;
-    }
-    main .links li,
-    .foot-columns .links li {
+    main .links li {
         margin-block: 0;
     }
-    .foot-base {
-        row-gap: 0;
+}
+@media screen and (any-pointer: coarse) {
+    .record-steps a,
+    .figure-steps a,
+    .hero-figure figcaption a,
+    .news-heading .sources a,
+    .past-contact summary {
+        min-height: 44px;
+        align-content: center;
     }
 }

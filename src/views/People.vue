@@ -17,11 +17,12 @@ import {
     currentProfiles,
     memberRoles,
     portraitOwner,
+    profileCatalog,
     recentGraduates,
     recentWork,
     roleFilter,
 } from '../../js/directory.js';
-import { peopleTabs } from '../../js/sections.js';
+import { collaborationsPage, peopleTabs } from '../../js/sections.js';
 import BibliographyDownload from '../components/BibliographyDownload.vue';
 import { BackLink, SafeLink } from '../../js/ui.js';
 import CopyControl from '../components/CopyControl.vue';
@@ -31,6 +32,7 @@ import SectionTitle from '../components/SectionTitle.vue';
 import PersonBiography from '../components/PersonBiography.vue';
 import PersonHeading from '../components/PersonHeading.vue';
 import PersonPortrait from '../components/PersonPortrait.vue';
+import ProfileIndex from '../components/ProfileIndex.vue';
 import MemberGroups from '../components/MemberGroups.vue';
 import DissertationRow from '../components/DissertationRow.vue';
 import DissertationDetail from './DissertationDetail.vue';
@@ -56,12 +58,38 @@ const roleOptions = [ [ '', roleFilter.label ], ...roleFilter.options ];
         <h1>Profile not found</h1>
         <a href="#people" class="arrow">Browse the directory</a>
     </div>
-    <div v-else class="wrap page" :class="{ 'dissertation-list': id === 'dissertations' }">
+    <div
+        v-else
+        class="wrap page"
+        :class="{ 'dissertation-list': id === 'dissertations', 'profile-list': id === 'directory' }"
+    >
         <BackLink />
         <h1>People</h1>
         <SectionTabs class="people-tabs" :items="peopleTabs" :active="path" />
+        <template v-if="id === 'directory'">
+            <p class="directory-intro">
+                Search names, research topics, dissertations and publications. You can also
+                <a href="./people/">browse profiles by last name</a>.
+            </p>
+            <RecordCatalog
+                class="profile-index"
+                name="profile"
+                v-bind="profileCatalog"
+                printable
+                search-label="Search profiles and titles"
+                placeholder="Name, topic or school"
+            >
+                <template #action-label>Share or print</template>
+                <template #action
+                    ><CopyControl label="Copy list link" :value="currentUrl"
+                /></template>
+                <template #results="{ items, search }">
+                    <ProfileIndex :people="items" :search="search" />
+                </template>
+            </RecordCatalog>
+        </template>
         <RecordCatalog
-            v-if="id === 'alumni'"
+            v-else-if="id === 'alumni'"
             class="alumni-directory"
             name="profile"
             v-bind="alumniCatalog"
@@ -97,8 +125,12 @@ const roleOptions = [ [ '', roleFilter.label ], ...roleFilter.options ];
         <template v-else-if="id === 'dissertations'">
             <h2>Doctoral dissertations</h2>
             <p>
-                Columbia University dissertations appear in order of citation year, newest first.
-                Select a title for details and citations. The DOI opens Academic Commons.
+                This list shows Columbia dissertations by citation year, newest first. Select a
+                title to view the citation. Select the DOI to read the dissertation in Academic
+                Commons.
+                <a href="./bibliography.html#dissertations"
+                    >View dissertations in the full bibliography.</a
+                >
             </p>
             <RecordCatalog
                 name="dissertation"
@@ -117,13 +149,18 @@ const roleOptions = [ [ '', roleFilter.label ], ...roleFilter.options ];
             </RecordCatalog>
         </template>
         <template v-else-if="id === 'visitors' || id === 'collaborators'">
-            <h2>
-                {{
-                    id === 'visitors'
-                        ? 'Visiting scientists and students'
-                        : 'Collaborating institutions'
-                }}
-            </h2>
+            <div class="reader-heading">
+                <h2>
+                    {{
+                        id === 'visitors'
+                            ? 'Visiting scientists and students'
+                            : 'Collaborating institutions'
+                    }}
+                </h2>
+                <div class="reader-actions">
+                    <a :href="collaborationsPage + '#' + id">Reading view</a>
+                </div>
+            </div>
             <a v-if="id === 'collaborators'" :href="jointProjects" class="arrow"
                 >Joint research projects</a
             >
