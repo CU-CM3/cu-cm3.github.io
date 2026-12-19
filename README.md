@@ -100,8 +100,8 @@ In the image viewer, select a detail to zoom in. Drag to pan.
 
 ## 3D tour
 
-Select **3D tour** to open the room map or enter the current section’s room. Drag to rotate the room. Select an exhibit for details or **All rooms** to return to the map.
+Select **3D tour** to open the campus map or visit the location for the current section. Drag to rotate the view. Select an exhibit for details or **Campus map** to return to the map.
 
-The site loads Three.js when you enter a room. The [WebP previews](src/tour/previews/) show both views of each room without WebGL 2.
+The site loads Three.js when you enter a location. The [WebP previews](src/tour/previews/) show four views of each location without WebGL 2.
 
 Edit [rooms.js](src/tour/rooms.js) to change exhibits and [interiors.js](src/tour/interiors.js) to change room layouts.

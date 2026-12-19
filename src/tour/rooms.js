@@ -9,6 +9,8 @@ import { byline, publicationLink, venue } from '../../js/bibliography.js';
 import { dateText } from '../../js/dates.js';
 import { currentProfiles, portraitsInList, profileLink } from '../../js/directory.js';
 import { sections } from '../../js/sections.js';
+import { officeAddress, officeContact } from './contact.js';
+import { corners } from './view.js';
 import {
     archive,
     program,
@@ -25,6 +27,7 @@ const dates = semesters.reduce( ( sum, term ) => sum + term.entries.length, 0 );
 const members = portraitsInList( currentProfiles );
 const story = ( id ) => news.find( ( item ) => item.id === id );
 const graduation = story( 'graduation-celebtration' );
+const workshop = story( 'cm3-host-sdaml' );
 const reception = graduation.images.find( ( [ file ] ) => file === 'news/With-Shifu_0.webp' );
 const talk = seminarDates().find( ( entry ) => entry.date === '2016-08-15' && entry.speaker );
 const paths = gallerySections.find( ( section ) => section.id === 'transition-states' );
@@ -38,17 +41,21 @@ function illustrations( ...ids ) {
 }
 
 function publicationExhibit( title, paper ) {
+    const board = [ paper.title, byline( paper ), venue( paper ) ];
     return {
         title,
-        text: paper.title + '. ' + byline( paper ) + '. ' + venue( paper ),
+        board,
+        text: board.join( '. ' ),
         links: [ [ 'Publication details', publicationLink( paper ) ] ],
     };
 }
 
 function storyExhibit( item, title = item.title ) {
+    const date = dateText( item.date );
     return {
         title,
-        text: [ dateText( item.date ), item.paragraphs[ 0 ] ].filter( Boolean ).join( ' · ' ),
+        date,
+        text: [ date, item.paragraphs[ 0 ] ].filter( Boolean ).join( ' · ' ),
         photos: item.images,
         links: [ [ 'Read the story', '#news/' + item.id ] ],
     };
@@ -57,6 +64,9 @@ function storyExhibit( item, title = item.title ) {
 // The guide and the displays in the room use the same photographs and captions.
 const displays = {
     home: {
+        location: 'Living room',
+        setting:
+            'A model of a Voronoi mesh sits on the coffee table between a sofa and an armchair.',
         summary: group.title + ' at ' + group.university + '. ' + group.focus,
         east: {
             title: 'How the emblem unfolds',
@@ -89,6 +99,9 @@ const displays = {
         ],
     },
     research: {
+        location: 'Modeling lab',
+        setting:
+            'Three researchers work at computers near a model of an energy landscape. A fourth stands beside the server rack.',
         summary: group.overview[ 0 ],
         east: {
             title: paths.title,
@@ -123,6 +136,9 @@ const displays = {
         } ) ),
     },
     people: {
+        location: 'Low Library steps',
+        setting:
+            'Groups of people gather on a circular plaza. Graduates in blue gowns stand in the center.',
         portraits: members.slice( 0, 8 ).map( ( person ) => person.image ),
         summary: lead.name + ' leads the group in ' + group.department + ' at Columbia.',
         east: {
@@ -166,6 +182,8 @@ const displays = {
         ],
     },
     publications: {
+        location: 'Reading nook',
+        setting: 'Bookshelves and journal covers surround a reading table with an open book.',
         summary:
             'Browse ' +
             publications.length +
@@ -198,12 +216,18 @@ const displays = {
         ],
     },
     news: {
+        location: 'Newsroom',
+        setting:
+            'Four monitors show the latest stories. Turn the view to see the posters on both sides of the whiteboard.',
         summary: 'Awards, graduations and research news from the group.',
         east: storyExhibit( story( 'idc-award' ), 'Digital Twin NYC' ),
         south: storyExhibit( story( 'zirui-defended-thesis' ), 'Zirui Xu’s gyroid simulation' ),
         exhibits: news.slice( 0, 3 ).map( ( item ) => storyExhibit( item ) ),
     },
     seminars: {
+        location: 'Seminar room',
+        setting:
+            'A speaker stands beside the projection screen. Three rows of desks face the lectern. A student in the back row raises a hand.',
         summary: seminar.description,
         east: {
             title: 'Local and nonlocal diffusion',
@@ -259,12 +283,21 @@ const displays = {
         ],
     },
     contact: {
+        location: 'Professor Du’s office',
+        setting:
+            'Two green armchairs face a long desk beside a frosted glass door. Bookshelves flank the standing desk and window.',
         summary: lead.name + ', ' + lead.academicTitle + ' at ' + group.university + '.',
         east: {
             title: 'Inside the Mudd Building',
-            text: story( 'cm3-host-sdaml' ).images[ 0 ][ 1 ],
-            photos: story( 'cm3-host-sdaml' ).images,
-            links: [ [ 'Workshop at the institute', '#news/cm3-host-sdaml' ] ],
+            text: workshop.images[ 0 ][ 1 ],
+            photos: workshop.images,
+            board: [
+                group.university,
+                'Mudd Building',
+                'Data Science Institute',
+                workshop.images[ 0 ][ 3 ].label,
+            ],
+            links: [ [ 'Workshop at the institute', '#news/' + workshop.id ] ],
         },
         south: {
             title: 'Columbia affiliations',
@@ -275,18 +308,15 @@ const displays = {
         exhibits: [
             {
                 title: 'Office address',
-                text: group.address.join( ', ' ),
-                links: [ [ 'Mudd Building map and accessibility', group.building ] ],
+                office: officeAddress,
+                board: group.address,
+                slideshow: true,
+                photos: [ meeting.photo, groupLunch.photo, reception, seminar.photo ],
             },
             {
                 title: 'Email and phone',
-                text: 'Contact ' + lead.name + '.',
-                slideshow: true,
-                photos: [ meeting.photo, groupLunch.photo, reception, seminar.photo ],
-                links: [
-                    [ lead.email, 'mailto:' + lead.email ],
-                    [ group.phone, 'tel:+1' + group.phone.replace( /\D/g, '' ) ],
-                ],
+                office: officeContact,
+                board: [ lead.name, lead.email, group.phone ],
             },
             {
                 title: 'Group leader',
@@ -328,16 +358,16 @@ const previews = import.meta.glob( './previews/*.webp', {
 // Keep the tour in the same order as the site map. Every section retains its original URL.
 export const rooms = sections.map( ( [ name, href, pages = [] ] ) => {
     const id = href.slice( 1 );
-    const preview = previews[ './previews/room-' + id + '.webp' ];
-    const opposite = previews[ './previews/back-' + id + '.webp' ];
+    const stills = {};
+    for ( const { name } of corners )
+        stills[ name ] = previews[ './previews/' + name + '-' + id + '.webp' ];
     const { exhibits, east, south, ...display } = displays[ id ];
     return {
         id,
         name,
         href,
         pages,
-        preview,
-        opposite,
+        stills,
         ...display,
         exhibits: exhibits.map( exhibit ),
         east: exhibit( east ),
@@ -345,24 +375,18 @@ export const rooms = sections.map( ( [ name, href, pages = [] ] ) => {
     };
 } );
 
-// A worker cannot decode an SVG in every browser. Rasterize the site's emblem
-// once, at room entry, and reuse the same enamel badge on the wall and lectern.
-async function badge() {
+// Some workers cannot decode SVG. Draw the mark at twice its native size
+// so the wall painting stays sharp when a visitor zooms in.
+async function emblemImage() {
     const image = new Image();
     image.src = new URL( '../../img/cm3.svg', import.meta.url ).href;
     await image.decode();
     const canvas = document.createElement( 'canvas' );
-    canvas.width = canvas.height = 512;
+    canvas.width = image.naturalWidth * 2;
+    canvas.height = image.naturalHeight * 2;
     const ctx = canvas.getContext( '2d' );
-    ctx.beginPath();
-    ctx.arc( 256, 256, 249, 0, 2 * Math.PI );
-    ctx.fillStyle = '#fffdf5';
-    ctx.fill();
-    ctx.lineWidth = 10;
-    ctx.strokeStyle = '#e9bd72';
-    ctx.stroke();
-    ctx.drawImage( image, 54, 47, 404, 418 );
-    return ctx.getImageData( 0, 0, 512, 512 );
+    ctx.drawImage( image, 0, 0, canvas.width, canvas.height );
+    return ctx.getImageData( 0, 0, canvas.width, canvas.height );
 }
 
 // Only send the worker the files used in the models. Keep captions in the guide.
@@ -375,20 +399,23 @@ export async function roomModels() {
             files.set( file, new URL( thumbnailUrl( file ) || imageUrl( file ), document.baseURI ).href );
         return file;
     }
-    function wall( { photos, board } ) {
-        return { files: photos?.map( ( [ file ] ) => path( file ) ), board };
+    function wall( { photos, board, title, date } ) {
+        return { files: photos?.map( ( [ file ] ) => path( file ) ), board, title, date };
     }
     const models = rooms.map( ( { id, exhibits, portraits = [], east, south } ) => ( {
         id,
         portraits: portraits.map( path ),
         east: wall( east ),
         south: wall( south ),
-        exhibits: exhibits.map( ( { file, photos, slideshow }, index ) => ( {
+        exhibits: exhibits.map( ( { file, photos, slideshow, title, date, board } ) => ( {
             file: path( file ),
+            title,
+            date,
+            board,
+            photos: id === 'news' ? photos?.map( ( [ file ] ) => path( file ) ) : undefined,
             slides: slideshow && photos?.map( ( [ file ] ) => path( file ) ),
-            reverse: id === 'news' && index === 1 && path( photos?.[ 1 ]?.[ 0 ] ),
         } ) ),
     } ) );
     // A missing emblem should not disable the rest of the tour.
-    return { rooms: models, files, emblem: await badge().catch( () => null ) };
+    return { rooms: models, files, emblem: await emblemImage().catch( () => null ) };
 }

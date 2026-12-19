@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 200" preserveAspectRatio="none">
+    <defs>
+        <linearGradient id="sky" x2="0" y2="1">
+            <stop stop-color="#cde9ff" />
+            <stop offset=".8125" stop-color="#f5fbff" />
+        </linearGradient>
+        <linearGradient id="green" x2="0" y2="1">
+            <stop stop-color="#b2d7c9" />
+            <stop offset="1" stop-color="#d9eddb" />
+        </linearGradient>
+        <linearGradient id="haze" x2="0" y2="1">
+            <stop stop-color="#e1f1fa" stop-opacity="0" />
+            <stop offset="1" stop-color="#e1f1fa" stop-opacity=".76" />
+        </linearGradient>
+        <pattern id="windows" width="8" height="11" patternUnits="userSpaceOnUse">
+            <path d="M1 2h4v6H1z" fill="#e5f4fa" />
+        </pattern>
+        <g id="tank">
+            <path d="M3 0 5-11h10L17 0M4-3l11-6M5-9l11 6" stroke="#92b4c8" stroke-width="2" fill="none" />
+            <path d="M2-10v-15h16v15Z" fill="#abc8d7"/>
+            <path d="M-1-24l11-7 11 7Z M12-24h6v14h-6Z" fill="#93b4c9"/>
+        </g>
+        <path id="cloud" d="M0 20a18 18 0 0 1 24-15 28 28 0 0 1 53 3 20 20 0 0 1 31 12z" />
+        <g id="city">
+            <path fill="#d1e4ef" d="M0 146V85h33v11h12V63h36v45h18V82h16v-9h19V55h31v41h10V67h14V48h7V29h3v19h7v19h13v30h23V78h23v40h20V61h18V50h31v63h18V93h8V64h27v52h8V90h44v39h11v-22h26v40Z"/>
+            <path fill="#bcd7e7" d="M0 150V100h26V86h27v36h13V73h8V62h25v11h8v38h38V84h13V71h22v39h8v13h13V98h32v16h15V80h5V67h15V42h3v25h12v13h4v49h14v-22h21V88h24v26h45v13h16v23Z"/>
+            <path fill="#aecddb" d="M0 150v-39h59v18h30V92h38v33h50v-24h46v22h49V98h30v38h46v14Z"/>
+            <path fill="#e4f0f6" d="M75 74h5v32h-5zm13 0h5v32h-5zm216-14h8v6h-8zm12 0h8v6h-8zm-12 11h8v6h-8zm12 0h8v6h-8zM246 81h4v40h-4zm9 0h4v40h-4zm9 0h4v40h-4zM100 97h4v6h-4zm11 0h4v6h-4zm-11 12h4v6h-4zm11 0h4v6h-4z" />
+        </g>
+        <path id="treeline" d="M0 176v-61q15-11 31-3 26-30 60 2 18-14 38 1 17-21 46-2 45-29 70 10 25-20 47 2 19-22 50-12 18-15 38 10 21-12 39 3 20-31 59-3 22-17 47 5 19-15 49 3 12-20 48-12 23-19 51 7 16-11 47-4v54Z" />
+        <pattern id="brick-windows" width="11" height="14" patternUnits="userSpaceOnUse">
+            <path d="M2 3v9h5V3Z" fill="#79919d"/>
+            <path d="M2 5h5M1 12h7" stroke="#eee6d9" stroke-width="1.3"/>
+        </pattern>
+        <pattern id="cables" width="11" height="100" patternUnits="userSpaceOnUse">
+            <path d="M5 10v88" stroke="#829faf" stroke-width="1.3"/>
+        </pattern>
+        <g id="tower">
+            <path d="M0 130 2 43h5l1 87Zm16 0 2-87h5l1 87Z" fill="#728fa3"/>
+            <path d="M6 46h13M6 66h13M5 86h14M6 104h14" stroke="#788fa4" stroke-width="3"/>
+            <path d="M6 46 18 66 6 86l12 18M18 46 6 66l12 20-12 18" stroke="#7d99ac" stroke-width="2.5" fill="none"/>
+            <path d="M2 43v64m16-64v64" stroke="#b3cad4" stroke-width="1.8"/>
+        </g>
+        <g id="bridge">
+            <path d="M-8 75Q19 66 52 46 138 125 228 46 302 88 386 95V98H-8Z" fill="url(#cables)"/>
+            <path d="M-8 75Q19 66 52 46 138 125 228 46 302 88 386 95" stroke="#7992a6" stroke-width="2.7" fill="none"/>
+            <path d="M0 97H384Q422 97 467 126M0 102H384Q422 102 467 131" stroke="#728da3" stroke-width="3" fill="none"/>
+            <path d="M145 101v26m8-26v26m145-26v26m7-26v26m65-26v22m6-22v22" stroke="#899eaa" stroke-width="5"/>
+            <use href="#tower" x="40"/>
+            <use href="#tower" x="216"/>
+        </g>
+        <g id="hall">
+            <path fill="#aa837b" d="M0 126V83H200V126Z"/>
+            <path fill="url(#brick-windows)" d="M3 86H196V126H3Z"/>
+            <path fill="#708e95" d="M-6 82 10 66H188L206 82Z"/>
+            <path fill="#c9d3d0" d="M-5 82H205V86H-5ZM-1 98H201v2H-1Z"/>
+            <path fill="#647e87" d="M69 82 80 50H120L132 82Z"/>
+            <path fill="#90a6a3" d="M87 50 100 32 113 50Z"/>
+            <path fill="#788d94" d="M91 51V38H109V51ZM88 37 100 25 112 37Z"/>
+            <path fill="#e5dbce" d="M94 40h2v8h-2Zm5 0h2v8h-2Zm5 0h2v8h-2ZM83 50h34v3H83Z"/>
+            <path stroke="#738c99" stroke-width="1.8" d="M100 25V19"/>
+            <path fill="#c69581" d="M68 126V78L100 59 132 78V126Z"/>
+            <path fill="url(#brick-windows)" d="M71 83h58v39H71Z"/>
+            <path fill="none" stroke="#f5ead9" stroke-width="4" d="M62 79 100 57 138 79H62Zm14 2v36m12-36v36m24-36v36m12-36v36"/>
+            <circle cx="100" cy="70" r="5" fill="#6d8186" stroke="#f5ead9" stroke-width="2"/>
+        </g>
+        <g id="grove">
+            <path fill="#90bcae" d="M0 40V27q4-10 14-6 4-16 18-13 12 2 12 13 11-8 17 0Q65 5 79 11 93 9 96 25q13-5 18 6v9Z"/>
+            <path fill="#a6cdb2" d="M0 41v-9q13-12 23-2 0-9 10-10 8-2 13 8 16-7 23 5 6-14 21-8 11 1 12 9l13-2v9Z"/>
+        </g>
+        <path id="swift" fill="#60889f" d="M0 4Q7 2 12 6 15 1 24 0 16 3 13 9L11 9Q7 5 0 4Z"/>
+    </defs>
+    <path fill="url(#sky)" d="M0 0h1440v160H0z" />
+    <g fill="#fff" opacity=".8">
+        <use href="#cloud" transform="translate(35 30) scale(.78)" />
+        <use href="#cloud" transform="translate(347 48) scale(.9)" />
+        <use href="#cloud" transform="translate(1001 48) scale(1.1)" />
+        <use href="#cloud" transform="translate(1210 29) scale(.52)" />
+    </g>
+    <use href="#city" />
+    <path fill="#cfe3ee" d="M933 144V91h46v13h18V82h28V67h12v-9h18v9h5v34h20V79h19V47h15V36h6v11h12v69h58V62h24v27h23V52h14V30h3v22h12v52h39V75h26V59h19v18h18V45h28v50h17V64h27v80Z"/>
+    <path fill="#bcd7e7" d="M961 149v-45h54V82h28v13h17V76h34V64h17v62h80V83h15V66h32v38h9V76h30V64h18v55h31V91h9V55h14V43h10v12h15v54h29V87h37v62Z"/>
+    <path fill="#accbdc" d="M1018 146v-36h42v-9h18v-9h40v22h83V89h52v23h19V96h30v14h21V74h28v37h44V92h31v26h14v28Z"/>
+    <path fill="url(#windows)" d="M1030 103h16v21h-16Zm56-9h24v30h-24Zm117-2h39v26h-39Zm129-17h15v40h-15Zm8-15h20v13h-20Z"/>
+    <g opacity=".86">
+        <path fill="#bad5e6" d="M309 142V82h27V65h10V54h27v11h8v77Z" />
+        <path fill="#a6c5d9" d="M309 82h9v60h-9ZM336 65h10v77h-10ZM346 54h7v11h-7Z" />
+        <path fill="url(#windows)" d="M320 86h14v42h-14ZM352 66h25v64h-25Z" />
+        <use href="#tank" transform="translate(122 111) scale(.85)" />
+        <use href="#tank" transform="translate(317 82) scale(.72)" />
+        <path fill="#b3d0df" d="M1140 143V69h6V54h9V40h12V24h3v16h12v14h8v15h6v74Z"/>
+        <path fill="#9fbed3" d="M1172 40h10v14h8v15h6v66h-24Z" />
+        <path fill="#deeff8" d="M1150 64h3v57h-3Zm8-14h3v71h-3Zm8-4h3v75h-3Z" />
+        <path fill="#a9c6d8" d="M1279 140V86h42v54ZM1386 130V78h45v52Z" />
+        <path fill="url(#windows)" d="M1281 90h31v40h-31ZM1390 81h32v44h-32Z" />
+        <use href="#tank" transform="translate(1283 86) scale(.76)" />
+        <use href="#tank" transform="translate(1404 78)" />
+    </g>
+    <use href="#bridge" opacity=".76" />
+    <use href="#hall" x="1214" y="6" opacity=".64"/>
+    <g opacity=".66">
+        <use href="#swift" transform="translate(305 32) scale(.73)" />
+        <use href="#swift" transform="translate(327 22) scale(.49)" />
+        <use href="#swift" transform="translate(291 25) scale(.41)" />
+    </g>
+    <path fill="url(#haze)" d="M0 62h1440v71H0z" />
+    <g fill="#b3d6d0">
+        <use href="#treeline" />
+        <path d="M694 177v-49q14-18 41-8 15-20 43-7 24-12 42 7 30-18 56-1 24-18 43-6 27-25 56-3 16-15 29-10 25-16 45 7 16-11 37-3 22-21 52-7 16-13 34 0 16-13 31 1 31-22 55 5 27-14 47 3 18-13 43-1 25-22 46 0 15-14 46 0v72Z" />
+    </g>
+    <g opacity=".66">
+        <use href="#grove" transform="translate(-48 91) scale(1.4 1.12)"/>
+        <use href="#grove" transform="translate(110 98) scale(.86 .8)"/>
+        <use href="#grove" transform="translate(268 89) scale(1.55 1.25)"/>
+        <use href="#grove" transform="translate(948 95) scale(1.3 .9)"/>
+        <use href="#grove" transform="translate(1152 89) scale(.94 1)"/>
+        <use href="#grove" transform="translate(1332 88) scale(1.12 1)"/>
+    </g>
+    <path fill="url(#green)" d="M0 133Q344 103 654 141C847 164 1072 83 1440 125V200H0Z" />
+</svg>

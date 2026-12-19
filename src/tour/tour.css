@@ -21,7 +21,7 @@
 .tour-shell :is(button, select) {
     min-height: 44px;
 }
-.tour-shell svg {
+.tour-shell :is(button, h2) svg {
     width: 1.25rem;
     height: 1.25rem;
     flex: none;
@@ -35,7 +35,7 @@
 .tour-bar h2,
 .tour-bar nav,
 .tour-bar button,
-.tour-tools,
+.tour-panel,
 .tour-steps button {
     display: flex;
     align-items: center;
@@ -84,8 +84,12 @@
     box-shadow: inset 0 -2px var(--blue);
 }
 .tour-bar button:hover,
-.tour-tools button:hover {
+.tour-panel button:enabled:not([aria-disabled='true']):hover {
     background: var(--tint);
+}
+.tour-panel button:is(:disabled, [aria-disabled='true']) {
+    opacity: 0.45;
+    cursor: default;
 }
 .tour-bar .select-wrap {
     display: none;
@@ -99,7 +103,7 @@
 .tour-body {
     display: grid;
     grid-template-columns: minmax(0, 1fr) clamp(25rem, 35vw, 37rem);
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto auto;
     min-height: 0;
 }
 .tour-scroll {
@@ -146,6 +150,12 @@
 .tour-stage canvas.over-exhibit {
     cursor: pointer;
 }
+.tour-stage canvas.exploring {
+    cursor: crosshair;
+    /* Only the magnified model uses both fingers. The guide, overview and
+       normal views retain native scrolling and page zoom. */
+    touch-action: none;
+}
 .tour-stage canvas:active {
     cursor: grabbing;
 }
@@ -170,6 +180,9 @@
     font-weight: 700;
     border-radius: 50%;
     isolation: isolate;
+}
+.tour-points button[hidden] {
+    display: none;
 }
 .tour-points button:first-of-type {
     left: 25%;
@@ -203,6 +216,8 @@
     position: relative;
     margin-bottom: clamp(1rem, 4vh, 3rem);
     align-self: center;
+}
+.tour-panel {
     max-width: calc(100% - 1rem);
     padding: 0.2rem;
     border: 1px solid #c1d5e8;
@@ -226,45 +241,191 @@
     color: var(--text);
     font-weight: 450;
 }
-.tour-tools button {
+.tour-scale {
+    width: 2.65rem;
+    color: var(--ink);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+.tour-touch {
+    display: none;
+}
+@media (pointer: coarse) {
+    .tour-mouse {
+        display: none;
+    }
+    .tour-touch {
+        display: inline;
+    }
+}
+.tour-panel button {
     display: grid;
     place-items: center;
     min-width: 44px;
     border-radius: 4px;
 }
+.tour-tools.exploring .tour-lens {
+    width: 44px;
+    font-size: 0.81rem;
+    font-weight: 650;
+    color: white;
+    background: var(--blue);
+}
+.tour-tools.exploring .tour-lens:hover {
+    background: var(--ink);
+}
 .tour-tools .tour-reset {
     padding-inline: 0.75rem;
 }
 .tour-tools .tour-still {
+    min-width: 8.25em;
     padding-inline: 0.7rem;
+    border-inline-start: 1px solid var(--line);
+}
+.tour-tools .tour-numbers {
     border-inline-start: 1px solid var(--line);
 }
 .tour-reset svg {
     display: none;
 }
+.tour-scale-controls,
 .tour-slides,
 .tour-slides button {
     display: flex;
     align-items: center;
     justify-content: center;
 }
-.tour-slides::before {
-    content: '';
-    height: 1.45em;
+/* A changing set of controls must never resize the canvas or move
+   the camera buttons. Give the activity its own row above navigation. */
+.tour-activity {
+    grid-column: 2;
+    grid-row: 2;
+    container: activity / inline-size;
+    min-width: 0;
+    display: flex;
+    justify-content: center;
+    padding-block: 0.65rem;
+    border-block-start: 1px solid var(--line);
     border-inline-start: 1px solid var(--line);
+    background: #fff;
 }
-.tour-slides button + button {
+.tour-activity .tour-hint {
+    white-space: nowrap;
+}
+.tour-zoom {
+    justify-content: center;
+}
+.tour-zoom .tour-hint {
+    border: 0;
+    padding-block: 0.125rem;
+    line-height: 1.35;
+    text-align: center;
+    text-wrap: balance;
+    white-space: normal;
+}
+.tour-scale-controls {
+    flex: none;
+}
+@container activity (max-width: 17rem) {
+    .tour-zoom {
+        flex-wrap: wrap;
+    }
+}
+.tour-slides button:has(> span) {
     gap: 0.15rem;
-    padding-inline-end: 0.45rem;
+    padding-inline: 0.36rem;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
-.tour-slides button + button svg {
+.tour-slides button:has(> span) svg {
     width: 1rem;
 }
-@container stage (max-width: 34rem) {
-    .tour-hint,
-    .tour-slides button:not(:last-child) span {
+.tour-section {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(3rem, 6.25rem) minmax(0, 1fr);
+    width: 21rem;
+    gap: 0.7rem;
+    align-items: center;
+    padding: 0.32rem 0.7rem;
+    color: var(--ink);
+    cursor: pointer;
+}
+.tour-section svg {
+    width: 100%;
+    height: auto;
+    border-radius: 4px;
+    background: #173950;
+}
+.tour-section .mesh-range {
+    align-items: start;
+    height: max(44px, 2.85rem);
+    margin: 0;
+    gap: 0.2rem;
+    line-height: 1.35;
+    font-size: 0.85rem;
+}
+.tour-section .mesh-range input {
+    padding: 1.22rem 0 0;
+    cursor: ew-resize;
+}
+.tour-angles {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    margin-block-start: 0.65rem;
+}
+.tour-angles button {
+    padding: 0.25rem 0.65rem;
+    font-size: 0.875rem;
+    font-weight: 550;
+    color: var(--blue);
+    border: 1px solid #b3cde5;
+    border-radius: 4px;
+}
+.tour-angles button:is(:hover, :focus-visible) {
+    background: var(--tint);
+}
+.tour-angles button[aria-pressed='true'] {
+    color: #fff;
+    border-color: var(--blue);
+    background: var(--blue);
+}
+@container activity (max-width: 23rem) {
+    .tour-activity .tour-hint {
+        font-size: 0.81rem;
+        padding-inline: 0.5rem;
+    }
+    .tour-slides button:has(> span) {
+        gap: 0;
+        padding-inline: 0.5rem;
+    }
+    .tour-slides button:has(> span) svg {
+        display: none;
+    }
+}
+@container activity (max-width: 19rem) {
+    .tour-section {
+        grid-template-columns: 32% minmax(0, 1fr);
+        gap: 0.45rem;
+        padding-inline: 0.5rem;
+    }
+    .tour-section .mesh-range {
+        font-size: min(0.85rem, 5cqw);
+    }
+    .tour-slides .tour-hint {
+        position: absolute;
+        overflow: hidden;
+        clip-path: inset(50%);
+        width: 1px;
+        height: 1px;
+    }
+    .tour-slides button:has(> span) svg {
+        display: block;
+    }
+}
+@container stage (max-width: 41rem) {
+    .tour-tools .tour-hint {
         display: none;
     }
     /* Keep a 44px touch target without covering the exhibits on a phone. */
@@ -282,29 +443,38 @@
         height: 20px;
     }
 }
-@container stage (max-width: 24rem) {
+@container stage (max-width: 27rem) {
     .tour-tools .tour-reset {
         padding: 0;
     }
     .tour-reset svg {
         display: block;
     }
-    .tour-reset span,
-    .tour-slides button:nth-child(3) span {
+    .tour-reset span {
         display: none;
     }
 }
-@container stage (max-width: 17rem) {
-    .tour-slides button + button {
-        padding: 0;
-    }
-    .tour-slides span {
-        display: none;
-    }
+@container stage (max-width: 23.5rem) {
     .tour-tools {
+        max-width: 100%;
         flex-wrap: wrap;
         justify-content: center;
     }
+    .tour-tools:has(.tour-still) {
+        width: 16.5rem;
+    }
+    .tour-tools:has(.tour-still) p {
+        width: 100%;
+        min-height: 1.85rem;
+        border-bottom: 1px solid var(--line);
+    }
+    .tour-tools .tour-still {
+        padding-inline: 0.4rem;
+    }
+}
+.tour-caption,
+.tour-return {
+    display: none;
 }
 .tour-navigation,
 .tour-guide {
@@ -394,6 +564,28 @@
 }
 .tour-note p {
     font-size: 0.925rem;
+}
+.tour-note p + p {
+    margin-top: 0.5rem;
+}
+.tour-note address {
+    white-space: pre-line;
+    font-style: normal;
+    font-size: 0.925rem;
+    line-height: 1.65;
+}
+.tour-note .copy-control {
+    width: fit-content;
+    margin-block: 0.6rem 0.2rem;
+}
+.tour-vcard {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin-block: 0.3rem;
+    max-width: 100%;
+    font-size: 0.92rem;
+    font-weight: 550;
 }
 .tour-artwork,
 .tour-media {
@@ -524,48 +716,156 @@
 }
 .tour-overview .tour-visual {
     min-height: 32rem;
+    background: #d9eddb url('./skyline.svg') top center / max(100%, 50rem) 24% no-repeat;
+}
+.tour-overview .tour-visual::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse 65% 62% at 48% 50%, #fffbc540, transparent 85%),
+        radial-gradient(ellipse 50% 46% at 94% 78%, #78bda73d, transparent),
+        radial-gradient(ellipse 36% 51% at 7% 44%, #67946444, transparent),
+        linear-gradient(#f8fdee60 12%, #abe0aa2e 46%, #81bb9c59),
+        repeating-linear-gradient(119deg, #ffffce17 0 3.8vw, transparent 3.8vw 7.6vw),
+        url('./lawn.webp') center / 12rem;
+    mask-image: linear-gradient(transparent 12%, #000a 34%, #000e 68%);
+}
+.tour-heading .eyebrow {
+    flex-wrap: wrap;
+    gap: 0.25rem 0.55rem;
+}
+.tour-heading .eyebrow span {
+    letter-spacing: 0.08em;
 }
 .tour-map-title {
+    position: relative;
     font-size: clamp(1.7rem, 3vw, 2.75rem);
     text-align: center;
-    margin-top: clamp(1rem, 4vh, 2.75rem);
+    text-wrap: balance;
+    margin: clamp(1rem, 3.5vh, 2.75rem) 0.8rem 0;
+    letter-spacing: -0.04em;
+}
+.tour-overview .tour-stage {
+    container-type: size;
+    overflow: clip;
 }
 .tour-map {
     position: absolute;
     inset: 0;
-    padding: clamp(0.5rem, 2vw, 2rem) var(--tour-edge);
+    margin: auto;
+    max-width: 245cqh;
     display: grid;
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-    grid-template-rows: repeat(2, minmax(0, 1fr));
-    gap: 1rem;
+    /* The grid and the walkways share the full height and width of the plan. */
+    grid-template: repeat(100, minmax(0, 1fr)) / repeat(100, minmax(0, 1fr));
+}
+.tour-grounds {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+/* Let the river continue to the edge of a wide screen, even when the
+   buildings have reached their maximum spacing. */
+.tour-grounds,
+.tour-grounds > svg,
+.campus-plan {
+    overflow: visible;
+}
+/* The labels take up more of a short map. Align the paths and the
+   fountain with the bases of the buildings above those labels. */
+.campus-walks {
+    transform: translateY(calc(3% - 1.125rem));
+}
+.campus-landscape,
+.campus-square,
+.campus-narrow {
+    display: none;
 }
 .tour-map button {
+    position: relative;
     display: grid;
     grid-template-rows: minmax(0, 1fr) auto;
-    align-items: stretch;
-    grid-column: span 2;
     min-height: 0;
-    border-radius: 6px;
+    padding: 0.3rem;
+    border-radius: 12px;
+    justify-self: center;
+    /* A tree or another label can sit in the otherwise empty corner of
+       this grid cell. Only the miniature and its own label take clicks. */
+    pointer-events: none;
+    height: 100%;
+    aspect-ratio: 1;
+    min-width: min(8rem, 100%);
+    max-width: 100%;
 }
-.tour-map button:nth-child(5) {
-    grid-column: 2 / span 2;
+/* The main walk passes the office on the way to Low Library.
+   The reading nook faces the river. The lab sits on the ridge. */
+.tour-map [data-location='people'] {
+    grid-area: 1 / 3 / 54 / 37;
+    --shadow-row: 0;
+}
+.tour-map [data-location='research'] {
+    grid-area: 1 / 36 / 39 / 57;
+    --shadow-row: 1;
+}
+.tour-map [data-location='seminars'] {
+    grid-area: 11 / 61 / 52 / 82;
+    --shadow-row: 2;
+}
+.tour-map [data-location='publications'] {
+    grid-area: 54 / 15 / 91 / 35;
+    --shadow-row: 3;
+}
+.tour-map [data-location='news'] {
+    grid-area: 27 / 82 / 62 / 101;
+    --shadow-row: 4;
+}
+.tour-map [data-location='home'] {
+    grid-area: 54 / 36 / 98 / 60;
+    --shadow-row: 5;
+}
+.tour-map [data-location='contact'] {
+    grid-area: 62 / 64 / 100 / 89;
+    --shadow-row: 6;
 }
 .tour-model:has(img[hidden]) {
+    pointer-events: auto;
     background: url('../../img/cm3.svg') no-repeat center / auto 35%;
-    opacity: 0.28;
+    opacity: 0.4;
 }
 .tour-room-label {
-    justify-self: center;
-    min-height: 2.75rem;
-    padding: 0.5rem 1rem;
-    font-weight: 600;
-    color: var(--ink);
+    position: relative;
+    pointer-events: auto;
+    display: grid;
     align-content: center;
-    border-radius: 5px;
+    justify-self: center;
+    min-height: max(44px, 2.75rem);
+    min-width: min(6rem, 100%);
+    padding: 0.35rem clamp(0.75rem, 1.45cqw, 1.5rem);
+    background: linear-gradient(#fff, #fffdf6);
+    color: var(--ink);
+    box-shadow:
+        inset 0 0 0 1px #faf9ec,
+        0 2px 0 #a6af99,
+        0 4px 5px #24412a24,
+        0 8px 13px #21473916;
+    font: 650 clamp(1rem, min(1.3vw, 3.5cqh), 1.26rem) / 1.21 var(--serif);
+    letter-spacing: -0.02em;
+    border-radius: 8px;
 }
-.tour-map button:is(:hover, :focus-visible) .tour-room-label {
+.tour-map button:is(.destination, :focus-visible, :active) .tour-room-label {
     color: white;
     background: var(--blue);
+    box-shadow:
+        0 2px 0 #113f6e,
+        0 4px 6px #15446738;
+}
+.tour-map button:focus-visible {
+    outline: none;
+}
+.tour-map button:focus-visible .tour-room-label {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 2px;
 }
 @media (prefers-reduced-motion: no-preference) {
     .tour-media img {
@@ -573,14 +873,22 @@
         scale: calc(1 + 0.06 * var(--emphasis));
     }
     .tour-model {
+        transform-origin: center 94%;
         transition: scale 180ms ease-out;
     }
-    .tour-map button:is(:focus-visible, :active) .tour-model {
-        scale: 1.055;
+    .tour-map button:is(.destination, :focus-visible, :active) .tour-model {
+        scale: 1.045;
     }
-    @media (hover: hover) {
-        .tour-map button:hover .tour-model {
-            scale: 1.055;
+    .campus-route {
+        transition: opacity 150ms ease-out;
+        @starting-style {
+            opacity: 0;
+        }
+    }
+    .tour-points button {
+        transition: opacity 120ms ease-out;
+        @starting-style {
+            opacity: 0;
         }
     }
     .tour-points button::before,
@@ -593,30 +901,81 @@
     }
     .tour-points button:is(.highlighted, [aria-pressed='true'])::before,
     .tour-entry > button:is(.highlighted, [aria-expanded='true']) span,
-    .tour-map button:is(:hover, :focus-visible) .tour-room-label {
-        scale: 1.1;
+    .tour-map button:is(.destination, :focus-visible, :active) .tour-room-label {
+        scale: 1.045;
     }
 }
 .tour-model {
+    container-type: size;
+    display: grid;
+    place-items: end center;
     min-height: 0;
     min-width: 0;
-    overflow: hidden;
 }
-.tour-model img[hidden] {
+.tour-model img[hidden],
+.tour-model:has(img[hidden])::before {
     display: none;
 }
+.tour-model::before,
 .tour-model img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
+    /* Overlap the transparent edge of the 663 × 598 preview with its
+       label by at least one pixel so rounding cannot leave a gap. */
+    --trim: clamp(1px, 3cqmin - 0.125rem, 0.5rem);
+    grid-area: 1 / 1;
+    margin-bottom: calc(-1 * var(--trim));
+    width: min(100%, calc((100cqh + var(--trim)) * 663 / 598));
+}
+/* Each row shows the shadow that the model casts on the lawn. The
+   extra half frame on the right keeps the shadow outside the hit area. */
+.tour-model::before {
+    content: '';
+    pointer-events: none;
+    aspect-ratio: 663 / 598;
+    background: url('./campus-shadows.webp') left calc(var(--shadow-row) * 100% / 6) / 100% 700%
+        no-repeat;
+    transform-origin: left;
+    transform: scaleX(1.5);
+}
+.tour-model img {
+    height: auto;
+    pointer-events: auto;
+    clip-path: polygon(0 24%, 40% 0, 55% 0, 100% 26%, 100% 79%, 64% 100%, 42% 100%, 0 76%);
+}
+.tour-map [data-location='people'] img {
+    clip-path: polygon(0 28%, 35% 7%, 80% 5%, 100% 32%, 100% 85%, 82% 100%, 20% 100%, 0 84%);
+}
+.tour-map [data-location='publications'] img {
+    clip-path: polygon(8% 28%, 32% 8%, 66% 8%, 92% 28%, 92% 79%, 67% 100%, 32% 100%, 8% 79%);
+}
+.tour-map [data-location='news'] img {
+    clip-path: polygon(
+        1% 58%,
+        13% 30%,
+        30% 20%,
+        91% 35%,
+        99% 60%,
+        99% 77%,
+        61% 98%,
+        47% 98%,
+        1% 73%
+    );
+}
+/* The two larger floors have shorter walls in the shared preview frame.
+   Keep their bases and shadows the same distance above the labels. */
+.tour-map :is([data-location='research'], [data-location='seminars']) .tour-model::before,
+.tour-map :is([data-location='research'], [data-location='seminars']) .tour-model img {
+    translate: 0 4%;
 }
 /* Base the layout on the space available at the visitor's text size. */
 @container tour (max-width: 71em) {
     .tour-bar nav button:not(.tour-map-button) {
         display: none;
     }
-    .tour-bar nav {
-        margin-inline-start: auto;
+    .tour-bar h2 {
+        margin-inline-end: auto;
+    }
+    .tour-bar nav:has(.tour-map-button[aria-pressed='true']) {
+        display: none;
     }
     .tour-map-button {
         justify-content: center;
@@ -638,24 +997,50 @@
         --tour-edge: 1.4rem;
     }
 }
-@container tour (max-width: 51em) {
+@container tour (max-width: 54em) or (aspect-ratio < 1.2) {
+    .tour-map-title {
+        text-shadow:
+            0 1px 2px #f2faff,
+            0 0 7px #e3f4ff,
+            0 0 12px #def1ff;
+    }
     .tour-overview .tour-visual {
-        min-height: 37rem;
+        min-height: 29rem;
+        background-size: max(100%, 50rem) 17%;
     }
     .tour-map {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-        grid-template-rows: repeat(3, minmax(0, 1fr));
-        gap: 0.25rem;
+        max-width: 155cqh;
     }
-    .tour-map button:nth-child(5) {
-        grid-column: span 2;
+    .campus-wide {
+        display: none;
     }
-    .tour-map button:last-child {
-        grid-column: 3 / span 2;
+    .campus-square {
+        display: block;
+    }
+    .tour-map [data-location='people'] {
+        grid-area: 1 / 3 / 37 / 51;
+    }
+    .tour-map [data-location='research'] {
+        grid-area: 1 / 54 / 27 / 88;
+    }
+    .tour-map [data-location='seminars'] {
+        grid-area: 29 / 65 / 57 / 101;
+    }
+    .tour-map [data-location='publications'] {
+        grid-area: 38 / 7 / 64 / 37;
+    }
+    .tour-map [data-location='news'] {
+        grid-area: 48 / 37 / 72 / 65;
+    }
+    .tour-map [data-location='home'] {
+        grid-area: 68 / 12 / 99 / 48;
+    }
+    .tour-map [data-location='contact'] {
+        grid-area: 66 / 61 / 96 / 99;
     }
     .tour-room-label {
-        padding: 0.25rem;
-        font-size: 0.9rem;
+        padding: 0.25rem 0.6rem;
+        min-width: min(6rem, 100%);
     }
 }
 @container tour ((max-width: 48em) and (orientation: portrait)) or (max-width: 34em) {
@@ -673,13 +1058,57 @@
         flex: none;
         min-height: min(100vw, max(19rem, 48dvh));
     }
+    .tour-activity {
+        flex: none;
+        background: #e2effa;
+        padding-top: 0;
+    }
     .tour-navigation,
+    .tour-activity,
     .tour-guide {
         border: 0;
     }
     .tour-guide {
         flex: none;
         overflow: visible;
+    }
+    .tour-return {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        color: var(--blue);
+        font-size: 0.9rem;
+        font-weight: 550;
+    }
+    .tour-return:is(:hover, :focus-visible) {
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+    .tour-caption {
+        display: flex;
+        flex: none;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        padding: 0.7rem var(--tour-edge);
+        background: #eff7ff;
+        border-block: 1px solid var(--line);
+        color: var(--blue);
+        font-size: 0.88rem;
+        font-weight: 600;
+        text-align: start;
+    }
+    .tour-caption > span:first-child {
+        min-width: 0;
+        color: var(--ink);
+        font: 550 1.08rem/1.32 var(--serif);
+    }
+    .tour-caption > span:last-child {
+        flex: none;
+    }
+    .tour-caption:is(:hover, :focus-visible) > span:last-child {
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
     }
     .tour-stage canvas {
         touch-action: pan-y pinch-zoom;
@@ -690,13 +1119,103 @@
         display: none;
     }
 }
-@container tour (max-width: 34em) {
-    .tour-map {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        grid-template-rows: repeat(4, minmax(0, 1fr));
+@container tour (max-width: 34em) or (aspect-ratio < 0.67) {
+    .tour-overview .tour-visual {
+        background:
+            url('./skyline.svg') center 0.95rem / max(112%, 26rem) min(12%, 21vw) no-repeat,
+            linear-gradient(#cde9ff 2rem, #d9eddb 2rem);
     }
-    .tour-map button:last-child {
-        grid-column: 2 / span 2;
+    .tour-map-title {
+        font-size: clamp(1.34rem, 6vw, 1.75rem);
+        margin-block-start: clamp(0.5rem, 1.8cqh, 1rem);
+    }
+    .tour-map {
+        max-width: 88cqh;
+    }
+    .campus-square {
+        display: none;
+    }
+    .campus-narrow {
+        display: block;
+    }
+    .tour-map button {
+        padding: 0.16rem 0.25rem;
+    }
+    .tour-map [data-location='people'] {
+        grid-area: 1 / 2 / 32 / 53;
+    }
+    .tour-map [data-location='research'] {
+        grid-area: 1 / 57 / 24 / 101;
+    }
+    .tour-map [data-location='seminars'] {
+        grid-area: 25 / 52 / 50 / 101;
+    }
+    .tour-map [data-location='publications'] {
+        grid-area: 33 / 1 / 56 / 47;
+    }
+    .tour-map [data-location='news'] {
+        grid-area: 52 / 59 / 73 / 101;
+    }
+    .tour-map [data-location='home'] {
+        grid-area: 57 / 4 / 82 / 54;
+    }
+    .tour-map [data-location='contact'] {
+        grid-area: 75 / 43 / 100 / 95;
+    }
+    .tour-room-label {
+        min-width: min(5.5rem, 100%);
+        padding: 0.2rem clamp(0.25rem, 10cqw - 1.3rem, 0.75rem);
+    }
+}
+/* On short screens the library takes the west bank. */
+@container tour (min-width: 35em) and (max-height: 37.25em) and (aspect-ratio > 1.15) {
+    .tour-overview .tour-visual {
+        min-height: 16rem;
+        background-size: max(100%, 50rem) 29%;
+    }
+    .tour-map-title {
+        font-size: clamp(1.25rem, 6cqh, 2.1rem);
+        margin-top: 0.4rem;
+    }
+    .tour-map {
+        max-width: 335cqh;
+    }
+    .campus-wide,
+    .campus-square {
+        display: none;
+    }
+    .campus-landscape {
+        display: block;
+    }
+    .tour-map button {
+        padding: 0.16rem 0.25rem;
+    }
+    .tour-map [data-location='people'] {
+        grid-area: 1 / 2 / 84 / 31;
+    }
+    .tour-map [data-location='research'] {
+        grid-area: 1 / 32 / 48 / 55;
+    }
+    .tour-map [data-location='seminars'] {
+        grid-area: 1 / 59 / 53 / 81;
+    }
+    .tour-map [data-location='publications'] {
+        grid-area: 53 / 31 / 99 / 51;
+    }
+    .tour-map [data-location='news'] {
+        grid-area: 4 / 83 / 49 / 101;
+    }
+    .tour-map [data-location='home'] {
+        grid-area: 53 / 51 / 100 / 74;
+    }
+    .tour-map [data-location='contact'] {
+        grid-area: 50 / 76 / 98 / 98;
+    }
+    .tour-room-label {
+        padding: 0.12rem clamp(0.12rem, 0.9vw, 0.65rem);
+        min-width: min(5rem, 100%);
+        font-size: clamp(0.875rem, 2.3vw, 1.06rem);
+        letter-spacing: -0.03em;
     }
 }
 @container tour (max-width: 37em) {
@@ -731,6 +1250,12 @@
         display: none;
     }
 }
+/* Allow space for the model and the full set of camera buttons. */
+@container tour (max-width: 22.75rem) and (min-height: 31rem) {
+    .tour-body:not(.tour-overview) .tour-visual {
+        min-height: min(calc(100vw + 44px), max(20rem, 55dvh));
+    }
+}
 @container tour (max-width: 19.5em) {
     .tour-bar nav {
         display: none;
@@ -741,12 +1266,14 @@
     .tour-body {
         --tour-edge: 1rem;
     }
-    .tour-tools,
+    .tour-panel,
     .tour-steps button {
         font-size: 0.81rem;
     }
     .tour-tools {
         margin-bottom: 0.65rem;
+    }
+    .tour-panel:not(.tour-section) {
         padding: 0;
     }
     .tour-hint {
@@ -769,7 +1296,7 @@
     }
 }
 @container tour (max-height: 26em) or (max-width: 21em) {
-    .tour-hint {
+    .tour-tools .tour-hint {
         display: none;
     }
     .tour-steps {
@@ -780,7 +1307,7 @@
         font-size: 0.76rem;
     }
 }
-@container tour (max-width: 16em) {
+@container tour (max-width: 16.75em) {
     .tour-bar h2 {
         display: none;
     }
@@ -788,14 +1315,21 @@
         padding-inline: 0.5rem;
     }
     .tour-overview .tour-visual {
-        min-height: 52rem;
+        min-height: 76rem;
+        background-size:
+            auto 7%,
+            cover;
+    }
+    .campus-narrow {
+        display: none;
     }
     .tour-map {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: minmax(0, 1fr);
         grid-template-rows: repeat(7, minmax(0, 1fr));
+        background: linear-gradient(#fff4da, #fff4da) center bottom / 1rem 94% no-repeat;
     }
-    .tour-map button:last-child {
-        grid-column: span 2;
+    .tour-map button[data-location] {
+        grid-area: auto;
     }
     .tour-heading h3 {
         font-size: clamp(1.25rem, 10vw, 2rem);

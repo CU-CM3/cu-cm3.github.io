@@ -1,5 +1,5 @@
 import { roomModels, rooms } from './rooms.js';
-import { front, markers, points } from './view.js';
+import { exhibitsAt, front, markers, points, stillOcclusion } from './view.js';
 
 // The UI owns the controls. Model construction, textures and WebGL draw calls
 // run independently so visitors can use the guide while the rooms load.
@@ -16,15 +16,20 @@ export function createScene( canvas, { painted, unavailable, inspect, highlight 
     let complete = false;
     let missing = false;
     let roomIndex = -1;
+    let revision = 0;
     let currentView = front;
     let layer;
     let buttons;
+    let hiddenPoints;
     let size;
     let resizeFrame = null;
     let hoverFrame = null;
     let hoverId = 0;
+    let exploring = false;
     let drag;
     let tap;
+    const touches = new Map();
+    let pinch;
 
     function clearHover() {
         hoverId++;
@@ -36,11 +41,30 @@ export function createScene( canvas, { painted, unavailable, inspect, highlight 
     }
 
     function position( view ) {
-        const positions = points( rooms[ roomIndex ].id, view.yaw );
-        markers( positions, view, size ).forEach( ( [ x, y ], index ) => {
-            buttons[ index ].style.left = x + 'px';
-            buttons[ index ].style.top = y + 'px';
+        const id = rooms[ roomIndex ].id;
+        const ids = exhibitsAt( view.yaw );
+        const positions = points( id, view.yaw );
+        const blocked = hiddenPoints ? [ ...hiddenPoints ] : stillOcclusion( id, view.yaw );
+        if ( id === 'news' && ids[ 2 ] === 4 ) blocked[ 1 ] = true;
+        const pins = markers( positions, view, size, { blocked, clip: view.zoom > 1 } );
+        let moveFocus = false;
+        buttons.forEach( ( button, index ) => {
+            const pin = pins[ ids.indexOf( index ) ];
+            const hidden = !pin;
+            // A pointer can focus a number without showing a focus ring.
+            // Keep the next keyboard turn inside the tour when it disappears.
+            if ( hidden && button === document.activeElement ) moveFocus = true;
+            button.hidden = hidden;
+            if ( !pin ) return;
+            button.style.left = pin[ 0 ] + 'px';
+            button.style.top = pin[ 1 ] + 'px';
         } );
+        if ( moveFocus ) {
+            const next =
+                layer.querySelector( 'button:not([hidden])' ) ??
+                stage.querySelector( '.tour-tools button' );
+            next?.focus( { preventScroll: true } );
+        }
     }
 
     port.onmessage = ( { data } ) => {
@@ -53,7 +77,9 @@ export function createScene( canvas, { painted, unavailable, inspect, highlight 
                 fail();
                 break;
             case 'room':
-                if ( data.index !== roomIndex || roomIndex < 0 ) return;
+                // An earlier frame can arrive after the visitor has turned
+                // the preview or left a location and returned to it.
+                if ( data.revision !== revision || roomIndex < 0 ) return;
                 // A slideshow can change while the camera and pins stay still.
                 if (
                     !complete ||
@@ -62,6 +88,7 @@ export function createScene( canvas, { painted, unavailable, inspect, highlight 
                 ) {
                     currentView = data.view;
                     missing = data.missing;
+                    hiddenPoints = data.hiddenPoints;
                     position( currentView );
                     painted( currentView, missing );
                 }
@@ -76,7 +103,7 @@ export function createScene( canvas, { painted, unavailable, inspect, highlight 
                     if ( exhibit !== null ) inspect( exhibit, undefined, photo );
                 } else if ( data.id === hoverId ) {
                     canvas.classList.toggle( 'over-exhibit', exhibit !== null );
-                    if ( exhibit === 'map' ) canvas.title = 'All rooms';
+                    if ( exhibit === 'map' ) canvas.title = 'Campus map';
                     else canvas.removeAttribute( 'title' );
                     highlight( exhibit );
                 }
@@ -100,20 +127,29 @@ export function createScene( canvas, { painted, unavailable, inspect, highlight 
         const width = canvas.clientWidth;
         const height = canvas.clientHeight;
         return {
+            id: rooms[ roomIndex ].id,
             width,
             height,
             visibleHeight: Math.max( 1, layer.clientHeight ),
-            ratio: Math.min( devicePixelRatio, 2, Math.sqrt( 3000000 / ( width * height ) ) ),
+            // Supersample fine rails and lettering on standard-density displays.
+            // The renderer can still reduce this ratio during a slow drag.
+            ratio: Math.min(
+                Math.max( 1.5, devicePixelRatio ),
+                2,
+                Math.sqrt( 3000000 / ( width * height ) ),
+            ),
             reducedMotion: motion.matches,
         };
     }
 
-    function show( index, exhibit, yaw = front.yaw ) {
-        drag = null;
-        tap = null;
-        if ( index !== roomIndex ) {
+    function show( index, exhibit, yaw = front.yaw, preview = null, photo = 0 ) {
+        exploring = false;
+        clearPointers();
+        if ( index !== roomIndex || preview ) {
+            revision++;
             roomIndex = index;
-            currentView = front;
+            currentView = preview ?? front;
+            hiddenPoints = undefined;
             complete = false;
             clearHover();
             observer?.disconnect();
@@ -121,19 +157,19 @@ export function createScene( canvas, { painted, unavailable, inspect, highlight 
             buttons = layer?.querySelectorAll( 'button' );
             if ( index >= 0 ) {
                 size = measure();
-                position( front );
+                position( currentView );
                 observer?.observe( canvas );
                 observer?.observe( layer );
             }
         }
-        if ( !failed ) port.postMessage( { type: 'show', index, exhibit, yaw, size } );
+        if ( !failed ) port.postMessage( { type: 'show', index, exhibit, photo, yaw, size, revision } );
     }
 
     function pick( event, select ) {
         if ( !complete ) return;
         const bounds = canvas.getBoundingClientRect();
         port.postMessage( {
-            type: 'pick',
+            type: exploring ? 'center' : 'pick',
             select,
             id: hoverId,
             x: ( 2 * ( event.clientX - bounds.left ) ) / bounds.width - 1,
@@ -141,22 +177,72 @@ export function createScene( canvas, { painted, unavailable, inspect, highlight 
         } );
     }
 
+    function clearPointers() {
+        drag = tap = pinch = null;
+        touches.clear();
+    }
+
+    function offset( x, y ) {
+        const bounds = layer.getBoundingClientRect();
+        // Wheel coordinates can be integer pixels on a fractional layout.
+        const center = ( n ) => ( Math.abs( n ) < 1 ? 0 : n );
+        return {
+            x: center( x - bounds.left - bounds.width / 2 ),
+            y: center( y - bounds.top - bounds.height / 2 ),
+        };
+    }
+
+    function pair() {
+        const [ a, b ] = touches.values();
+        return {
+            center: offset( ( a.clientX + b.clientX ) / 2, ( a.clientY + b.clientY ) / 2 ),
+            distance: Math.max( 1, Math.hypot( a.clientX - b.clientX, a.clientY - b.clientY ) ),
+        };
+    }
+
     function beginDrag( event ) {
         tap = null;
-        if ( !complete || roomIndex < 0 || event.button !== 0 || !event.isPrimary ) return;
+        if ( !complete || roomIndex < 0 || event.button !== 0 ) return;
+        if ( exploring && event.pointerType === 'touch' ) {
+            if ( touches.size === 2 ) return;
+            touches.set( event.pointerId, event );
+            if ( touches.size === 2 ) {
+                canvas.setPointerCapture( event.pointerId );
+                drag = null;
+                pinch = pair();
+                return;
+            }
+        }
+        if ( !event.isPrimary ) return;
         clearHover();
         canvas.setPointerCapture( event.pointerId );
         drag = {
             id: event.pointerId,
             x: event.clientX,
             y: event.clientY,
+            pan: exploring && event.shiftKey,
             scrollable:
                 event.pointerType === 'touch' &&
                 getComputedStyle( canvas ).touchAction.includes( 'pan-y' ),
         };
     }
     function dragView( event ) {
-        if ( !drag && roomIndex >= 0 && event.pointerType === 'mouse' ) {
+        if ( touches.has( event.pointerId ) ) {
+            touches.set( event.pointerId, event );
+            if ( pinch ) {
+                const { center, distance } = pair();
+                port.postMessage( {
+                    type: 'transform',
+                    start: !pinch.moved,
+                    from: pinch.center,
+                    to: center,
+                    factor: distance / pinch.distance,
+                } );
+                pinch.moved = true;
+                return;
+            }
+        }
+        if ( !drag && !exploring && roomIndex >= 0 && event.pointerType === 'mouse' ) {
             cancelAnimationFrame( hoverFrame );
             hoverFrame = requestAnimationFrame( () => {
                 hoverFrame = null;
@@ -175,18 +261,43 @@ export function createScene( canvas, { painted, unavailable, inspect, highlight 
                 return;
             }
         }
-        port.postMessage( {
-            type: 'drag',
-            start: !drag.moved,
-            yaw: ( -Math.PI * dx ) / size.width,
-            pitch: ( 1.5 * dy ) / size.height,
-        } );
+        if ( drag.pan ) {
+            port.postMessage( {
+                type: 'transform',
+                start: !drag.moved,
+                from: { x: 0, y: 0 },
+                to: { x: dx, y: dy },
+                factor: 1,
+            } );
+        } else {
+            port.postMessage( {
+                type: 'drag',
+                start: !drag.moved,
+                yaw: ( -Math.PI * dx ) / size.width,
+                pitch: ( 1.5 * dy ) / size.height,
+            } );
+        }
         drag.moved = true;
     }
     function endDrag( event ) {
+        if ( touches.delete( event.pointerId ) && pinch ) {
+            // A pinch can end with either finger still down. Start the
+            // next orbit at that finger without turning its release into a tap.
+            const [ remaining ] = touches.values();
+            pinch = null;
+            if ( event.type === 'pointerup' && remaining ) {
+                drag = {
+                    id: remaining.pointerId,
+                    x: remaining.clientX,
+                    y: remaining.clientY,
+                    afterPinch: true,
+                };
+            } else clearPointers();
+            return;
+        }
         if ( drag?.id !== event.pointerId ) return;
         // The synthesized click may round the touch coordinates to whole pixels.
-        tap = !drag.moved && event.type === 'pointerup' ? event : null;
+        tap = !drag.moved && !drag.afterPinch && event.type === 'pointerup' ? event : null;
         drag = null;
     }
     function activate() {
@@ -195,9 +306,18 @@ export function createScene( canvas, { painted, unavailable, inspect, highlight 
         if ( tap ) pick( tap, true );
         tap = null;
     }
+    function zoom( steps, anchor ) {
+        if ( exploring ) port.postMessage( { type: 'zoom', steps, anchor } );
+    }
+    function wheel( event ) {
+        if ( !exploring || event.ctrlKey || event.metaKey || event.altKey || !event.deltaY ) return;
+        event.preventDefault();
+        const distance = event.deltaY * ( event.deltaMode === 0 ? 0.01 : 0.26 );
+        zoom( Math.max( -1, Math.min( 1, -distance ) ), offset( event.clientX, event.clientY ) );
+    }
     function visibility() {
         if ( document.hidden ) {
-            drag = null;
+            clearPointers();
             clearHover();
             cancelAnimationFrame( resizeFrame );
             resizeFrame = null;
@@ -225,6 +345,7 @@ export function createScene( canvas, { painted, unavailable, inspect, highlight 
     canvas.addEventListener( 'pointermove', dragView, { signal } );
     canvas.addEventListener( 'pointerup', endDrag, { signal } );
     canvas.addEventListener( 'click', activate, { signal } );
+    canvas.addEventListener( 'wheel', wheel, { signal, passive: false } );
     canvas.addEventListener( 'pointerleave', clearHover, { signal } );
     canvas.addEventListener( 'lostpointercapture', endDrag, { signal } );
     canvas.addEventListener( 'pointercancel', endDrag, { signal } );
@@ -243,7 +364,7 @@ export function createScene( canvas, { painted, unavailable, inspect, highlight 
         if ( signal.aborted || failed ) return;
         failed = true;
         complete = false;
-        drag = null;
+        clearPointers();
         clearHover();
         stopRenderer();
         // The guide selects the still view that contains the current exhibit.
@@ -259,9 +380,17 @@ export function createScene( canvas, { painted, unavailable, inspect, highlight 
     start().catch( fail );
     return {
         show,
-        still( view ) {
-            currentView = view;
-            position( view );
+        detail( active ) {
+            clearHover();
+            clearPointers();
+            exploring = active;
+            port.postMessage( { type: 'detail', active } );
+        },
+        zoom,
+        pan: ( x, y ) => port.postMessage( { type: 'pan', x, y } ),
+        tilt( direction ) {
+            clearHover();
+            port.postMessage( { type: 'tilt', direction } );
         },
         turn( direction ) {
             clearHover();
@@ -273,6 +402,8 @@ export function createScene( canvas, { painted, unavailable, inspect, highlight 
         },
         slide: ( slide ) => port.postMessage( { type: 'slide', index: roomIndex, slide } ),
         assembly: ( action ) => port.postMessage( { type: 'assembly', index: roomIndex, action } ),
+        pendulum: ( action ) => port.postMessage( { type: 'pendulum', index: roomIndex, action } ),
+        section: ( angle ) => port.postMessage( { type: 'section', index: roomIndex, angle } ),
         retry: () => port.postMessage( { type: 'retry' } ),
         dispose,
     };

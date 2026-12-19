@@ -1,35 +1,109 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { openPortrait, openViewer, SafeLink, viewerRequest } from '../../js/ui.js';
 import ImageSource from '../components/ImageSource.vue';
 import SiteImage from '../components/SiteImage.vue';
+import CampusGrounds from './CampusGrounds.vue';
+import EnergySection from './EnergySection.vue';
+import OfficeDetails from './OfficeDetails.vue';
 import { rooms } from './rooms.js';
 import { createScene } from './scene.js';
-import { front, opposite, quarterTurn, visibleWalls } from './view.js';
+import {
+    cornerAt,
+    exhibitsAt,
+    front,
+    maxZoom,
+    opposite,
+    quarterTurn,
+    stillOcclusion,
+} from './view.js';
 
 const props = defineProps( { section: String, start: Object } );
 const emit = defineEmits( [ 'exit', 'visit' ] );
-// Start with the map on the home page. Elsewhere, start in the matching room.
+// Tab follows the paths from the plaza down the map. Next and Previous
+// follow the section order in the site navigation.
+const mapStops = [ 'people', 'research', 'seminars', 'publications', 'news', 'home', 'contact' ].map(
+    ( id ) => rooms.find( ( entry ) => entry.id === id ),
+);
+// Start with the campus map on the home page. Elsewhere, start at the matching location.
 const current = ref(
     props.start?.room ??
         ( props.section === 'home' ? -1 : rooms.findIndex( ( entry ) => entry.id === props.section ) ),
 );
 const room = computed( () => rooms[ current.value ] );
+// Keep the route local to the open tour. The last stop becomes the
+// starting point when a visitor goes back to the campus map.
+const origin = ref( 'gate' );
+const destination = ref( null );
+
+function routeEvents( id ) {
+    if ( room.value ) return {};
+    function clear() {
+        if ( destination.value === id ) destination.value = null;
+    }
+    return {
+        onPointerenter( event ) {
+            if ( event.pointerType !== 'touch' ) destination.value = id;
+        },
+        onPointerleave: clear,
+        onFocus( event ) {
+            if ( event.target.matches( ':focus-visible' ) ) destination.value = id;
+        },
+        onBlur: clear,
+    };
+}
+
+// The campus has a different layout on a phone. Use the visible
+// miniatures to find the next stop in the requested direction.
+function moveOnMap( event ) {
+    const direction = {
+        ArrowLeft: [ -1, 0 ],
+        ArrowRight: [ 1, 0 ],
+        ArrowDown: [ 0, 1 ],
+        ArrowUp: [ 0, -1 ],
+    }[ event.key ];
+    if ( !direction || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey ) return;
+    const [ dx, dy ] = direction;
+    const start = event.target.getBoundingClientRect();
+    let best = Infinity;
+    let target;
+    for ( const button of event.currentTarget.querySelectorAll( 'button' ) ) {
+        const rect = button.getBoundingClientRect();
+        const x = ( rect.left + rect.right - start.left - start.right ) / 2;
+        const y = ( rect.top + rect.bottom - start.top - start.bottom ) / 2;
+        const forward = x * dx + y * dy;
+        const side = Math.abs( y * dx - x * dy );
+        if ( forward <= 0 || side > forward * 1.5 ) continue;
+        const score = forward + 1.3 * side;
+        if ( score >= best ) continue;
+        best = score;
+        target = button;
+    }
+    if ( !target ) return;
+    event.preventDefault();
+    target.focus( { preventScroll: true } );
+    revealFocus();
+}
+
 const selected = ref( props.start?.exhibit ?? null );
+const showNumbers = ref( true );
+const exploring = ref( false );
+const lens = ref( null );
+const zoom = ref( front.zoom );
+const numberAction = computed( () =>
+    showNumbers.value ? 'Hide exhibit numbers' : 'Show exhibit numbers',
+);
 const photo = ref( props.start?.photo ?? 0 );
 let yaw = props.start?.yaw ?? front.yaw;
-const [ startSide, startEnd ] = visibleWalls( yaw );
-const east = ref( startSide === 'east' );
-const south = ref( startEnd === 'south' );
-const rearStand = ref( Math.cos( yaw - front.yaw ) < 0 );
+const corner = shallowRef( cornerAt( yaw ) );
+const east = computed( () => corner.value.walls[ 0 ] === 'east' );
+const south = computed( () => corner.value.walls[ 1 ] === 'south' );
 
-// Only the two visible walls have entries in the guide. Marker 2 always
-// belongs to the object in the middle of the room.
-const exhibits = computed( () => {
-    if ( !room.value ) return [];
-    const [ first, middle, last ] = room.value.exhibits;
-    return [ east.value ? room.value.east : first, middle, south.value ? room.value.south : last ];
-} );
+// Each entry keeps the same number, photograph and links for the whole visit.
+// The model exposes the points that face the camera, including in still views.
+const exhibits = computed( () =>
+    room.value ? [ ...room.value.exhibits, room.value.east, room.value.south ] : [],
+);
 
 // A quarter turn reveals one new exhibit. Name it before the visitor turns.
 const sideOnLeft = computed( () => east.value === south.value );
@@ -42,35 +116,90 @@ const nextWalls = computed( () => {
 
 function faceWalls( angle ) {
     yaw = angle;
-    const [ side, end ] = visibleWalls( yaw );
-    if (
-        ( selected.value === 0 && east.value !== ( side === 'east' ) ) ||
-        ( selected.value === 2 && south.value !== ( end === 'south' ) )
-    )
-        photo.value = 0;
-    east.value = side === 'east';
-    south.value = end === 'south';
-    rearStand.value = Math.cos( yaw - front.yaw ) < 0;
+    corner.value = cornerAt( yaw );
 }
 const highlighted = ref( null );
 const body = ref( null );
 const canvas = ref( null );
+const caption = ref( null );
 const guide = ref( null );
 const exit = ref( null );
 const status = ref( 'loading' );
 const imagesMissing = ref( false );
 const ready = computed( () => status.value === 'ready' );
+const preview = computed( () => !ready.value && room.value?.stills[ corner.value.name ] );
+const previewState = ref( 'loading' );
+// A browser can keep the previous picture on screen while it fetches the
+// next angle. Wait for that picture before showing its numbered points.
+watch( preview, () => {
+    previewState.value = 'loading';
+    if ( preview.value )
+        document.activeElement?.closest( '.tour-points' )?.focus( { preventScroll: true } );
+} );
+function previewResult( event ) {
+    // A response from an earlier turn can arrive after its image left the page.
+    if ( event.target.isConnected ) previewState.value = event.type === 'load' ? 'loaded' : 'failed';
+}
+const slow = ref( false );
+// Offer quarter turns while a slow device prepares the first 3D frame.
+// Avoid flashing a temporary control when the model is ready immediately.
+watch(
+    [ current, status ],
+    ( [ index, state ], _, onCleanup ) => {
+        slow.value = false;
+        if ( index < 0 || state !== 'loading' ) return;
+        const timer = setTimeout( () => ( slow.value = true ), 1500 );
+        onCleanup( () => clearTimeout( timer ) );
+    },
+    { immediate: true },
+);
+const canTurn = computed( () => status.value !== 'loading' || slow.value );
 const number = ( index ) => String( index + 1 ).padStart( 2, '0' );
 const motion = matchMedia( '(prefers-reduced-motion: reduce)' );
 const reduced = ref( motion.matches );
-const playing = ref( !reduced.value );
+const playing = ref( false );
 const visible = ref( !document.hidden );
+const pendulum = computed( () => room.value?.id === 'research' && selected.value === 2 );
+const landscape = computed( () => room.value?.id === 'research' && selected.value === 1 );
+const degrees = ref( 0 );
+function setSection( angle, event ) {
+    if ( event ) {
+        exploring.value = false;
+        showView();
+        if ( event.detail ) returnToModel();
+    }
+    degrees.value = angle;
+    scene.section( angle );
+}
+const screen = computed( () => room.value?.exhibits.find( ( entry ) => entry.slideshow ) );
 const slideshow = computed( () => {
-    // From the door side only the back of the Contact monitor is visible.
-    if ( room.value?.id === 'contact' && south.value ) return;
-    return exhibits.value.find( ( entry ) => entry.slideshow );
+    // Keep playback controls with their screen, including in close-ups.
+    if ( east.value ) return;
+    if ( selected.value === null || exhibits.value[ selected.value ] === screen.value )
+        return screen.value;
 } );
-const assembly = computed( () => exhibits.value[ 0 ]?.assembly );
+const assembly = computed(
+    () =>
+        room.value?.east.assembly &&
+        east.value &&
+        !exploring.value &&
+        ( selected.value === null || selected.value === 3 ),
+);
+const hasActivity = computed( () =>
+    Boolean(
+        ready.value &&
+            ( exploring.value ||
+                landscape.value ||
+                slideshow.value ||
+                assembly.value ||
+                pendulum.value ),
+    ),
+);
+const playAction = computed( () => {
+    if ( assembly.value ) return playing.value ? 'Stop repeating assembly' : 'Repeat assembly';
+    return ( playing.value ? 'Pause' : 'Play' ) + ( pendulum.value ? ' pendulum' : ' slideshow' );
+} );
+const restartAction = computed( () => ( pendulum.value ? 'Reset pendulum' : 'Replay assembly' ) );
 const replay = ref( 0 );
 let artworkTarget;
 // Home alternates the two group marks. The other displays use the guide's images.
@@ -86,6 +215,14 @@ let scene;
 let inSight = true;
 let observer;
 
+function faceSelection() {
+    if ( selected.value === null || !room.value ) return;
+    // Keep the current angle when the selected point is already in view.
+    const slot = exhibitsAt( yaw ).indexOf( selected.value );
+    if ( slot < 0 || stillOcclusion( room.value.id, yaw )[ slot ] )
+        faceWalls( selected.value >= 3 ? opposite.yaw : front.yaw );
+}
+
 // A click on an individual portrait, print or book selects it in the viewer.
 const media = computed( () => {
     const entry = exhibits.value[ selected.value ];
@@ -94,8 +231,7 @@ const media = computed( () => {
         return { person, file: person.image, caption: person.name };
     }
     if ( !entry?.photos?.length ) return { file: entry?.file };
-    const back = room.value.id === 'news' && selected.value === 1 && rearStand.value;
-    const item = entry.slideshow ? slide.value : back ? 1 : photo.value;
+    const item = entry.slideshow ? slide.value : photo.value;
     const index = entry.photos[ item ] ? item : 0;
     const [ file, caption, , source ] = entry.photos[ index ];
     return { index, file, caption, source };
@@ -115,6 +251,19 @@ function motionPreference() {
     if ( motion.matches ) playing.value = false;
 }
 
+// Playback belongs to one display. A running slideshow must not
+// make the emblem repeat when the camera turns to the other wall.
+watch( [ current, pendulum, landscape, slideshow, assembly ], () => {
+    playing.value = false;
+    degrees.value = 0;
+} );
+watch( [ pendulum, playing, ready, visible, viewerRequest ], ( _, previous, onCleanup ) => {
+    if ( !pendulum.value || !ready.value || !playing.value || !visible.value || viewerRequest.value )
+        return;
+    scene.pendulum( 'play' );
+    onCleanup( () => scene.pendulum( 'pause' ) );
+} );
+
 watch( [ slideshow, slide, playing, ready, visible, viewerRequest ], ( _, previous, onCleanup ) => {
     if ( !slideshow.value || !ready.value || !playing.value || !visible.value || viewerRequest.value )
         return;
@@ -122,68 +271,100 @@ watch( [ slideshow, slide, playing, ready, visible, viewerRequest ], ( _, previo
     onCleanup( () => clearTimeout( timer ) );
 } );
 
-// Let the wall come into view before the first fold. With reduced motion
-// the controls step through the assembly one stage at a time.
+// Keep the complete emblem on the wall between runs. A visitor who
+// prefers reduced motion can still request a single replay.
 watch(
-    [ replay, assembly, ready, playing, visible, viewerRequest ],
+    [ replay, assembly, ready, playing, visible, viewerRequest, reduced ],
     ( [ request ], previous, onCleanup ) => {
         if ( !assembly.value || !ready.value || !visible.value || viewerRequest.value ) return;
         const manual = request !== previous[ 0 ];
-        if ( !manual && !playing.value ) return;
+        if ( !manual && ( reduced.value || !playing.value ) ) return;
+        let timer;
         function unfold() {
-            scene.assembly( reduced.value ? 'step' : 'play' );
+            scene.assembly( reduced.value ? 'replay' : 'play' );
             if ( playing.value ) timer = setTimeout( unfold, 6000 );
         }
-        let timer = setTimeout( unfold, manual ? 0 : 350 );
+        unfold();
         onCleanup( () => {
             clearTimeout( timer );
-            scene.assembly( 'pause' );
+            scene.assembly( 'stop' );
         } );
     },
 );
 
+function showView( exhibit = selected.value ) {
+    const still = preview.value ? corner.value.pose : null;
+    scene?.show( current.value, exhibit, still?.yaw ?? yaw, still, photo.value );
+}
+
+function turn( direction ) {
+    if ( ready.value ) return scene.turn( direction );
+    if ( !canTurn.value ) return;
+    faceWalls( corner.value.pose.yaw + direction * quarterTurn );
+    showView( null );
+}
+
 function turnStill() {
-    const view = east.value ? front : opposite;
-    faceWalls( view.yaw );
-    scene?.still( view );
+    faceWalls( corner.value.pose === front ? opposite.yaw : front.yaw );
+    showView( null );
+}
+
+function toggleDetail() {
+    if ( !ready.value ) return;
+    exploring.value = !exploring.value;
+    if ( exploring.value ) {
+        playing.value = false;
+        body.value.scrollTop = 0;
+    }
+    scene.detail( exploring.value );
+    lens.value?.focus( { preventScroll: true } );
 }
 
 function stillView() {
+    exploring.value = false;
+    if ( ready.value ) faceSelection();
     status.value = 'unavailable';
     slide.value = 0;
-    const back =
-        selected.value === 0
-            ? east.value
-            : selected.value === 2
-              ? south.value
-              : east.value || south.value;
-    const view = back ? opposite : front;
-    faceWalls( view.yaw );
-    if ( room.value ) scene?.still( view );
+    faceWalls( corner.value.pose.yaw );
+    if ( room.value ) showView();
 }
 
-function nextStage() {
+function stepPendulum() {
     playing.value = false;
-    scene.assembly( 'step' );
+    scene.pendulum( 'step' );
 }
 
-function turnArtwork( event ) {
-    artworkTarget = !east.value;
-    const angle = yaw + ( sideOnLeft.value ? -quarterTurn : quarterTurn );
-    scene.show( current.value, 0, angle );
-    body.value.scrollTop = 0;
-    if ( event.detail === 0 )
-        body.value.querySelector( '.tour-points button' )?.focus( { preventScroll: true } );
+function restart() {
+    if ( pendulum.value ) {
+        playing.value = false;
+        scene.pendulum( 'reset' );
+    } else replay.value++;
+}
+
+async function turnArtwork( event ) {
+    const keyboard = event.detail === 0;
+    artworkTarget = selected.value === 0;
+    const target = artworkTarget ? 3 : 0;
+    selected.value = target;
+    photo.value = 0;
+    await nextTick();
+    if ( keyboard ) revealExhibit( target, true );
+    else body.value.scrollTop = 0;
 }
 
 function retryImages( event ) {
     if ( event.detail === 0 || event.currentTarget === document.activeElement )
         guide.value.querySelector( '.tour-entry > button' )?.focus( { preventScroll: true } );
-    scene.retry();
+    if ( ready.value ) scene.retry();
+    else previewState.value = 'loading';
 }
 
 function choose( index ) {
+    destination.value = null;
+    if ( index < 0 && room.value ) origin.value = room.value.id;
+    if ( exploring.value && index === current.value ) toggleDetail();
     artworkTarget = undefined;
+    showNumbers.value = true;
     if ( index !== current.value ) {
         slide.value = 0;
         faceWalls( front.yaw );
@@ -226,7 +407,7 @@ function shortcut( event ) {
     if (
         !room.value ||
         !exit.value?.closest( 'dialog[open]' )?.contains( event.target ) ||
-        event.target.tagName === 'SELECT' ||
+        event.target.matches( 'select, input, textarea' ) ||
         event.defaultPrevented ||
         event.isComposing ||
         event.altKey ||
@@ -235,12 +416,36 @@ function shortcut( event ) {
         window.getSelection()?.isCollapsed === false
     )
         return;
+    if ( ready.value && ( event.key === '+' || event.key === '=' ) ) {
+        event.preventDefault();
+        if ( exploring.value ) scene.zoom( 1 );
+        else if ( !event.repeat ) toggleDetail();
+        return;
+    }
+    if ( ready.value && event.shiftKey && ( event.key === 'ArrowUp' || event.key === 'ArrowDown' ) ) {
+        event.preventDefault();
+        scene.tilt( event.key === 'ArrowUp' ? 1 : -1 );
+        return;
+    }
+    if ( exploring.value && !event.shiftKey ) {
+        const direction = {
+            ArrowLeft: [ -1, 0 ],
+            ArrowRight: [ 1, 0 ],
+            ArrowDown: [ 0, -1 ],
+            ArrowUp: [ 0, 1 ],
+        }[ event.key ];
+        if ( direction ) scene.pan( ...direction );
+        else if ( event.key === '-' ) scene.zoom( -1 );
+        else if ( event.key === 'Escape' ) toggleDetail();
+        else return;
+        event.preventDefault();
+        return;
+    }
     if ( event.key === 'ArrowLeft' || event.key === 'ArrowRight' ) {
         event.preventDefault();
         const direction = event.key === 'ArrowLeft' ? -1 : 1;
         if ( !event.shiftKey ) step( direction );
-        else if ( ready.value ) scene.turn( direction );
-        else if ( status.value === 'unavailable' ) turnStill();
+        else turn( direction );
     }
 }
 
@@ -258,12 +463,13 @@ function revealFocus() {
 
 // A turn can replace the focused artwork link or remove the slideshow.
 // Keep the keyboard in the same part of the tour in either case.
-watch( [ exhibits, ready, reduced ], async () => {
-    const group = document.activeElement?.closest( '.tour-entry, .tour-tools' );
+watch( [ slideshow, assembly, pendulum, landscape, ready, reduced ], async () => {
+    const group = document.activeElement?.closest( '.tour-entry, .tour-tools, .tour-activity' );
     if ( !group ) return;
     await nextTick();
-    if ( group.isConnected && document.activeElement === document.body ) {
-        group.querySelector( 'button' )?.focus( { preventScroll: true } );
+    if ( document.activeElement === document.body ) {
+        const next = group.isConnected ? group.querySelector( 'button, input' ) : lens.value;
+        next?.focus( { preventScroll: true } );
         revealFocus();
     }
 } );
@@ -287,8 +493,11 @@ function control( index ) {
 }
 
 async function reset() {
+    if ( exploring.value ) toggleDetail();
     artworkTarget = undefined;
+    showNumbers.value = true;
     body.value.scrollTop = 0;
+    guide.value.scrollTop = 0;
     selected.value = null;
     await nextTick();
     scene.reset();
@@ -300,42 +509,98 @@ function viewMedia( event, { people, photos } ) {
     else openViewer( photos, media.value.index );
 }
 
-async function inspect( index, event, item ) {
+function returnToModel() {
+    if ( !body.value.clientHeight ) return;
+    body.value.scrollTop = 0;
+    caption.value?.focus( { preventScroll: true } );
+}
+
+function revealExhibit( index, focus, block = 'nearest' ) {
+    const panel = guide.value;
+    const row = panel?.querySelectorAll( '.tour-entry' )[ index ];
+    if ( !row ) return;
+    if ( focus ) row.querySelector( 'button' ).focus( { preventScroll: true } );
+    const bounds = row.getBoundingClientRect();
+    if ( body.value.clientHeight ) {
+        if ( bounds.height >= body.value.clientHeight ) block = 'start';
+        row.scrollIntoView( { block } );
+        return;
+    }
+
+    // Keep the heading and as much of the introduction as will fit.
+    // Start at a whole paragraph or entry when the guide needs to scroll.
+    // A tall entry must keep its button in view, even on a short screen.
+    const top = panel.getBoundingClientRect().top - panel.scrollTop;
+    const gap = 8;
+    const first = Math.min( bounds.top - gap, bounds.bottom + gap - panel.clientHeight );
+    if ( first <= top ) {
+        panel.scrollTop = 0;
+        return;
+    }
+    for ( const el of panel.querySelectorAll( 'h3, :scope > p, .tour-entry' ) ) {
+        const y = el.getBoundingClientRect().top - gap;
+        if ( y < first ) continue;
+        panel.scrollTop = y - top;
+        break;
+    }
+}
+
+// A turn can reveal a new control panel after the entry has opened.
+// Keep the active entry above it on a two-column screen.
+watch(
+    [ ready, hasActivity ],
+    ( [ loaded, controls ], [ wasReady ] ) => {
+        if ( !loaded || selected.value === null || body.value.clientHeight || exploring.value )
+            return;
+        if ( wasReady && !controls ) return;
+        const focus = document.activeElement;
+        if (
+            focus === document.body ||
+            focus?.closest( '.tour-points, .tour-entry > button[aria-expanded=true]' )
+        )
+            revealExhibit( selected.value, false );
+    },
+    { flush: 'post' },
+);
+
+async function inspect( index, event, item = 0 ) {
     if ( index === 'map' ) return choose( -1 );
     const point = event?.currentTarget.closest( '.tour-points' );
     const keyboardPoint = point && event.detail === 0;
-    const artwork = room.value.id === 'home' && index === 0 && ready.value;
-    const changePhoto = item !== undefined && item !== photo.value;
-    photo.value = item ?? 0;
+    artworkTarget = undefined;
+    const changePhoto = !event && item !== photo.value;
+    photo.value = item;
     selected.value = selected.value === index && !changePhoto ? null : index;
+    if ( selected.value === 3 && room.value.east.assembly ) artworkTarget = true;
     await nextTick();
-    const row = guide.value?.querySelectorAll( '.tour-entry' )[ index ];
-    // On phones, tapping the artwork or its pin should leave the film in view.
-    // The guide has its own scrollbar on wide screens.
-    if ( artwork && ( !event || point ) && !keyboardPoint && body.value.clientHeight ) {
+    // When the guide sits below the model, keep a tapped object in view.
+    // The caption takes the visitor straight to its text and links.
+    if ( ready.value && ( !event || point ) && !keyboardPoint && body.value.clientHeight ) {
         body.value.scrollTop = 0;
         return;
     }
     // Tab now reaches the exhibit actions, even if its point has scrolled out of view.
-    if ( keyboardPoint ) row?.querySelector( 'button' ).focus( { preventScroll: true } );
-    row?.scrollIntoView( { block: 'nearest' } );
+    revealExhibit( index, keyboardPoint );
 }
 
 // Browsing the map needs only the previews. Start WebGL on the first visit to a room.
 function showRoom() {
+    exploring.value = false;
+    if ( !ready.value ) faceSelection();
     if ( room.value && !scene && status.value !== 'unavailable' ) {
         try {
             scene = createScene( canvas.value, {
-                painted( { yaw }, missing ) {
+                painted( view, missing ) {
                     status.value = 'ready';
+                    zoom.value = view.zoom;
                     imagesMissing.value = missing;
-                    faceWalls( yaw );
+                    faceWalls( view.yaw );
                     // A direct request plays the chosen sequence without
                     // turning automatic playback back on after a pause.
                     if ( artworkTarget === east.value ) {
                         artworkTarget = undefined;
                         if ( east.value ) {
-                            if ( !reduced.value && !playing.value ) replay.value++;
+                            if ( !reduced.value ) replay.value++;
                         } else if ( !reduced.value || slide.value === 0 ) nextImage();
                     }
                 },
@@ -347,32 +612,43 @@ function showRoom() {
             stillView();
         }
     }
-    scene?.show( current.value, selected.value, yaw );
+    showView();
 }
 
-watch( [ current, selected ], showRoom, { flush: 'post' } );
+watch( [ current, selected, photo ], showRoom, { flush: 'post' } );
 
 watch(
     current,
-    () => {
+    ( index, previous ) => {
         body.value.scrollTop = 0;
         if ( guide.value ) guide.value.scrollTop = 0;
         // A map button disappears on entry. Arrow navigation from the guide can
         // also leave focus on a different exhibit below the new scroll position.
         if (
             document.activeElement === document.body ||
+            document.activeElement?.classList.contains( 'tour-map-button' ) ||
             guide.value?.contains( document.activeElement )
         ) {
-            body.value.querySelector( 'button' )?.focus( { preventScroll: true } );
+            const target =
+                index < 0
+                    ? body.value.querySelector( `[data-location="${rooms[ previous ].id}"]` )
+                    : body.value.querySelector( '.tour-points' );
+            target?.focus( { preventScroll: true } );
+            if ( index < 0 ) revealFocus();
         }
     },
     { flush: 'post' },
 );
 
 onMounted( () => {
-    const entry = guide.value?.querySelector( 'button[aria-expanded="true"]' );
-    ( entry || exit.value ).focus( { preventScroll: true } );
-    entry?.closest( '.tour-entry' ).scrollIntoView( { block: 'nearest' } );
+    // On a phone the guide follows the model. Scrolling to the entry on
+    // return would put the whole experiment above the visible area. Firefox
+    // can restore a previous scroll offset even on a newly mounted guide.
+    body.value.scrollTop = 0;
+    if ( selected.value === null ) exit.value.focus( { preventScroll: true } );
+    else if ( body.value.clientHeight )
+        body.value.querySelector( '.tour-points' )?.focus( { preventScroll: true } );
+    else revealExhibit( selected.value, true );
     document.addEventListener( 'keydown', shortcut );
     document.addEventListener( 'visibilitychange', visibility );
     motion.addEventListener( 'change', motionPreference );
@@ -408,26 +684,30 @@ onBeforeUnmount( () => {
                 <img src="../../img/cm3.svg" width="34" height="36" alt="" /> CM³
                 <span>3D tour</span>
             </h2>
-            <nav aria-label="Tour rooms">
+            <nav aria-label="Tour locations">
                 <button
                     type="button"
                     class="tour-map-button"
                     :class="{ highlighted: highlighted === 'map' }"
-                    aria-label="All rooms"
-                    title="All rooms"
+                    aria-label="Campus map"
+                    title="Campus map"
                     :aria-pressed="!room"
                     @click="choose( -1 )"
                 >
                     <svg viewBox="0 0 20 20" aria-hidden="true">
-                        <path d="M2 2h6v6H2zM12 2h6v6h-6zM2 12h6v6H2zM12 12h6v6h-6z" />
+                        <path
+                            d="m1.75 4 5.5-2 5.5 2 5.5-2v14l-5.5 2-5.5-2-5.5 2zM7.25 2v14m5.5-12v14"
+                        />
                     </svg>
-                    <span>All rooms</span>
+                    <span>Campus map</span>
                 </button>
                 <button
                     v-for="( item, index ) in rooms"
                     :key="item.id"
                     type="button"
+                    :title="room ? item.location : null"
                     :aria-pressed="current === index"
+                    v-bind="routeEvents( item.id )"
                     @click="choose( index )"
                 >
                     {{ item.name }}
@@ -435,11 +715,11 @@ onBeforeUnmount( () => {
             </nav>
             <div class="select-wrap">
                 <select
-                    aria-label="Choose a room"
+                    aria-label="Choose a location or topic"
                     :value="current"
                     @change="choose( Number( $event.target.value ) )"
                 >
-                    <option value="-1">All rooms</option>
+                    <option value="-1">Campus map</option>
                     <option v-for="( item, index ) in rooms" :key="item.id" :value="index">
                         {{ item.name }}
                     </option>
@@ -459,19 +739,27 @@ onBeforeUnmount( () => {
         <div class="tour-body" :class="{ 'tour-overview': !room }">
             <div ref="body" class="tour-scroll" tabindex="-1">
                 <div class="tour-visual">
-                    <h3 v-if="!room" class="tour-map-title">Choose a room</h3>
+                    <h3 v-if="!room" class="tour-map-title">Choose a location or topic</h3>
                     <div class="tour-stage" :data-painted="ready ? '' : null">
-                        <canvas ref="canvas" aria-hidden="true" :class="{ ready }"></canvas>
-                        <div v-if="!room" class="tour-map">
+                        <canvas
+                            ref="canvas"
+                            aria-hidden="true"
+                            :class="{ ready, exploring }"
+                        ></canvas>
+                        <div v-if="!room" class="tour-map" @keydown="moveOnMap">
+                            <CampusGrounds :origin :destination />
                             <button
-                                v-for="( item, index ) in rooms"
+                                v-for="item in mapStops"
                                 :key="item.id"
                                 type="button"
-                                @click="choose( index )"
+                                :data-location="item.id"
+                                :class="{ destination: destination === item.id }"
+                                v-bind="routeEvents( item.id )"
+                                @click="choose( rooms.indexOf( item ) )"
                             >
                                 <span class="tour-model">
                                     <img
-                                        :src="item.preview"
+                                        :src="item.stills.room"
                                         alt=""
                                         draggable="false"
                                         @error="$event.target.hidden = true"
@@ -484,20 +772,28 @@ onBeforeUnmount( () => {
                             v-else
                             class="tour-points"
                             role="group"
+                            tabindex="-1"
+                            :aria-busy="!ready && previewState === 'loading'"
                             :aria-label="room.name + ' exhibits'"
+                            :aria-description="room.setting"
                         >
                             <img
-                                v-if="!ready"
-                                :key="room.id"
+                                v-if="preview && previewState !== 'failed'"
+                                :key="preview"
                                 class="tour-preview"
-                                :src="
-                                    status === 'unavailable' && east ? room.opposite : room.preview
-                                "
+                                :src="preview"
                                 alt=""
                                 draggable="false"
+                                @load="previewResult"
+                                @error="previewResult"
                             />
                             <button
                                 v-for="( exhibit, index ) in exhibits"
+                                v-show="
+                                    showNumbers &&
+                                    !exploring &&
+                                    ( ready || previewState === 'loaded' )
+                                "
                                 :key="index"
                                 v-bind="control( index )"
                                 :aria-label="index + 1 + '. ' + exhibit.title"
@@ -507,28 +803,35 @@ onBeforeUnmount( () => {
                                 {{ index + 1 }}
                             </button>
                         </div>
-                        <div v-if="room" class="tour-tools" role="group" aria-label="Room view">
-                            <template v-if="status === 'unavailable'">
-                                <p role="status">Still view</p>
+                        <div
+                            v-if="room"
+                            class="tour-panel tour-tools"
+                            :class="{ exploring }"
+                            role="group"
+                            aria-label="Tour view"
+                            :aria-keyshortcuts="ready ? 'Shift+ArrowUp Shift+ArrowDown' : null"
+                        >
+                            <p v-if="!ready" role="status">
+                                {{ status === 'unavailable' ? 'Still view' : 'Loading 3D…' }}
+                            </p>
+                            <span
+                                v-else
+                                class="tour-hint"
+                                title="Drag up or down to tilt the view. You can also use Shift + ↑ or Shift + ↓."
+                                >Drag to rotate the view</span
+                            >
+                            <template v-if="canTurn">
                                 <button
                                     type="button"
-                                    class="tour-still"
-                                    aria-keyshortcuts="Shift+ArrowLeft Shift+ArrowRight"
-                                    @click="turnStill"
-                                >
-                                    {{ east ? 'Starting view' : 'Opposite walls' }}
-                                </button>
-                            </template>
-                            <p v-else-if="!ready" role="status">Loading rotation controls…</p>
-                            <template v-else>
-                                <span class="tour-hint">Drag to see all four walls</span>
-                                <button
-                                    type="button"
-                                    :title="'Rotate left 90° (Shift + ←) · ' + nextWalls[ 0 ].title"
+                                    :title="
+                                        exploring
+                                            ? 'Rotate left 90° (Shift + ←)'
+                                            : 'Rotate left 90° (Shift + ←) · ' + nextWalls[ 0 ].title
+                                    "
                                     aria-label="Rotate left"
-                                    :aria-description="nextWalls[ 0 ].title"
+                                    :aria-description="exploring ? null : nextWalls[ 0 ].title"
                                     aria-keyshortcuts="Shift+ArrowLeft"
-                                    @click="scene.turn( -1 )"
+                                    @click="turn( -1 )"
                                 >
                                     <svg viewBox="0 0 24 24" aria-hidden="true">
                                         <path d="M3.5 10A9 9 0 1 1 4 16m-.5-12v6h6" />
@@ -536,16 +839,30 @@ onBeforeUnmount( () => {
                                 </button>
                                 <button
                                     type="button"
-                                    :title="'Rotate right 90° (Shift + →) · ' + nextWalls[ 1 ].title"
+                                    :title="
+                                        exploring
+                                            ? 'Rotate right 90° (Shift + →)'
+                                            : 'Rotate right 90° (Shift + →) · ' + nextWalls[ 1 ].title
+                                    "
                                     aria-label="Rotate right"
-                                    :aria-description="nextWalls[ 1 ].title"
+                                    :aria-description="exploring ? null : nextWalls[ 1 ].title"
                                     aria-keyshortcuts="Shift+ArrowRight"
-                                    @click="scene.turn( 1 )"
+                                    @click="turn( 1 )"
                                 >
                                     <svg viewBox="0 0 24 24" aria-hidden="true">
                                         <path d="M20.5 10A9 9 0 1 0 20 16m.5-12v6h-6" />
                                     </svg>
                                 </button>
+                            </template>
+                            <button
+                                v-if="!ready && canTurn"
+                                type="button"
+                                class="tour-still"
+                                @click="turnStill"
+                            >
+                                {{ corner.pose === front ? 'Opposite view' : 'Starting view' }}
+                            </button>
+                            <template v-if="ready">
                                 <button
                                     type="button"
                                     class="tour-reset"
@@ -559,72 +876,168 @@ onBeforeUnmount( () => {
                                         <circle cx="12" cy="12" r="4" />
                                     </svg>
                                 </button>
-                                <div
-                                    v-if="slideshow || assembly"
-                                    class="tour-slides"
-                                    role="group"
-                                    aria-label="Slideshow"
+                                <button
+                                    ref="lens"
+                                    type="button"
+                                    class="tour-lens"
+                                    :title="
+                                        exploring
+                                            ? 'Return to the previous view (Esc)'
+                                            : 'Inspect details (+)'
+                                    "
+                                    :aria-label="exploring ? 'Done' : 'Inspect details'"
+                                    :aria-description="
+                                        exploring
+                                            ? 'Use the arrow keys to move. Use Shift and the left or right arrow key to rotate.'
+                                            : 'Zoom in and select a point on the model.'
+                                    "
+                                    :aria-keyshortcuts="exploring ? 'Escape' : '= Shift+='"
+                                    @click="toggleDetail"
                                 >
-                                    <button
-                                        type="button"
-                                        :title="playing ? 'Pause slideshow' : 'Play slideshow'"
-                                        :aria-label="playing ? 'Pause slideshow' : 'Play slideshow'"
-                                        @click="playing = !playing"
-                                    >
-                                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                                            <path
-                                                v-if="playing"
-                                                d="M8 5v14M16 5v14"
-                                                stroke-width="3.5"
-                                            />
-                                            <path v-else d="M6 4v16l13-8z" fill="currentColor" />
-                                        </svg>
-                                    </button>
-                                    <template v-if="assembly">
-                                        <button
-                                            type="button"
-                                            title="Step to next assembly stage"
-                                            aria-label="Step to next assembly stage"
-                                            @click="nextStage"
-                                        >
-                                            <span>Step</span>
-                                            <svg viewBox="0 0 20 20" aria-hidden="true">
-                                                <path d="M4 4v12l8-6zM16 4v12" />
-                                            </svg>
-                                        </button>
-                                        <button
-                                            v-if="!reduced"
-                                            type="button"
-                                            title="Replay assembly"
-                                            aria-label="Replay assembly"
-                                            @click="replay++"
-                                        >
-                                            <span>Replay</span>
-                                            <svg viewBox="0 0 20 20" aria-hidden="true">
-                                                <path d="M4 8a6.5 6.5 0 1 1 1 6M4 3v5h5" />
-                                            </svg>
-                                        </button>
-                                    </template>
-                                    <button
-                                        v-else
-                                        type="button"
-                                        title="Next image"
-                                        aria-label="Next image"
-                                        :aria-description="description"
-                                        @click="nextImage"
-                                    >
-                                        <span aria-hidden="true"
-                                            >{{ slide + 1 }} / {{ count }}</span
-                                        >
-                                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                                            <path d="m9 5 7 7-7 7" />
-                                        </svg>
-                                    </button>
-                                </div>
+                                    <span v-if="exploring">Done</span>
+                                    <svg v-else viewBox="0 0 24 24" aria-hidden="true">
+                                        <circle cx="10" cy="10" r="7" />
+                                        <path d="M15 15l6 6M7 10h6m-3-3v6" />
+                                    </svg>
+                                </button>
                             </template>
+                            <button
+                                type="button"
+                                class="tour-numbers"
+                                :disabled="exploring"
+                                :title="
+                                    exploring ? 'Numbers are hidden in detail view' : numberAction
+                                "
+                                :aria-label="numberAction"
+                                @click="showNumbers = !showNumbers"
+                            >
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path
+                                        d="M2 12c2.5-4.3 5.8-6.5 10-6.5S19.5 7.7 22 12c-2.5 4.3-5.8 6.5-10 6.5S4.5 16.3 2 12Z"
+                                    />
+                                    <circle cx="12" cy="12" r="3" />
+                                    <path v-if="!showNumbers" d="m3.5 3.5 17 17" />
+                                </svg>
+                            </button>
                         </div>
                     </div>
                 </div>
+                <div v-if="room && hasActivity" class="tour-activity">
+                    <div
+                        v-if="exploring"
+                        role="group"
+                        aria-label="Inspect details"
+                        class="tour-panel tour-zoom"
+                    >
+                        <span class="tour-hint" role="status">
+                            <span class="tour-mouse">Click to center. Shift-drag to pan.</span>
+                            <span class="tour-touch">Tap to center. Pinch to zoom.</span>
+                        </span>
+                        <div class="tour-scale-controls">
+                            <button
+                                type="button"
+                                title="Zoom out (−)"
+                                aria-label="Zoom out"
+                                aria-keyshortcuts="-"
+                                :aria-disabled="zoom <= front.zoom"
+                                @click="scene.zoom( -1 )"
+                            >
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M5 12h14" />
+                                </svg>
+                            </button>
+                            <span class="tour-scale">{{ zoom.toFixed( 1 ) }}×</span>
+                            <button
+                                type="button"
+                                title="Zoom in (+)"
+                                aria-label="Zoom in"
+                                aria-keyshortcuts="= Shift+="
+                                :aria-disabled="zoom >= maxZoom"
+                                @click="scene.zoom( 1 )"
+                            >
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M5 12h14M12 5v14" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <EnergySection v-else-if="landscape" :degrees @rotate="setSection" />
+                    <div
+                        v-else
+                        class="tour-panel tour-slides"
+                        role="group"
+                        aria-labelledby="tour-playback-title"
+                    >
+                        <span class="tour-hint" id="tour-playback-title">{{
+                            pendulum ? 'Double pendulum' : assembly ? 'Emblem' : 'Slideshow'
+                        }}</span>
+                        <button
+                            v-if="slideshow || !reduced"
+                            type="button"
+                            :title="playAction"
+                            :aria-label="playAction"
+                            @click="playing = !playing"
+                        >
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path
+                                    v-if="assembly && !playing"
+                                    d="M16 2l4 4-4 4M20 6H8a4 4 0 0 0-4 4v1m4 11-4-4 4-4m-4 4h12a4 4 0 0 0 4-4v-1"
+                                />
+                                <path v-else-if="playing" d="M8 5v14M16 5v14" stroke-width="3.5" />
+                                <path v-else d="M6 4v16l13-8z" fill="currentColor" />
+                            </svg>
+                        </button>
+                        <template v-if="assembly || pendulum">
+                            <button
+                                v-if="pendulum"
+                                type="button"
+                                title="Step the pendulum forward"
+                                aria-label="Step the pendulum forward"
+                                @click="stepPendulum"
+                            >
+                                <span>Step</span>
+                                <svg viewBox="0 0 20 20" aria-hidden="true">
+                                    <path d="M4 4v12l8-6zM16 4v12" />
+                                </svg>
+                            </button>
+                            <button
+                                type="button"
+                                :title="restartAction"
+                                :aria-label="restartAction"
+                                @click="restart"
+                            >
+                                <span>{{ pendulum ? 'Reset' : 'Replay' }}</span>
+                                <svg viewBox="0 0 20 20" aria-hidden="true">
+                                    <path d="M4 8a6.5 6.5 0 1 1 1 6M4 3v5h5" />
+                                </svg>
+                            </button>
+                        </template>
+                        <button
+                            v-else
+                            type="button"
+                            title="Next image"
+                            aria-label="Next image"
+                            :aria-description="description"
+                            @click="nextImage"
+                        >
+                            <span aria-hidden="true">{{ slide + 1 }} / {{ count }}</span>
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="m9 5 7 7-7 7" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <button
+                    v-if="room && ready && selected !== null"
+                    ref="caption"
+                    type="button"
+                    class="tour-caption"
+                    :aria-controls="'exhibit-' + selected"
+                    @click="revealExhibit( selected, true, 'start' )"
+                >
+                    <span>{{ exhibits[ selected ].title }}</span>
+                    <span>Details <span aria-hidden="true">↓</span></span>
+                </button>
                 <section
                     v-if="room"
                     ref="guide"
@@ -634,13 +1047,18 @@ onBeforeUnmount( () => {
                 >
                     <div class="tour-heading" aria-live="polite" aria-atomic="true">
                         <div class="eyebrow">
-                            Room {{ number( current ) }} of {{ number( rooms.length - 1 ) }}
+                            Stop {{ number( current ) }} of {{ number( rooms.length - 1 ) }}
+                            <span>· {{ room.location }}</span>
                         </div>
                         <h3 id="tour-room-name">{{ room.name }}</h3>
                     </div>
                     <p>{{ room.summary }}</p>
-                    <p v-if="ready && imagesMissing" class="tour-missing" role="status">
-                        Some images did not load.
+                    <p
+                        v-if="ready ? imagesMissing : previewState === 'failed'"
+                        class="tour-missing"
+                        role="status"
+                    >
+                        {{ ready ? 'Some images did not load.' : 'The preview did not load.' }}
                         <button type="button" @click="retryImages">Retry images</button>
                     </p>
                     <div class="tour-entries">
@@ -658,7 +1076,41 @@ onBeforeUnmount( () => {
                                 :id="'exhibit-' + index"
                                 class="tour-note"
                             >
-                                <p>{{ exhibit.text }}</p>
+                                <OfficeDetails
+                                    v-if="exhibit.office && selected === index"
+                                    :details="exhibit.office"
+                                />
+                                <p v-else-if="exhibit.text">{{ exhibit.text }}</p>
+                                <template v-if="landscape && index === 1 && ready">
+                                    <p>
+                                        Turn the gold line through the saddle point. Compare the
+                                        center of each section.
+                                    </p>
+                                    <div
+                                        class="tour-angles"
+                                        role="group"
+                                        aria-label="Compare sections"
+                                    >
+                                        <button
+                                            v-for="[ angle, shape ] in [
+                                                [ 0, 'Peak' ],
+                                                [ 45, 'Flat' ],
+                                                [ 90, 'Valley' ],
+                                            ]"
+                                            :key="angle"
+                                            type="button"
+                                            :aria-pressed="degrees === angle"
+                                            @click="setSection( angle, $event )"
+                                        >
+                                            {{ angle }}° {{ shape }}
+                                        </button>
+                                    </div>
+                                </template>
+                                <p v-if="pendulum && index === 2 && ready">
+                                    {{ reduced ? 'Step through' : 'Play or step through' }} the
+                                    motion of the double pendulum. The blue line predicts the lower
+                                    weight’s path. The gold line traces its last three seconds.
+                                </p>
                                 <button
                                     v-if="selected === index && exhibit.mediaLabel"
                                     type="button"
@@ -692,7 +1144,9 @@ onBeforeUnmount( () => {
                                     :source="media.source"
                                 />
                                 <button
-                                    v-if="room.id === 'home' && index === 0 && ready"
+                                    v-if="
+                                        room.id === 'home' && ( index === 0 || index === 3 ) && ready
+                                    "
                                     type="button"
                                     class="tour-artwork"
                                     @click="turnArtwork"
@@ -706,8 +1160,18 @@ onBeforeUnmount( () => {
                                         />
                                     </svg>
                                     {{
-                                        east ? 'View lettering transition' : 'View emblem assembly'
+                                        index === 3
+                                            ? 'View lettering transition'
+                                            : 'View emblem assembly'
                                     }}
+                                </button>
+                                <button
+                                    v-if="ready && selected === index"
+                                    type="button"
+                                    class="tour-return"
+                                    @click="returnToModel"
+                                >
+                                    Back to model <span aria-hidden="true">↑</span>
                                 </button>
                             </div>
                         </div>
@@ -719,12 +1183,12 @@ onBeforeUnmount( () => {
                     </div>
                 </section>
             </div>
-            <div v-if="room" class="tour-navigation" role="group" aria-label="Room navigation">
+            <div v-if="room" class="tour-navigation" role="group" aria-label="Tour navigation">
                 <div class="tour-steps">
                     <button
                         type="button"
-                        aria-label="Previous room"
-                        title="Previous room"
+                        aria-label="Previous location"
+                        title="Previous location"
                         aria-keyshortcuts="ArrowLeft"
                         @click="step( -1 )"
                     >
@@ -739,8 +1203,8 @@ onBeforeUnmount( () => {
                     </a>
                     <button
                         type="button"
-                        aria-label="Next room"
-                        title="Next room"
+                        aria-label="Next location"
+                        title="Next location"
                         aria-keyshortcuts="ArrowRight"
                         @click="step( 1 )"
                     >
