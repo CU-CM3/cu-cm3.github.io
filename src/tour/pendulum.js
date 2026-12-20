@@ -1,6 +1,6 @@
 import { CylinderGeometry, Mesh, MeshStandardMaterial, Object3D } from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { metal } from './finishes.js';
+import { roundedBox } from './profiles.js';
 
 const arm = 0.635;
 const lengthCm = 46;
@@ -183,7 +183,7 @@ export function doublePendulum( model, center, z, bench, redraw ) {
     const support = pivot - bench - 0.13;
     cylinder( center, bench + 0.13 + support / 2, z - 0.29, 0.078, support, 0.078, post );
     stem( [ center, pivot, z - 0.34 ], [ center, pivot, z ], 0.109, brass );
-    const block = own( new RoundedBoxGeometry( 0.081, arm, 0.043, 2, 0.019 ) );
+    const block = own( roundedBox( 0.081, arm, 0.043, 2, 0.019 ) );
     const hub = own( new CylinderGeometry( 1, 1, 1, 40 ).rotateX( Math.PI / 2 ) );
     function finish( color, metalness ) {
         const surface = own( new MeshStandardMaterial( { color, metalness, roughness: 0.31 } ) );

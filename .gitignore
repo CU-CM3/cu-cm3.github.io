@@ -319,6 +319,9 @@ TSWLatexianTemp*
 # Development dependencies
 node_modules/
 
+# Local room layout
+/local/du-office-layout.json
+
 # Local documentation and scripts outside the Pages build and preview
 /docs/
 /scripts/*

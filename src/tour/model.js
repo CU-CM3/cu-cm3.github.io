@@ -21,19 +21,19 @@ import {
     Texture,
     TorusGeometry,
 } from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { cutaway } from './cutaway.js';
 import { createFinishes } from './finishes.js';
 import { daylight } from './lighting.js';
 import { occlusion } from './occlusion.js';
+import { roundedBox } from './profiles.js';
 import { front } from './view.js';
 
 // The rooms share shapes, finishes and prints. The tour owns the GPU resources.
 export function createStudio( files, redraw, emblem ) {
     const box = new BoxGeometry();
-    const bevel = new RoundedBoxGeometry( 1, 1, 1, 1, 0.045 );
-    const softBox = new RoundedBoxGeometry( 1, 1, 1, 2, 0.21 );
-    const button = new RoundedBoxGeometry( 1, 1, 1, 1, 0.19 );
+    const bevel = roundedBox( 1, 1, 1, 1, 0.045 );
+    const softBox = roundedBox( 1, 1, 1, 2, 0.21 );
+    const button = roundedBox( 1, 1, 1, 1, 0.19 );
     const sphere = new SphereGeometry( 0.5, 24, 16 );
     const bead = new SphereGeometry( 0.5, 12, 8 );
     const cylinder = new CylinderGeometry( 0.5, 0.5, 1, 64 );
@@ -188,48 +188,6 @@ export function createStudio( files, redraw, emblem ) {
             },
             true,
         );
-
-    function film( side, file, columns, rows, poster ) {
-        const material = section.mount( side, poster );
-        const backlit = !!poster.emissiveMap;
-        const last = columns * rows - 1;
-        let current = 0;
-        let texture;
-        function seek( frame ) {
-            current = frame;
-            if ( !texture ) return;
-            // Use the full-resolution mark between runs of the assembly.
-            material.map = !backlit && mark && frame === last ? poster.map : texture;
-            texture.offset.set(
-                ( frame % columns ) / columns,
-                ( Math.floor( frame / columns ) + 1 ) / rows,
-            );
-        }
-        async function load() {
-            const image = await readImage( file );
-            if ( !image ) return;
-            texture = own( new Texture( image ) );
-            texture.addEventListener( 'dispose', () => image.close() );
-            texture.colorSpace = SRGBColorSpace;
-            texture.anisotropy = 4;
-            // ImageBitmap rows start at the top of the sheet.
-            texture.repeat.set( 1 / columns, -1 / rows );
-            texture.needsUpdate = true;
-            if ( backlit ) material.emissiveMap = texture;
-            seek( current );
-            redraw();
-            return true;
-        }
-        return {
-            material,
-            seek,
-            load,
-            last,
-            get ready() {
-                return !!texture;
-            },
-        };
-    }
 
     function build( furnish, initialYaw = front.yaw ) {
         const scene = new Scene();
@@ -438,21 +396,72 @@ export function createStudio( files, redraw, emblem ) {
                 missing.delete( group );
             }
         }
+        function film( file, columns, rows, poster ) {
+            const wall = layer;
+            const material = section.mount( wall.name, poster );
+            const backlit = !!poster.emissiveMap;
+            const last = columns * rows - 1;
+            let current = 0;
+            let texture;
+            function seek( frame ) {
+                current = frame;
+                if ( !texture ) return;
+                // The full-resolution mark matches opposite ends of the two sequences.
+                const atRest = mark && frame === ( backlit ? 0 : last );
+                material.map = atRest ? poster.map : texture;
+                if ( backlit ) material.emissiveMap = material.map;
+                texture.offset.set(
+                    ( frame % columns ) / columns,
+                    ( Math.floor( frame / columns ) + 1 ) / rows,
+                );
+            }
+            async function load() {
+                const image = await readImage( file );
+                if ( !image ) return;
+                texture = own( new Texture( image ) );
+                texture.addEventListener( 'dispose', () => image.close() );
+                texture.colorSpace = SRGBColorSpace;
+                texture.anisotropy = 4;
+                // ImageBitmap rows start at the top of the sheet.
+                texture.repeat.set( 1 / columns, -1 / rows );
+                texture.needsUpdate = true;
+                seek( current );
+                redraw();
+                return true;
+            }
+            // The still emblem is already available. Download a sheet only
+            // when a visitor starts that sequence or its poster is missing.
+            let requested = !mark;
+            if ( requested ) queue( load );
+            return {
+                material,
+                seek,
+                request() {
+                    if ( requested ) return;
+                    requested = true;
+                    loadPrint( wall, load );
+                },
+                last,
+                get ready() {
+                    return !!texture;
+                },
+            };
+        }
         function insignia() {
             const screen = print(
-                400,
-                248,
+                800,
+                496,
                 ( ctx ) => {
                     ctx.fillStyle = 'white';
-                    ctx.fillRect( 0, 0, 400, 248 );
-                    if ( badge ) ctx.drawImage( badge.map.image, 88, 12, 224, 224 );
+                    ctx.fillRect( 0, 0, 800, 496 );
+                    // Align the poster with the first frame of the lettering transition.
+                    if ( mark ) ctx.drawImage( mark, 174, 14, 452, 468 );
                 },
                 false,
                 true,
             );
-            sign = film( layer.name, 'cm3-transform', 8, 7, screen );
+            sign = film( 'cm3-transform', 8, 7, screen );
             slideWall = layer.name;
-            queue( sign.load );
             return sign.material;
         }
         function construction() {
@@ -467,9 +476,8 @@ export function createStudio( files, redraw, emblem ) {
                 if ( mark ) ctx.drawImage( mark, 0, 0 );
             } );
             mural.roughness = finish( 'paint' ).roughness;
-            assembly = film( layer.name, 'cm3-assembly', 6, 10, mural );
+            assembly = film( 'cm3-assembly', 6, 10, mural );
             assembly.seek( assembly.last );
-            queue( assembly.load );
             return assembly.material;
         }
         function picture( file, ratio, contain, backlit = false ) {
@@ -563,6 +571,7 @@ export function createStudio( files, redraw, emblem ) {
             obscured: ambient.obscured,
             ready,
             steps,
+            sign,
             assembly,
             slideWall,
             retry,

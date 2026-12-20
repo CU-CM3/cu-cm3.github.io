@@ -1,12 +1,12 @@
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { cloth, metal, stone, wood } from './finishes.js';
 import { doorSign } from './furniture.js';
 import { headphones } from './stereo.js';
 import { furnishOffice } from './office-furniture.js';
 import office from './office-plan.json' with { type: 'json' };
+import { roundedBox } from './profiles.js';
 import { layout, officeUnit as cm } from './view.js';
 
-const rim = () => new RoundedBoxGeometry( 1, 1, 1, 5, 0.067 );
+const rim = () => roundedBox( 1, 1, 1, 5, 0.067 );
 const ink = '#213b57';
 const steel = metal( '#698697' );
 const silver = metal( '#c2d1d9' );

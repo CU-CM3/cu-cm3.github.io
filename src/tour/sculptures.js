@@ -1,6 +1,5 @@
 import {
     BoxGeometry,
-    BufferGeometry,
     Color,
     Float32BufferAttribute,
     Mesh,
@@ -8,12 +7,11 @@ import {
     Vector2,
     Vector3,
 } from 'three';
-import { sphereCells } from '../../js/sphere-mesh.js';
 import { elevationAt, halfWidth, sectionAxis, slopeAt } from './energy.js';
 
 // Put the lines in the finish. The ink and the color now share one surface,
 // one depth and one shadow, including on the underside of the graph.
-function sculpture( { scene, own, shade }, geometry, center, size ) {
+export function sculpture( { scene, own, shade }, geometry, center, size ) {
     const sectionNormal = new Vector2();
     const material = own(
         new MeshStandardMaterial( {
@@ -62,80 +60,12 @@ function sculpture( { scene, own, shade }, geometry, center, size ) {
     solid.userData.exhibit = 1;
     solid.castShadow = solid.receiveShadow = true;
     scene.add( solid );
-    return ( degrees ) => {
+    function section( degrees ) {
         if ( degrees == null ) return sectionNormal.set( 0, 0 );
         const [ dx, dz ] = sectionAxis( degrees );
         sectionNormal.set( -dz, dx );
-    };
-}
-
-export function globe( model, x, y, z, radius ) {
-    const center = new Vector3( x, y, z );
-    const { sites, outlines } = sphereCells();
-    const positions = [];
-    const normals = [];
-    const colors = [];
-    const uv = [];
-    const faces = [];
-    const point = new Vector3();
-    const blue = new Color( '#52acef' );
-    const sky = new Color( '#7bcffb' );
-    const tint = new Color();
-    const dot = radius * 0.036;
-    for ( const [ i, outline ] of outlines.entries() ) {
-        const site = new Vector3( ...sites[ i ] );
-        point.copy( site ).multiplyScalar( radius ).add( center );
-        model.sphere( ...point, dot, dot, dot, '#173e63' );
-
-        // The cells follow the same great-circle arcs as the home page.
-        // Each ring runs from a common boundary toward its generator.
-        const rim = [];
-        for ( const {
-            edge: { m, d, from, to },
-            reverse,
-        } of outline ) {
-            const direction = new Vector3( ...d );
-            for ( let k = 0; k < 4; k++ ) {
-                const t = reverse ? 1 - k / 4 : k / 4;
-                rim.push(
-                    new Vector3( ...m )
-                        .addScaledVector( direction, from + ( to - from ) * t )
-                        .normalize(),
-                );
-            }
-        }
-        tint.lerpColors( blue, sky, 0.48 + 0.19 * site.y + 0.25 * Math.sin( i * 4.2 ) );
-        const start = positions.length / 3;
-        const n = rim.length;
-        for ( let ring = 0; ring < 3; ring++ ) {
-            for ( const [ j, p ] of rim.entries() ) {
-                point
-                    .copy( p )
-                    .lerp( site, ring / 3 )
-                    .normalize();
-                normals.push( ...point );
-                positions.push( ...point.multiplyScalar( radius ) );
-                colors.push( tint.r, tint.g, tint.b );
-                uv.push( 0.269 * ring, 0.5 );
-                const a = start + ring * n + j;
-                const b = start + ring * n + ( ( j + 1 ) % n );
-                if ( ring < 2 ) faces.push( a, b, a + n, b, b + n, a + n );
-                else faces.push( a, b, start + 3 * n );
-            }
-        }
-        normals.push( ...site );
-        positions.push( ...site.multiplyScalar( radius ) );
-        colors.push( tint.r, tint.g, tint.b );
-        uv.push( 0.807, 0.5 );
     }
-    const shell = new BufferGeometry();
-    shell.userData.radius = radius;
-    shell.setAttribute( 'position', new Float32BufferAttribute( positions, 3 ) );
-    shell.setAttribute( 'normal', new Float32BufferAttribute( normals, 3 ) );
-    shell.setAttribute( 'color', new Float32BufferAttribute( colors, 3 ) );
-    shell.setAttribute( 'uv', new Float32BufferAttribute( uv, 2 ) );
-    shell.setIndex( faces );
-    sculpture( model, shell, center, 1 );
+    return { solid, section };
 }
 
 export function surface( model, x, y, z, size, base, brass ) {
@@ -175,5 +105,5 @@ export function surface( model, x, y, z, size, base, brass ) {
         model.cylinder( x + u * size, base + height / 2, z, 0.052, height, 0.052, brass );
         model.cylinder( x + u * size, top - gap, z, 0.128, 0.03, 0.128, brass, 0, tilt );
     }
-    return sculpture( model, sheet, new Vector3( x, y, z ), size );
+    return sculpture( model, sheet, new Vector3( x, y, z ), size ).section;
 }

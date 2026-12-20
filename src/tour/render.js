@@ -1,4 +1,4 @@
-import { OrthographicCamera, PCFShadowMap, Raycaster, WebGLRenderer } from 'three';
+import { Group, OrthographicCamera, PCFShadowMap, Raycaster, WebGLRenderer } from 'three';
 import { insideSection } from './cutaway.js';
 import { createStudio } from './model.js';
 import { furnishRoom } from './interiors.js';
@@ -82,6 +82,7 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
     let swinging = false;
     let lastSwing;
     let sectionAngle = null;
+    let globe = null;
     let frame = null;
     let hidden = false;
     let dragFrom;
@@ -100,11 +101,15 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
             // Compiling those groups here would create unused variants.
             if ( !models.size && renderer.extensions.has( 'KHR_parallel_shader_compile' ) ) {
                 const prepared = new Set();
+                const samples = new Group();
                 for ( const object of room.scene.children ) {
                     if ( !object.isMesh || prepared.has( object.material ) ) continue;
-                    renderer.compile( object, camera, room.scene );
+                    // Compile traverses this list once. Keep the meshes in their
+                    // original parents and collect the room's lights only once.
+                    samples.children.push( object );
                     prepared.add( object.material );
                 }
+                renderer.compile( samples, camera, room.scene );
             }
             models.set( index, room );
             // Avoid flashing placeholder prints between the preview and the first live frame.
@@ -131,10 +136,12 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
         requestFrame();
     }
 
-    function show( { index, exhibit, photo, yaw, revision: next } ) {
+    function show( { index, exhibit, item, globe: selection, yaw, revision: next } ) {
         if ( roomIndex !== index ) models.get( roomIndex )?.experiment?.reset();
         if ( roomIndex !== index || exhibit !== 2 ) swinging = false;
         sectionAngle = exhibit === 1 && rooms[ index ]?.id === 'research' ? 0 : null;
+        const previousCell = globe?.index;
+        globe = selection;
         roomIndex = index;
         returnView = null;
         const restart = revision !== next;
@@ -156,7 +163,14 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
         const target =
             exhibit === null
                 ? { ...front, yaw: view.yaw }
-                : focusExhibit( id, exhibit, view.yaw, photo );
+                : focusExhibit( id, exhibit, view.yaw, item );
+        // Toggling the triangles needs one draw. Preserve an ongoing turn
+        // if it already leads to this cell.
+        if ( globe && globe.index === previousCell && !restart ) {
+            const pose = flight?.target ?? view;
+            if ( Object.keys( target ).every( ( key ) => pose[ key ] === target[ key ] ) )
+                return requestFrame();
+        }
         // Pull back before a focused display turns edge-on. The two leaves
         // of the news board and the monitors face different directions.
         if ( id === 'news' && exhibit !== null ) facing = ( angle ) => Math.cos( angle - target.yaw );
@@ -207,7 +221,7 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
         if ( t === 1 ) {
             Object.assign( view, target );
             flight = null;
-            return;
+            return 1;
         }
         const fraction = 1 - ( 1 - t ) ** 3;
         for ( const key in view ) view[ key ] = from[ key ] + fraction * ( target[ key ] - from[ key ] );
@@ -215,6 +229,7 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
         // to the distance through which the camera must travel.
         if ( anchored ) view.zoom = 1 / ( ( 1 - fraction ) / from.zoom + fraction / target.zoom );
         requestFrame();
+        return fraction;
     }
 
     // Reduce the drawing buffer only when a move repeatedly misses frames. A long
@@ -241,16 +256,16 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
         try {
             const room = model( roomIndex );
             if ( room.timer !== null ) return;
-            if ( flight ) animate( now );
+            const progress = flight ? animate( now ) : 1;
             const ratio = swinging
                 ? Math.min( frameRatio( now ), Math.sqrt( 1000000 / ( width * height ) ) )
                 : frameRatio( now );
-            if ( renderer.getPixelRatio() !== ratio ) renderer.setPixelRatio( ratio );
             if (
+                renderer.getPixelRatio() !== ratio ||
                 canvas.width !== Math.floor( width * ratio ) ||
                 canvas.height !== Math.floor( height * ratio )
             ) {
-                renderer.setSize( width, height, false );
+                renderer.setDrawingBufferSize( width, height, ratio );
             }
             frameCamera( camera, view, size );
             // Return to the complete emblem on leaving the wall. Wait for
@@ -260,14 +275,25 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
                 fade = null;
             }
             const film = fade?.film;
-            if ( film?.ready && !flight && fade.start === undefined ) fade.start = performance.now();
+            if (
+                fade &&
+                fade.start === undefined &&
+                ( film ? film.ready && !flight : room.sign?.ready )
+            )
+                fade.start = performance.now();
             const steps = film?.last ?? room.steps;
             const step =
                 fade?.start !== undefined && ( !size.reducedMotion || fade.manual )
                     ? clamp( Math.round( ( performance.now() - fade.start ) / frameTime ), 0, steps )
                     : steps;
             if ( film?.ready ) film.seek( step );
-            room.experiment?.section( sectionAngle );
+            room.experiment?.section?.( sectionAngle );
+            const moves = room.experiment?.showCell?.(
+                globe?.index ?? null,
+                progress,
+                globe?.connected,
+                globe?.rotation,
+            );
             if ( swinging ) {
                 lastSwing ??= now;
                 const ticks = Math.floor( ( now - lastSwing ) / ( 1000 * stepTime ) );
@@ -285,7 +311,7 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
                 const next = fade.start + ( step + 1 ) * frameTime;
                 slideTimer = setTimeout( requestFrame, Math.max( 0, next - performance.now() - 8 ) );
             } else {
-                if ( !film || fade.start !== undefined ) fade = null;
+                if ( fade?.start !== undefined ) fade = null;
                 if ( swinging )
                     slideTimer = setTimeout(
                         requestFrame,
@@ -296,7 +322,16 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
             const hiddenPoints = points( rooms[ roomIndex ].id, view.yaw ).map(
                 ( p, slot ) => edgeOn( view.yaw, slot ) || room.obscured( p, view ),
             );
-            port.postMessage( { type: 'room', revision, view, hiddenPoints, missing: room.missing } );
+            const waiting = Boolean( fade && fade.start === undefined );
+            port.postMessage( {
+                type: 'room',
+                revision,
+                view,
+                hiddenPoints,
+                moves,
+                missing: room.missing,
+                waiting,
+            } );
         } catch {
             unavailable();
         }
@@ -333,6 +368,8 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
         const hit = hitAt( position );
         if ( !hit ) return null;
         const data = hit.object.userData;
+        const index = models.get( roomIndex ).experiment?.cellAt?.( hit );
+        if ( index !== undefined ) return [ data.exhibit, index ];
         return data.exhibits?.[ hit.instanceId ] ?? data.exhibit ?? null;
     }
 
@@ -421,12 +458,24 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
                 break;
             case 'slide': {
                 if ( roomIndex !== data.index || data.slide === slide ) break;
+                const room = model( roomIndex );
+                const waiting = room.sign && !room.sign.ready;
+                if ( waiting ) room.sign.request();
                 const now = performance.now();
-                const reversing = fade && fade.from === data.slide;
+                const reversing = fade?.start !== undefined && fade.from === data.slide;
                 const elapsed = reversing
-                    ? Math.max( 0, model( roomIndex ).steps * frameTime - ( now - fade.start ) )
+                    ? Math.max( 0, room.steps * frameTime - ( now - fade.start ) )
                     : 0;
-                fade = { from: slide, start: now - elapsed, wall: model( roomIndex ).slideWall };
+                // Keep the poster still until the first frame is available.
+                // A second click during the download cancels the transition.
+                fade =
+                    waiting && data.slide === 0
+                        ? null
+                        : {
+                              from: slide,
+                              start: waiting ? undefined : now - elapsed,
+                              wall: room.slideWall,
+                          };
                 slide = data.slide;
                 requestFrame();
                 break;
@@ -459,6 +508,7 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
                     }
                     break;
                 }
+                film.request();
                 fade = { film, wall: 'east', manual: data.action === 'replay' };
                 requestFrame();
                 break;

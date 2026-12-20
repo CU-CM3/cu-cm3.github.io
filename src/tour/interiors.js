@@ -2,6 +2,7 @@ import { sillHeight } from './cutaway.js';
 import { duOffice, glassSection } from './du-office.js';
 import { furniture } from './furniture.js';
 import { carpet, cloth, glaze, light, metal, stone, wood as timber } from './finishes.js';
+import { globe } from './globe.js';
 import { labFloor, researchLab } from './lab.js';
 import { newsDesk } from './newsroom.js';
 import officePlan from './office-plan.json' with { type: 'json' };
@@ -9,7 +10,6 @@ import { plaza } from './plaza.js';
 import { drape, miteredBoard, pedestal, pleats } from './profiles.js';
 import { readingRoom } from './reading-room.js';
 import { rug } from './rugs.js';
-import { globe } from './sculptures.js';
 import { seminarRoom } from './seminar-room.js';
 import { stereo } from './stereo.js';
 import { layout, wallHeight } from './view.js';
@@ -327,7 +327,7 @@ function livingRoom( model, room, { west, north }, { framePrint, windowPane, pla
     at( -0.133, 0, -1.709, 0, () => sofa( 3 ) );
     at( 1.92, 0, 1.02, -1.89, () => sofa( 1 ) );
     // The Voronoi globe sits on a low coffee table.
-    display( 1, () => {
+    const mesh = display( 1, () => {
         for ( const x of [ -0.82, 0.48 ] ) {
             for ( const z of [ -0.01, 0.73 ] ) {
                 taper( x, 0.3, z, 0.114, 0.56, 0.114, wood, 0, Math.PI );
@@ -339,7 +339,7 @@ function livingRoom( model, room, { west, north }, { framePrint, windowPane, pla
         cylinder( -0.17, 0.614, 0.36, 2.62, 0.092, 1.63, timber( '#e3ac74' ) );
         cylinder( 0.19, 0.7, 0.33, 0.82, 0.08, 0.82, ink );
         cylinder( 0.19, 0.765, 0.33, 0.68, 0.05, 0.68, brass );
-        globe( model, 0.19, 1.36, 0.33, 0.58 );
+        return globe( model, 0.19, 1.36, 0.33, 0.58 );
     } );
     model.tabletop( 0.66 );
     at( -0.87, 0.66, 0.42, 0, () => books( 0, 0, 0 ), 0.7 );
@@ -356,6 +356,7 @@ function livingRoom( model, room, { west, north }, { framePrint, windowPane, pla
         glow( 0, 1.82, 0, 0xffce82, 1.38, 3.24 );
     } );
     at( -2.44, 0, 2.323, 0.29, () => plant( 0, 0, 0.9 ), 0.603 );
+    return mesh;
 }
 
 const places = {

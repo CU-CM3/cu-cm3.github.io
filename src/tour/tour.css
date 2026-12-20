@@ -241,6 +241,18 @@
     color: var(--text);
     font-weight: 450;
 }
+/* Keep the camera buttons still when a pointer replaces keyboard focus. */
+.tour-cell-hint {
+    display: grid;
+    justify-items: center;
+}
+.tour-cell-hint > span {
+    grid-area: 1 / 1;
+}
+.tour-scroll:has(.tour-cells :focus-visible) .tour-select-cell,
+.tour-scroll:not(:has(.tour-cells :focus-visible)) .tour-cell-keys {
+    visibility: hidden;
+}
 .tour-scale {
     width: 2.65rem;
     color: var(--ink);
@@ -312,6 +324,13 @@
 .tour-activity .tour-hint {
     white-space: nowrap;
 }
+.tour-mode {
+    justify-content: center;
+    flex-wrap: wrap;
+}
+.tour-mode button {
+    padding-inline: 0.75rem;
+}
 .tour-zoom {
     justify-content: center;
 }
@@ -339,6 +358,90 @@
 }
 .tour-slides button:has(> span) svg {
     width: 1rem;
+}
+.tour-cells {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(4.5rem, 0.82fr);
+    width: 26rem;
+    gap: 0.2rem;
+}
+.tour-cells button {
+    grid-template-columns: auto auto;
+    column-gap: 0.42rem;
+    justify-content: center;
+    justify-items: start;
+    padding: 0.2rem;
+    line-height: 1.28;
+    font-variant-numeric: tabular-nums;
+}
+.tour-cells button svg {
+    grid-row: span 2;
+    width: 1.5rem;
+    height: 1.5rem;
+    fill: #eaf4ff;
+}
+.tour-cells small {
+    color: var(--text);
+    font-weight: 450;
+    font-size: 0.78rem;
+}
+.tour-cells button[aria-pressed='true'] {
+    color: var(--ink);
+    background: #eaf4ff;
+    box-shadow: inset 0 -2px var(--blue);
+}
+.tour-cells button[aria-pressed='true'] svg {
+    fill: #ffbf41;
+}
+.tour-cells .tour-connect {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    font-size: 0.81rem;
+}
+.tour-cells .tour-connect svg {
+    grid-row: auto;
+    width: 1.25rem;
+    height: 1.25rem;
+}
+.tour-cells .tour-connect[aria-pressed='true'] svg {
+    color: #a51b45;
+    fill: #fff4ef;
+}
+.tour-cells [role='status'] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+@container activity (max-width: 23rem) {
+    .tour-cells button {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        padding-inline: 0;
+    }
+    .tour-cells button:not(.tour-connect) svg {
+        display: none;
+    }
+}
+@container activity (max-width: 15rem) {
+    .tour-cells {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0;
+    }
+    .tour-cells button {
+        align-content: center;
+        height: 100%;
+        font-size: min(0.81rem, 7.5cqi);
+    }
+    .tour-cells button span {
+        max-width: min-content;
+        overflow-wrap: normal;
+    }
+    .tour-cells button svg,
+    .tour-cells small {
+        display: none;
+    }
 }
 .tour-section {
     min-width: 0;
@@ -413,15 +516,22 @@
     .tour-section .mesh-range {
         font-size: min(0.85rem, 5cqw);
     }
-    .tour-slides .tour-hint {
+    .tour-mode .tour-hint,
+    .tour-slides .tour-hint:not(.loading) {
         position: absolute;
         overflow: hidden;
         clip-path: inset(50%);
+        padding: 0;
+        border: 0;
         width: 1px;
         height: 1px;
     }
     .tour-slides button:has(> span) svg {
         display: block;
+    }
+    .tour-slides .tour-hint.loading {
+        padding-inline: 0.4rem;
+        font-size: min(0.81rem, 5cqi);
     }
 }
 @container stage (max-width: 41rem) {
@@ -1056,7 +1166,9 @@
     }
     .tour-visual {
         flex: none;
-        min-height: min(100vw, max(19rem, 48dvh));
+        /* Leave room for the activity and a two-line caption on short phones. */
+        --model-limit: max(45dvh, 100dvh - 240px);
+        min-height: min(100vw, max(19rem, 48dvh), var(--model-limit));
     }
     .tour-activity {
         flex: none;
@@ -1253,7 +1365,7 @@
 /* Allow space for the model and the full set of camera buttons. */
 @container tour (max-width: 22.75rem) and (min-height: 31rem) {
     .tour-body:not(.tour-overview) .tour-visual {
-        min-height: min(calc(100vw + 44px), max(20rem, 55dvh));
+        min-height: min(calc(100vw + 44px), max(20rem, 55dvh), var(--model-limit));
     }
 }
 @container tour (max-width: 19.5em) {
@@ -1307,6 +1419,17 @@
         font-size: 0.76rem;
     }
 }
+/* Keep the controls and the model together at large text sizes. */
+@container tour (max-height: 19em) {
+    .tour-bar,
+    .tour-bar select,
+    .tour-steps .primary {
+        padding-block: 0.12rem;
+    }
+    .tour-tools {
+        margin-bottom: 0.25rem;
+    }
+}
 @container tour (max-width: 16.75em) {
     .tour-bar h2 {
         display: none;
@@ -1343,6 +1466,7 @@
 }
 @media (forced-colors: active) {
     .tour-bar button[aria-pressed='true'],
+    .tour-cells button[aria-pressed='true'],
     .tour-entry > button[aria-expanded='true'] {
         text-decoration: underline;
         text-underline-offset: 0.25em;

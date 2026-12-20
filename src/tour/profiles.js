@@ -4,10 +4,59 @@ import {
     Float32BufferAttribute,
     LatheGeometry,
     PlaneGeometry,
+    Sphere,
     SphereGeometry,
     TorusGeometry,
     Vector2,
+    Vector3,
 } from 'three';
+
+// Keep the box's triangle index. Adjacent triangles on a face share the
+// same corner normal and texture coordinates, even around a rounded edge.
+export function roundedBox( width, height, depth, segments, radius ) {
+    const n = 2 * segments + 1;
+    const geometry = new BoxGeometry( 1, 1, 1, n, n, n );
+    geometry.type = 'RoundedBoxGeometry';
+    geometry.parameters = { width, height, depth, segments, radius };
+    const { position, normal, uv } = geometry.attributes;
+    const hx = width / 2 - radius;
+    const hy = height / 2 - radius;
+    const hz = depth / 2 - radius;
+    const offset = 0.5 / n;
+    const faceSize = ( n + 1 ) ** 2;
+    // The middle strip is flat. Beyond it, measure the distance along
+    // the circular arc so the grain runs across the corner at the same scale.
+    function coordinate( t, half ) {
+        const angle = Math.atan( ( Math.abs( t - 0.5 ) - offset ) / ( 0.5 - offset ) );
+        const arc = radius * ( Math.PI / 4 - angle );
+        const fraction = arc / ( 2 * half + ( radius * Math.PI ) / 2 );
+        return t < 0.5 ? fraction : 1 - fraction;
+    }
+    for ( let i = 0; i < position.count; i++ ) {
+        const x = position.getX( i );
+        const y = position.getY( i );
+        const z = position.getZ( i );
+        const u = x - Math.sign( x ) * offset;
+        const v = y - Math.sign( y ) * offset;
+        const w = z - Math.sign( z ) * offset;
+        const length = Math.sqrt( u * u + v * v + w * w );
+        normal.setXYZ( i, u / length, v / length, w / length );
+        position.setXYZ(
+            i,
+            Math.sign( x ) * hx + ( radius * u ) / length,
+            Math.sign( y ) * hy + ( radius * v ) / length,
+            Math.sign( z ) * hz + ( radius * w ) / length,
+        );
+        const axis = Math.floor( i / ( 2 * faceSize ) );
+        uv.setXY(
+            i,
+            coordinate( uv.getX( i ), axis === 0 ? hz : hx ),
+            coordinate( uv.getY( i ), axis === 1 ? hz : hy ),
+        );
+    }
+    geometry.boundingSphere = new Sphere( new Vector3(), Math.hypot( hx, hy, hz ) + radius + 1e-7 );
+    return geometry;
+}
 
 // Revolve a section around the vertical axis. Profiles run from the underside
 // to the rim, then back down the inside of the vessel.
@@ -20,15 +69,21 @@ function turn( profile, segments = 32 ) {
 
 // Miter both ends along the rays from the center of a room. The same
 // profile joins straight walls at 90 degrees and the bays of a curved shelf.
+const miters = new Map();
 export function miteredBoard( radius, z, depth ) {
-    return () => {
+    const slope = depth / ( radius - z );
+    // The studio caches geometry by factory. Share the factory for opposite
+    // walls, while keeping each studio in charge of its own GPU resources.
+    if ( miters.has( slope ) ) return miters.get( slope );
+    const make = () => {
         const geometry = new BoxGeometry();
         const p = geometry.attributes.position;
-        for ( let i = 0; i < p.count; i++ )
-            p.setX( i, p.getX( i ) * ( 1 - ( p.getZ( i ) * depth ) / ( radius - z ) ) );
+        for ( let i = 0; i < p.count; i++ ) p.setX( i, p.getX( i ) * ( 1 - p.getZ( i ) * slope ) );
         geometry.computeVertexNormals();
         return geometry;
     };
+    miters.set( slope, make );
+    return make;
 }
 
 // Bind the top edge and the spine to the same boards. The foil follows

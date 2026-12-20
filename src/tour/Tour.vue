@@ -5,6 +5,7 @@ import ImageSource from '../components/ImageSource.vue';
 import SiteImage from '../components/SiteImage.vue';
 import CampusGrounds from './CampusGrounds.vue';
 import EnergySection from './EnergySection.vue';
+import GlobeCells from './GlobeCells.vue';
 import OfficeDetails from './OfficeDetails.vue';
 import { rooms } from './rooms.js';
 import { createScene } from './scene.js';
@@ -93,7 +94,12 @@ const zoom = ref( front.zoom );
 const numberAction = computed( () =>
     showNumbers.value ? 'Hide exhibit numbers' : 'Show exhibit numbers',
 );
-const photo = ref( props.start?.photo ?? 0 );
+// A location can contain several photos, portraits or cells in one exhibit.
+function initialItem( index ) {
+    // Cell 12 faces the front of the room. Its five edges stay distinct on a phone.
+    return room.value?.id === 'home' && index === 1 ? 11 : 0;
+}
+const itemIndex = ref( props.start?.item ?? props.start?.photo ?? initialItem( selected.value ) );
 let yaw = props.start?.yaw ?? front.yaw;
 const corner = shallowRef( cornerAt( yaw ) );
 const east = computed( () => corner.value.walls[ 0 ] === 'east' );
@@ -121,6 +127,8 @@ function faceWalls( angle ) {
 const highlighted = ref( null );
 const body = ref( null );
 const canvas = ref( null );
+const attempt = ref( 0 );
+let useWorker = true;
 const caption = ref( null );
 const guide = ref( null );
 const exit = ref( null );
@@ -141,24 +149,43 @@ function previewResult( event ) {
     if ( event.target.isConnected ) previewState.value = event.type === 'load' ? 'loaded' : 'failed';
 }
 const slow = ref( false );
-// Offer quarter turns while a slow device prepares the first 3D frame.
+const delayed = ref( false );
+// Keep the controls available if the visitor changes rooms during a slow load.
 // Avoid flashing a temporary control when the model is ready immediately.
 watch(
-    [ current, status ],
-    ( [ index, state ], _, onCleanup ) => {
-        slow.value = false;
-        if ( index < 0 || state !== 'loading' ) return;
+    [ () => Boolean( room.value ), status ],
+    ( [ visiting, state ], previous, onCleanup ) => {
+        slow.value = previous[ 1 ] === 'unavailable';
+        delayed.value = false;
+        if ( !visiting || state !== 'loading' ) return;
         const timer = setTimeout( () => ( slow.value = true ), 1500 );
-        onCleanup( () => clearTimeout( timer ) );
+        const offer = setTimeout( () => ( delayed.value = true ), 8000 );
+        onCleanup( () => {
+            clearTimeout( timer );
+            clearTimeout( offer );
+        } );
     },
     { immediate: true },
 );
 const canTurn = computed( () => status.value !== 'loading' || slow.value );
+const showMode = computed( () => status.value === 'unavailable' || delayed.value );
 const number = ( index ) => String( index + 1 ).padStart( 2, '0' );
 const motion = matchMedia( '(prefers-reduced-motion: reduce)' );
 const reduced = ref( motion.matches );
 const playing = ref( false );
 const visible = ref( !document.hidden );
+const globe = computed( () => room.value?.id === 'home' && selected.value === 1 );
+const connected = ref( props.start?.connected ?? false );
+let savedRotation = props.start?.rotation?.slice();
+function globeRotation() {
+    if ( globe.value ) return scene?.rotation( itemIndex.value ) ?? savedRotation;
+}
+watch( globe, ( active ) => {
+    if ( !active ) {
+        connected.value = false;
+        savedRotation = undefined;
+    }
+} );
 const pendulum = computed( () => room.value?.id === 'research' && selected.value === 2 );
 const landscape = computed( () => room.value?.id === 'research' && selected.value === 1 );
 const degrees = ref( 0 );
@@ -187,12 +214,14 @@ const assembly = computed(
 );
 const hasActivity = computed( () =>
     Boolean(
-        ready.value &&
-            ( exploring.value ||
-                landscape.value ||
-                slideshow.value ||
-                assembly.value ||
-                pendulum.value ),
+        showMode.value ||
+            ( ready.value &&
+                ( exploring.value ||
+                    globe.value ||
+                    landscape.value ||
+                    slideshow.value ||
+                    assembly.value ||
+                    pendulum.value ) ),
     ),
 );
 const playAction = computed( () => {
@@ -205,7 +234,21 @@ let artworkTarget;
 // Home alternates the two group marks. The other displays use the guide's images.
 const count = computed( () => slideshow.value?.photos?.length ?? 2 );
 const slide = ref( 0 );
+const waiting = ref( false );
+const loadingFilm = ref( false );
+const playbackTitle = computed( () => {
+    if ( loadingFilm.value ) return 'Loading…';
+    if ( pendulum.value ) return 'Double pendulum';
+    return assembly.value ? 'Emblem' : 'Slideshow';
+} );
+watch( [ waiting, ready, imagesMissing ], ( _, previous, onCleanup ) => {
+    loadingFilm.value = false;
+    if ( !waiting.value || !ready.value || imagesMissing.value ) return;
+    const timer = setTimeout( () => ( loadingFilm.value = true ), 500 );
+    onCleanup( () => clearTimeout( timer ) );
+} );
 const description = computed( () => {
+    if ( waiting.value ) return 'Select again to keep the current image.';
     const caption =
         slideshow.value?.photos?.[ slide.value ]?.[ 1 ] ??
         ( slide.value ? 'CU CM³ lettering' : 'CM³ emblem' );
@@ -227,11 +270,11 @@ function faceSelection() {
 const media = computed( () => {
     const entry = exhibits.value[ selected.value ];
     if ( entry?.people ) {
-        const person = entry.people[ photo.value ] || entry.people[ 0 ];
+        const person = entry.people[ itemIndex.value ] || entry.people[ 0 ];
         return { person, file: person.image, caption: person.name };
     }
     if ( !entry?.photos?.length ) return { file: entry?.file };
-    const item = entry.slideshow ? slide.value : photo.value;
+    const item = entry.slideshow ? slide.value : itemIndex.value;
     const index = entry.photos[ item ] ? item : 0;
     const [ file, caption, , source ] = entry.photos[ index ];
     return { index, file, caption, source };
@@ -264,12 +307,26 @@ watch( [ pendulum, playing, ready, visible, viewerRequest ], ( _, previous, onCl
     onCleanup( () => scene.pendulum( 'pause' ) );
 } );
 
-watch( [ slideshow, slide, playing, ready, visible, viewerRequest ], ( _, previous, onCleanup ) => {
-    if ( !slideshow.value || !ready.value || !playing.value || !visible.value || viewerRequest.value )
-        return;
-    const timer = setTimeout( nextImage, slideshow.value.photos ? 5500 : 4200 );
-    onCleanup( () => clearTimeout( timer ) );
-} );
+// Start the repeat interval with the first frame. A slow download must
+// never skip the lettering or interrupt the first run of the assembly.
+watch(
+    [ slideshow, slide, assembly, replay, playing, ready, visible, viewerRequest, waiting ],
+    ( _, previous, onCleanup ) => {
+        if (
+            !playing.value ||
+            !ready.value ||
+            !visible.value ||
+            viewerRequest.value ||
+            waiting.value
+        )
+            return;
+        if ( !assembly.value && !slideshow.value ) return;
+        const timer = assembly.value
+            ? setTimeout( () => replay.value++, 6000 )
+            : setTimeout( nextImage, slideshow.value.photos ? 5500 : 4200 );
+        onCleanup( () => clearTimeout( timer ) );
+    },
+);
 
 // Keep the complete emblem on the wall between runs. A visitor who
 // prefers reduced motion can still request a single replay.
@@ -279,22 +336,22 @@ watch(
         if ( !assembly.value || !ready.value || !visible.value || viewerRequest.value ) return;
         const manual = request !== previous[ 0 ];
         if ( !manual && ( reduced.value || !playing.value ) ) return;
-        let timer;
-        function unfold() {
-            scene.assembly( reduced.value ? 'replay' : 'play' );
-            if ( playing.value ) timer = setTimeout( unfold, 6000 );
-        }
-        unfold();
-        onCleanup( () => {
-            clearTimeout( timer );
-            scene.assembly( 'stop' );
-        } );
+        scene.assembly( reduced.value ? 'replay' : 'play' );
+        onCleanup( () => scene.assembly( 'stop' ) );
     },
 );
 
 function showView( exhibit = selected.value ) {
     const still = preview.value ? corner.value.pose : null;
-    scene?.show( current.value, exhibit, still?.yaw ?? yaw, still, photo.value );
+    scene?.show( current.value, exhibit, {
+        yaw: still?.yaw ?? yaw,
+        preview: still,
+        item: itemIndex.value,
+        globe:
+            globe.value && exhibit === 1
+                ? { index: itemIndex.value, connected: connected.value, rotation: savedRotation }
+                : null,
+    } );
 }
 
 function turn( direction ) {
@@ -320,13 +377,31 @@ function toggleDetail() {
     lens.value?.focus( { preventScroll: true } );
 }
 
-function stillView() {
+function stillView( workerUnavailable ) {
+    if ( workerUnavailable ) useWorker = false;
+    savedRotation = globeRotation();
     exploring.value = false;
+    playing.value = false;
+    degrees.value = 0;
     if ( ready.value ) faceSelection();
     status.value = 'unavailable';
     slide.value = 0;
     faceWalls( corner.value.pose.yaw );
     if ( room.value ) showView();
+}
+
+async function retry3D() {
+    // A canvas that was transferred to a worker cannot be transferred again.
+    scene?.dispose();
+    scene = null;
+    observer?.disconnect();
+    body.value.scrollTop = 0;
+    attempt.value++;
+    status.value = 'loading';
+    await nextTick();
+    if ( !canvas.value ) return;
+    observer?.observe( canvas.value );
+    showRoom();
 }
 
 function stepPendulum() {
@@ -346,7 +421,7 @@ async function turnArtwork( event ) {
     artworkTarget = selected.value === 0;
     const target = artworkTarget ? 3 : 0;
     selected.value = target;
-    photo.value = 0;
+    itemIndex.value = 0;
     await nextTick();
     if ( keyboard ) revealExhibit( target, true );
     else body.value.scrollTop = 0;
@@ -371,7 +446,7 @@ function choose( index ) {
         if ( status.value !== 'unavailable' ) status.value = 'loading';
     }
     highlighted.value = null;
-    photo.value = 0;
+    itemIndex.value = 0;
     selected.value = null;
     current.value = index;
 }
@@ -398,7 +473,9 @@ function rememberVisit( event ) {
         name: room.value.name,
         room: current.value,
         exhibit: selected.value,
-        photo: photo.value,
+        item: itemIndex.value,
+        connected: connected.value,
+        rotation: globeRotation(),
         yaw,
     } );
 }
@@ -425,6 +502,12 @@ function shortcut( event ) {
     if ( ready.value && event.shiftKey && ( event.key === 'ArrowUp' || event.key === 'ArrowDown' ) ) {
         event.preventDefault();
         scene.tilt( event.key === 'ArrowUp' ? 1 : -1 );
+        return;
+    }
+    if ( !event.shiftKey && event.key.startsWith( 'Arrow' ) && event.target.closest( '.tour-cells' ) ) {
+        event.preventDefault();
+        const next = scene.neighbor( itemIndex.value, event.key );
+        if ( next !== undefined ) selectCell( next );
         return;
     }
     if ( exploring.value && !event.shiftKey ) {
@@ -461,14 +544,27 @@ function revealFocus() {
         focus.scrollIntoView( { block: 'nearest' } );
 }
 
+function resizeTour() {
+    // The guide has its own scroll position when a phone turns sideways.
+    if (
+        selected.value !== null &&
+        !body.value.clientHeight &&
+        !guide.value?.contains( document.activeElement )
+    )
+        revealExhibit( selected.value, false );
+    revealFocus();
+}
+
 // A turn can replace the focused artwork link or remove the slideshow.
 // Keep the keyboard in the same part of the tour in either case.
-watch( [ slideshow, assembly, pendulum, landscape, ready, reduced ], async () => {
+watch( [ slideshow, assembly, pendulum, landscape, globe, status, reduced ], async () => {
     const group = document.activeElement?.closest( '.tour-entry, .tour-tools, .tour-activity' );
     if ( !group ) return;
     await nextTick();
     if ( document.activeElement === document.body ) {
-        const next = group.isConnected ? group.querySelector( 'button, input' ) : lens.value;
+        const next = group.isConnected
+            ? group.querySelector( 'button, input' )
+            : ( lens.value ?? body.value?.querySelector( '.tour-tools button' ) );
         next?.focus( { preventScroll: true } );
         revealFocus();
     }
@@ -563,14 +659,29 @@ watch(
     { flush: 'post' },
 );
 
-async function inspect( index, event, item = 0 ) {
+function selectCell( index, join = connected.value ) {
+    // Selecting a cell after a camera turn brings the globe back into view.
+    if ( itemIndex.value === index && connected.value === join ) showView();
+    else {
+        itemIndex.value = index;
+        connected.value = join;
+    }
+    if ( body.value.clientHeight ) {
+        body.value.scrollTop = 0;
+        revealFocus();
+    }
+}
+
+async function inspect( index, event, item ) {
     if ( index === 'map' ) return choose( -1 );
+    if ( globe.value && index === 1 && !event ) return selectCell( item ?? itemIndex.value );
     const point = event?.currentTarget.closest( '.tour-points' );
     const keyboardPoint = point && event.detail === 0;
     artworkTarget = undefined;
-    const changePhoto = !event && item !== photo.value;
-    photo.value = item;
-    selected.value = selected.value === index && !changePhoto ? null : index;
+    item ??= initialItem( index );
+    const changeItem = !event && item !== itemIndex.value;
+    itemIndex.value = item;
+    selected.value = selected.value === index && !changeItem ? null : index;
     if ( selected.value === 3 && room.value.east.assembly ) artworkTarget = true;
     await nextTick();
     // When the guide sits below the model, keep a tapped object in view.
@@ -590,10 +701,13 @@ function showRoom() {
     if ( room.value && !scene && status.value !== 'unavailable' ) {
         try {
             scene = createScene( canvas.value, {
-                painted( view, missing ) {
+                useWorker,
+                painted( view, missing, pending ) {
+                    savedRotation = undefined;
                     status.value = 'ready';
                     zoom.value = view.zoom;
                     imagesMissing.value = missing;
+                    waiting.value = pending;
                     faceWalls( view.yaw );
                     // A direct request plays the chosen sequence without
                     // turning automatic playback back on after a pause.
@@ -615,7 +729,7 @@ function showRoom() {
     showView();
 }
 
-watch( [ current, selected, photo ], showRoom, { flush: 'post' } );
+watch( [ current, selected, itemIndex, connected ], showRoom, { flush: 'post' } );
 
 watch(
     current,
@@ -660,7 +774,7 @@ onMounted( () => {
         } );
         observer.observe( canvas.value );
     }
-    window.addEventListener( 'resize', revealFocus );
+    window.addEventListener( 'resize', resizeTour );
     // A profile link in the portrait viewer also leaves the tour. Record it before
     // navigation closes both dialogs, including when the profile is already open.
     document.addEventListener( 'click', rememberVisit, true );
@@ -671,7 +785,7 @@ onBeforeUnmount( () => {
     document.removeEventListener( 'visibilitychange', visibility );
     motion.removeEventListener( 'change', motionPreference );
     observer?.disconnect();
-    window.removeEventListener( 'resize', revealFocus );
+    window.removeEventListener( 'resize', resizeTour );
     document.removeEventListener( 'click', rememberVisit, true );
     scene?.dispose();
 } );
@@ -742,6 +856,7 @@ onBeforeUnmount( () => {
                     <h3 v-if="!room" class="tour-map-title">Choose a location or topic</h3>
                     <div class="tour-stage" :data-painted="ready ? '' : null">
                         <canvas
+                            :key="attempt"
                             ref="canvas"
                             aria-hidden="true"
                             :class="{ ready, exploring }"
@@ -818,8 +933,13 @@ onBeforeUnmount( () => {
                                 v-else
                                 class="tour-hint"
                                 title="Drag up or down to tilt the view. You can also use Shift + ↑ or Shift + ↓."
-                                >Drag to rotate the view</span
                             >
+                                <span v-if="globe && !exploring" class="tour-cell-hint">
+                                    <span class="tour-select-cell">Select a cell on the globe</span>
+                                    <span class="tour-cell-keys">Arrow keys select a neighbor</span>
+                                </span>
+                                <template v-else>Drag to rotate the view</template>
+                            </span>
                             <template v-if="canTurn">
                                 <button
                                     type="button"
@@ -923,8 +1043,20 @@ onBeforeUnmount( () => {
                     </div>
                 </div>
                 <div v-if="room && hasActivity" class="tour-activity">
+                    <div v-if="showMode" class="tour-panel tour-mode">
+                        <template v-if="delayed">
+                            <span class="tour-hint">3D is still loading.</span>
+                            <button type="button" @click="scene.useStills()">
+                                Use still views
+                            </button>
+                        </template>
+                        <template v-else>
+                            <span class="tour-hint">Use the rotate buttons.</span>
+                            <button type="button" @click="retry3D">Try 3D</button>
+                        </template>
+                    </div>
                     <div
-                        v-if="exploring"
+                        v-else-if="exploring"
                         role="group"
                         aria-label="Inspect details"
                         class="tour-panel tour-zoom"
@@ -961,6 +1093,12 @@ onBeforeUnmount( () => {
                             </button>
                         </div>
                     </div>
+                    <GlobeCells
+                        v-else-if="globe"
+                        :cell="itemIndex"
+                        :connected
+                        @select="selectCell"
+                    />
                     <EnergySection v-else-if="landscape" :degrees @rotate="setSection" />
                     <div
                         v-else
@@ -968,9 +1106,13 @@ onBeforeUnmount( () => {
                         role="group"
                         aria-labelledby="tour-playback-title"
                     >
-                        <span class="tour-hint" id="tour-playback-title">{{
-                            pendulum ? 'Double pendulum' : assembly ? 'Emblem' : 'Slideshow'
-                        }}</span>
+                        <span
+                            class="tour-hint"
+                            id="tour-playback-title"
+                            role="status"
+                            :class="{ loading: loadingFilm }"
+                            >{{ playbackTitle }}</span
+                        >
                         <button
                             v-if="slideshow || !reduced"
                             type="button"
@@ -1020,7 +1162,9 @@ onBeforeUnmount( () => {
                             :aria-description="description"
                             @click="nextImage"
                         >
-                            <span aria-hidden="true">{{ slide + 1 }} / {{ count }}</span>
+                            <span aria-hidden="true"
+                                >{{ waiting ? 1 : slide + 1 }} / {{ count }}</span
+                            >
                             <svg viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="m9 5 7 7-7 7" />
                             </svg>
@@ -1081,6 +1225,18 @@ onBeforeUnmount( () => {
                                     :details="exhibit.office"
                                 />
                                 <p v-else-if="exhibit.text">{{ exhibit.text }}</p>
+                                <p v-if="globe && index === 1 && ready">
+                                    Select a cell on the globe or choose the number of sides. Each
+                                    ivory cell shares an edge with the gold cell.
+                                    <template v-if="connected">
+                                        Each red Delaunay triangle joins the dots of three cells
+                                        that meet at a corner.
+                                    </template>
+                                    <template v-else>
+                                        Select <strong>Join dots</strong> to see the Delaunay
+                                        triangles.
+                                    </template>
+                                </p>
                                 <template v-if="landscape && index === 1 && ready">
                                     <p>
                                         Turn the gold line through the saddle point. Compare the

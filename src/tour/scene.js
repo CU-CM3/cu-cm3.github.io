@@ -3,7 +3,10 @@ import { exhibitsAt, front, markers, points, stillOcclusion } from './view.js';
 
 // The UI owns the controls. Model construction, textures and WebGL draw calls
 // run independently so visitors can use the guide while the rooms load.
-export function createScene( canvas, { painted, unavailable, inspect, highlight } ) {
+export function createScene(
+    canvas,
+    { painted, unavailable, inspect, highlight, useWorker = true },
+) {
     const stage = canvas.parentElement;
     const { port1: port, port2 } = new MessageChannel();
     const motion = matchMedia( '(prefers-reduced-motion: reduce)' );
@@ -15,6 +18,8 @@ export function createScene( canvas, { painted, unavailable, inspect, highlight 
     let failed = false;
     let complete = false;
     let missing = false;
+    let waiting = false;
+    let moves;
     let roomIndex = -1;
     let revision = 0;
     let currentView = front;
@@ -74,33 +79,34 @@ export function createScene( canvas, { painted, unavailable, inspect, highlight 
                 initialized = true;
                 break;
             case 'unavailable':
-                fail();
+                rendererFailed();
                 break;
             case 'room':
                 // An earlier frame can arrive after the visitor has turned
                 // the preview or left a location and returned to it.
                 if ( data.revision !== revision || roomIndex < 0 ) return;
+                moves = data.moves;
                 // A slideshow can change while the camera and pins stay still.
                 if (
                     !complete ||
                     missing !== data.missing ||
+                    waiting !== data.waiting ||
                     Object.keys( data.view ).some( ( key ) => data.view[ key ] !== currentView[ key ] )
                 ) {
                     currentView = data.view;
                     missing = data.missing;
+                    waiting = data.waiting;
                     hiddenPoints = data.hiddenPoints;
                     position( currentView );
-                    painted( currentView, missing );
+                    painted( currentView, missing, waiting );
                 }
                 complete = true;
                 break;
             case 'pick': {
-                if ( data.index !== roomIndex ) return;
-                const [ exhibit, photo ] = Array.isArray( data.exhibit )
-                    ? data.exhibit
-                    : [ data.exhibit ];
+                if ( data.index !== roomIndex || data.revision !== revision || exploring ) return;
+                const [ exhibit, item ] = Array.isArray( data.exhibit ) ? data.exhibit : [ data.exhibit ];
                 if ( data.select ) {
-                    if ( exhibit !== null ) inspect( exhibit, undefined, photo );
+                    if ( exhibit !== null ) inspect( exhibit, undefined, item );
                 } else if ( data.id === hoverId ) {
                     canvas.classList.toggle( 'over-exhibit', exhibit !== null );
                     if ( exhibit === 'map' ) canvas.title = 'Campus map';
@@ -117,7 +123,9 @@ export function createScene( canvas, { painted, unavailable, inspect, highlight 
         resizeFrame = requestAnimationFrame( () => {
             resizeFrame = null;
             if ( roomIndex < 0 ) return;
-            size = measure();
+            const next = measure();
+            if ( Object.keys( next ).every( ( key ) => next[ key ] === size[ key ] ) ) return;
+            size = next;
             position( currentView );
             if ( !failed ) port.postMessage( { type: 'resize', size } );
         } );
@@ -142,7 +150,7 @@ export function createScene( canvas, { painted, unavailable, inspect, highlight 
         };
     }
 
-    function show( index, exhibit, yaw = front.yaw, preview = null, photo = 0 ) {
+    function show( index, exhibit, { yaw, preview, item, globe } ) {
         exploring = false;
         clearPointers();
         if ( index !== roomIndex || preview ) {
@@ -162,7 +170,17 @@ export function createScene( canvas, { painted, unavailable, inspect, highlight 
                 observer?.observe( layer );
             }
         }
-        if ( !failed ) port.postMessage( { type: 'show', index, exhibit, photo, yaw, size, revision } );
+        if ( !failed )
+            port.postMessage( {
+                type: 'show',
+                index,
+                exhibit,
+                item,
+                globe,
+                yaw,
+                size,
+                revision,
+            } );
     }
 
     function pick( event, select ) {
@@ -171,6 +189,7 @@ export function createScene( canvas, { painted, unavailable, inspect, highlight 
         port.postMessage( {
             type: exploring ? 'center' : 'pick',
             select,
+            revision,
             id: hoverId,
             x: ( 2 * ( event.clientX - bounds.left ) ) / bounds.width - 1,
             y: 1 - ( 2 * ( event.clientY - bounds.top ) ) / bounds.height,
@@ -322,21 +341,34 @@ export function createScene( canvas, { painted, unavailable, inspect, highlight 
             cancelAnimationFrame( resizeFrame );
             resizeFrame = null;
         } else resize();
-        port.postMessage( { type: 'visibility', hidden: document.hidden } );
+        if ( !failed ) port.postMessage( { type: 'visibility', hidden: document.hidden } );
     }
 
     async function start() {
-        const data = { ...( await roomModels() ), port: port2 };
-        if ( signal.aborted ) return;
-        if ( typeof Worker === 'function' && canvas.transferControlToOffscreen ) {
-            worker = new Worker( new URL( './worker.js', import.meta.url ), { type: 'module' } );
-            worker.addEventListener( 'error', fail, { signal } );
+        // Download the renderer while the browser decodes the emblem.
+        if ( useWorker && typeof Worker === 'function' && canvas.transferControlToOffscreen ) {
+            try {
+                worker = new Worker( new URL( './worker.js', import.meta.url ), { type: 'module' } );
+            } catch {
+                // A browser policy can block workers and still permit WebGL on the page.
+            }
+        }
+        if ( worker ) {
+            worker.addEventListener( 'error', rendererFailed, { signal } );
+            const data = await roomModels();
+            if ( signal.aborted || failed ) return;
             const target = canvas.transferControlToOffscreen();
-            worker.postMessage( { ...data, canvas: target }, [ target, port2 ] );
+            const transfer = [ target, port2 ];
+            if ( data.emblem ) transfer.push( data.emblem.data.buffer );
+            worker.postMessage( { ...data, port: port2, canvas: target }, transfer );
         } else {
             // Older browsers can use WebGL 2 even when workers cannot own a canvas.
-            const { startRenderer } = await import( './render.js' );
-            if ( !signal.aborted ) release = startRenderer( { ...data, canvas } );
+            const [ { startRenderer }, data ] = await Promise.all( [
+                import( './render.js' ),
+                roomModels(),
+            ] );
+            if ( !signal.aborted && !failed )
+                release = startRenderer( { ...data, port: port2, canvas } );
         }
     }
 
@@ -356,11 +388,17 @@ export function createScene( canvas, { painted, unavailable, inspect, highlight 
     function stopRenderer() {
         port.close();
         // A worker still compiling the models cannot process a close message yet.
-        if ( worker && initialized ) worker.postMessage( 'dispose' );
+        if ( worker && initialized && complete ) worker.postMessage( 'dispose' );
         else worker?.terminate();
         release?.();
+        worker = release = undefined;
     }
-    function fail() {
+    function rendererFailed() {
+        // Retry on the page only when the worker failed to start. A visitor
+        // who stopped a slow load can still use the worker on the next try.
+        useStills( Boolean( worker && !initialized ) );
+    }
+    function useStills( workerUnavailable = false ) {
         if ( signal.aborted || failed ) return;
         failed = true;
         complete = false;
@@ -368,7 +406,7 @@ export function createScene( canvas, { painted, unavailable, inspect, highlight 
         clearHover();
         stopRenderer();
         // The guide selects the still view that contains the current exhibit.
-        unavailable();
+        unavailable( workerUnavailable );
     }
     function dispose() {
         events.abort();
@@ -377,9 +415,16 @@ export function createScene( canvas, { painted, unavailable, inspect, highlight 
         cancelAnimationFrame( hoverFrame );
         if ( !failed ) stopRenderer();
     }
-    start().catch( fail );
+    start().catch( rendererFailed );
     return {
         show,
+        useStills,
+        neighbor( index, key ) {
+            if ( complete && moves?.index === index ) return moves[ key ];
+        },
+        rotation( index ) {
+            if ( moves?.index === index ) return moves.rotation;
+        },
         detail( active ) {
             clearHover();
             clearPointers();
