@@ -1,17 +1,8 @@
-import {
-    CatmullRomCurve3,
-    CircleGeometry,
-    Color,
-    Float32BufferAttribute,
-    LatheGeometry,
-    TubeGeometry,
-    Vector2,
-    Vector3,
-} from 'three';
+import { CatmullRomCurve3, CircleGeometry, TubeGeometry, Vector3 } from 'three';
 import { contourAt, halfWidth } from './energy.js';
 import { cloth, glaze, light, metal, stone, wood } from './finishes.js';
-import { chalkboard, doublePendulum } from './pendulum.js';
-import { surface } from './sculptures.js';
+import { chalkboard, doublePendulum } from './apparatus.js';
+import { membrane, surface } from './sculptures.js';
 import { layout } from './view.js';
 import { draftingLamp, sketchbook, workstations } from './workbench.js';
 
@@ -255,55 +246,48 @@ function landscape( model ) {
     return surface( model, x, 2.146, z, 1.002, 1.059, brass );
 }
 
-// Revolve a closed section of the membrane. Keep the dimple on both
-// faces, including the underside visible from across the lab.
-function vesicle() {
-    const profile = [];
-    for ( let i = 0; i <= 64; i++ ) {
-        const t = ( Math.PI * i ) / 64;
-        const r = Math.sin( t );
-        profile.push( new Vector2( r / 2, -Math.cos( t ) * ( 0.039 + 0.363 * r * r - 0.125 * r ** 4 ) ) );
-    }
-    const mesh = new LatheGeometry( profile, 64 );
-    mesh.type = 'VesicleGeometry';
-    const { position } = mesh.attributes;
-    const tint = new Color(),
-        edge = new Color( '#7042b1' ),
-        center = new Color( '#f85ca3' );
-    const dimple = new Color( '#9c53a9' );
-    const colors = [];
-    for ( let i = 0; i < position.count; i++ ) {
-        const radial = Math.hypot( position.getX( i ), position.getZ( i ) );
-        colors.push(
-            ...tint
-                .lerpColors( center, edge, ( 2 * radial ) ** 3 )
-                .lerp( dimple, Math.exp( -45 * radial ** 2 ) ),
-        );
-    }
-    mesh.setAttribute( 'color', new Float32BufferAttribute( colors, 3 ) );
-    return mesh;
+function membraneStand( model, x, z ) {
+    const { cylinder, stem } = model;
+    cylinder( x, 0.067, z, 1.201, 0.134, 1.201, steel );
+    cylinder( x, 0.146, z, 1.081, 0.056, 1.081, brass );
+    cylinder( x, 0.506, z, 0.889, 0.67, 0.889, navy );
+    cylinder( x, 0.88, z, 1.182, 0.115, 1.182, steel );
+    cylinder( x, 0.947, z, 1.137, 0.032, 1.137, brass );
+    cylinder( x, 0.99, z, 1.055, 0.056, 1.055, ink );
+    // Mount the back half so even the central cut clears the post.
+    stem( [ x, 1.01, z + 0.09 ], [ x, 1.4, z + 0.09 ], 0.068, brass );
+    return membrane( model, x, 1.458, z, 1.168 );
 }
 
-function membraneStand( { at, cylinder, shape, stem } ) {
-    cylinder( 0, 0.067, 0, 1.201, 0.134, 1.201, steel );
-    cylinder( 0, 0.146, 0, 1.081, 0.056, 1.081, brass );
-    cylinder( 0, 0.506, 0, 0.889, 0.67, 0.889, navy );
-    cylinder( 0, 0.88, 0, 1.182, 0.115, 1.182, steel );
-    cylinder( 0, 0.947, 0, 1.137, 0.032, 1.137, brass );
-    cylinder( 0, 0.99, 0, 1.055, 0.056, 1.055, ink );
-    stem( [ 0, 1.01, 0 ], [ 0, 1.45, 0 ], 0.068, brass );
-    at(
-        0,
-        1.458,
-        0,
-        1.15,
-        () => shape( vesicle, 0, 0, 0, 1.168, 1.168, 1.168, glaze( '#ffffff' ) ),
-        1,
-        -0.175,
-    );
+// All three prints have a square image area. Swap the selected plot
+// into the large frame without stretching it or uploading a new texture.
+function transitionPlots( { box, display, panel, picture }, { pictureFrame }, files ) {
+    box( -1.562, 0.785, 0.12, 4.581, 0.06, 0.24, brass );
+    function plot( index, x, y, w, h ) {
+        // The print, mat and outer frame share one picking target.
+        const target = [ 3, index ];
+        const face = display( target, () => {
+            const z = pictureFrame( x, y, w, h );
+            return panel( picture( files[ index ], 1, true ), x, y, z, h * 0.93, h * 0.93 );
+        } );
+        return { face, target, material: face.material };
+    }
+    const frames = [
+        plot( 0, -2.554, 2.132, 2.42, 2.42 ),
+        plot( 1, -0.311, 2.782, 1.717, 1.126 ),
+        plot( 2, -0.311, 1.482, 1.717, 1.126 ),
+    ];
+    return ( selected ) => {
+        if ( frames[ 0 ].target[ 1 ] === selected ) return;
+        frames.forEach( ( { face, target }, slot ) => {
+            const index = slot === 0 ? selected : slot === selected ? 0 : slot;
+            target[ 1 ] = index;
+            face.material = frames[ index ].material;
+        } );
+    };
 }
 
-export function researchLab( model, room, { west, north }, pieces ) {
+export function researchLab( model, room, { west, north, east }, pieces ) {
     const { at, display, glow } = model;
     const { framePrint, windowPane, table, books, plant } = pieces;
     const { side, end } = layout.research;
@@ -338,8 +322,12 @@ export function researchLab( model, room, { west, north }, pieces ) {
         display( 1, () => at( 0.119, 1.027, 0.071, -0.111, () => sketchbook( model ), 0.944 ) );
     } );
     const pendulum = display( 2, () => doublePendulum( model, 0.586, benchZ + 0.122, 1.027, plot ) );
-    display( 4, () => at( 1.566, 0, end - 1.757, 0, () => membraneStand( model ) ) );
+    const cut = display( 4, () => membraneStand( model, 1.566, end - 1.757 ) );
+    let showPlot;
+    east( () => {
+        showPlot = display( 3, () => transitionPlots( model, pieces, room.east.files ) );
+    } );
     at( 5.596, 0, -4.241, 0.254, () => plant( 0, 0, 1.041, true ), 0.856 );
     workstations( model, pieces, room );
-    return { ...pendulum, section };
+    return { ...pendulum, section, cut, showPlot };
 }

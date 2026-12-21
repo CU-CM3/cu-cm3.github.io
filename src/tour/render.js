@@ -2,7 +2,7 @@ import { Group, OrthographicCamera, PCFShadowMap, Raycaster, WebGLRenderer } fro
 import { insideSection } from './cutaway.js';
 import { createStudio } from './model.js';
 import { furnishRoom } from './interiors.js';
-import { stepTime } from './pendulum.js';
+import { stepTicks, stepTime } from './pendulum.js';
 import {
     clamp,
     edgeOn,
@@ -81,7 +81,12 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
     let slideTimer;
     let swinging = false;
     let lastSwing;
+    let pendulumOpen = false;
+    let seekTick;
+    let savedPendulum;
     let sectionAngle = null;
+    let cutDepth = null;
+    let plotIndex = null;
     let globe = null;
     let frame = null;
     let hidden = false;
@@ -136,10 +141,31 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
         requestFrame();
     }
 
-    function show( { index, exhibit, item, globe: selection, yaw, revision: next } ) {
-        if ( roomIndex !== index ) models.get( roomIndex )?.experiment?.reset();
-        if ( roomIndex !== index || exhibit !== 2 ) swinging = false;
-        sectionAngle = exhibit === 1 && rooms[ index ]?.id === 'research' ? 0 : null;
+    function show( {
+        index,
+        exhibit,
+        item,
+        slide: initialSlide = 0,
+        globe: selection,
+        pendulum,
+        degrees = 0,
+        cutDepth: depth = 100,
+        yaw,
+        revision: next,
+    } ) {
+        if ( roomIndex !== index ) {
+            models.get( roomIndex )?.experiment?.reset();
+            savedPendulum = pendulum;
+        }
+        const lab = rooms[ index ]?.id === 'research';
+        pendulumOpen = lab && exhibit === 2;
+        if ( roomIndex !== index || !pendulumOpen ) {
+            swinging = false;
+            seekTick = undefined;
+        }
+        sectionAngle = lab && exhibit === 1 ? degrees : null;
+        plotIndex = lab && exhibit === 3 ? item : null;
+        cutDepth = lab && exhibit === 4 ? depth : null;
         const previousCell = globe?.index;
         globe = selection;
         roomIndex = index;
@@ -150,7 +176,7 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
             flight = null;
             fade = null;
             clearTimeout( slideTimer );
-            slide = 0;
+            slide = initialSlide;
             dragUpdates = 0;
             slowFrames = 0;
             clearTimeout( refinement );
@@ -164,9 +190,9 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
             exhibit === null
                 ? { ...front, yaw: view.yaw }
                 : focusExhibit( id, exhibit, view.yaw, item );
-        // Toggling the triangles needs one draw. Preserve an ongoing turn
-        // if it already leads to this cell.
-        if ( globe && globe.index === previousCell && !restart ) {
+        // Updating a lab display or toggling triangles needs only one draw.
+        // Preserve an ongoing turn if it already leads to this exhibit.
+        if ( !restart && ( lab || ( globe && globe.index === previousCell ) ) ) {
             const pose = flight?.target ?? view;
             if ( Object.keys( target ).every( ( key ) => pose[ key ] === target[ key ] ) )
                 return requestFrame();
@@ -288,12 +314,24 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
                     : steps;
             if ( film?.ready ) film.seek( step );
             room.experiment?.section?.( sectionAngle );
+            room.experiment?.showPlot?.( plotIndex ?? 0 );
+            room.experiment?.cut?.( cutDepth ?? 0 );
             const moves = room.experiment?.showCell?.(
                 globe?.index ?? null,
                 progress,
                 globe?.connected,
                 globe?.rotation,
             );
+            if ( savedPendulum ) {
+                room.experiment.restore( savedPendulum );
+                savedPendulum = undefined;
+            }
+            // A drag can send several input events between two frames.
+            // Only redraw the board for the final position.
+            if ( seekTick !== undefined ) {
+                room.experiment.seek( seekTick );
+                seekTick = undefined;
+            }
             if ( swinging ) {
                 lastSwing ??= now;
                 const ticks = Math.floor( ( now - lastSwing ) / ( 1000 * stepTime ) );
@@ -329,6 +367,7 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
                 view,
                 hiddenPoints,
                 moves,
+                reading: pendulumOpen ? room.experiment.reading() : undefined,
                 missing: room.missing,
                 waiting,
             } );
@@ -386,6 +425,9 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
 
     port.onmessage = ( { data } ) => {
         switch ( data.type ) {
+            case 'dispose':
+                dispose();
+                break;
             case 'show':
                 size = data.size;
                 show( data );
@@ -486,13 +528,35 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
                     requestFrame();
                 }
                 break;
+            case 'cut':
+                if ( roomIndex === data.index && cutDepth !== null && cutDepth !== data.depth ) {
+                    cutDepth = data.depth;
+                    requestFrame();
+                }
+                break;
             case 'pendulum': {
                 const pendulum = models.get( roomIndex )?.experiment;
-                if ( roomIndex !== data.index || !pendulum ) break;
-                swinging = data.action === 'play' && !size.reducedMotion;
-                lastSwing = undefined;
-                if ( data.action === 'step' ) pendulum.advance( 0.125 / stepTime );
-                if ( data.action === 'reset' ) pendulum.reset();
+                if ( roomIndex !== data.index || !pendulumOpen || !pendulum ) break;
+                if ( data.action === 'compare' ) pendulum.compare( data.value );
+                else {
+                    swinging = data.action === 'play' && !size.reducedMotion;
+                    lastSwing = undefined;
+                    if ( data.action === 'step' )
+                        seekTick = ( seekTick ?? pendulum.reading().tick ) + data.value * stepTicks;
+                    if ( data.action === 'seek' ) seekTick = data.value;
+                    if ( data.action === 'compareAt' ) {
+                        seekTick = undefined;
+                        pendulum.restore( {
+                            first: 0,
+                            tick: data.value / stepTime,
+                            comparing: true,
+                        } );
+                    }
+                    if ( data.action === 'reset' ) {
+                        seekTick = undefined;
+                        pendulum.reset( true );
+                    }
+                }
                 requestFrame();
                 break;
             }
@@ -530,7 +594,9 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
     canvas.addEventListener( 'webglcontextlost', unavailable );
     port.postMessage( { type: 'ready' } );
 
-    return () => {
+    return dispose;
+
+    function dispose() {
         hidden = true;
         port.close();
         canvas.removeEventListener( 'webglcontextlost', unavailable );
@@ -545,5 +611,5 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
         // thread release it here so repeated visits do not exhaust contexts.
         if ( typeof document !== 'undefined' && !renderer.getContext().isContextLost() )
             renderer.forceContextLoss();
-    };
+    }
 }

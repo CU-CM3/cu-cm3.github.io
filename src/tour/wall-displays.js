@@ -35,20 +35,13 @@ function chalkboard( ctx, { speaker, title, date } ) {
 
 // Each exhibit keeps its number through a full turn. The second number
 // in a pair identifies a particular print within the exhibit.
-export function eastDisplay( model, room, framePrint ) {
-    const { box, panel, print, display, construction } = model;
-    const { files, board } = room.east;
+export function eastDisplay( model, room ) {
+    const { box, panel, print, construction } = model;
+    const { board } = room.east;
     switch ( room.id ) {
         case 'home':
             // Keep the artwork at the aspect ratio of each frame in the sheet.
             panel( construction(), 0, 2.31, 0.004, 2.2, ( 2.2 * 352 ) / 340 );
-            break;
-        case 'research':
-            // The saddle in the large plot corresponds to the surface in the room.
-            box( -1.562, 0.785, 0.12, 4.581, 0.06, 0.24, brass );
-            display( [ 3, 0 ], () => framePrint( -2.554, 2.132, 2.42, 2.42, files[ 0 ] ) );
-            display( [ 3, 1 ], () => framePrint( -0.311, 2.782, 1.717, 1.126, files[ 1 ] ) );
-            display( [ 3, 2 ], () => framePrint( -0.311, 1.482, 1.717, 1.126, files[ 2 ] ) );
             break;
         case 'seminars':
             box( 0.36, 2.22, 0.08, 4.18, 2.36, 0.12, oak );

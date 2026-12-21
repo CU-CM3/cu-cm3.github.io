@@ -1,13 +1,20 @@
 import {
     BoxGeometry,
     Color,
+    CylinderGeometry,
+    DoubleSide,
     Float32BufferAttribute,
+    LatheGeometry,
     Mesh,
+    MeshBasicMaterial,
     MeshStandardMaterial,
+    Plane,
+    TorusGeometry,
     Vector2,
     Vector3,
 } from 'three';
 import { elevationAt, halfWidth, sectionAxis, slopeAt } from './energy.js';
+import { sectionSteps, vesicleSection } from './vesicle.js';
 
 // Put the lines in the finish. The ink and the color now share one surface,
 // one depth and one shadow, including on the underside of the graph.
@@ -106,4 +113,130 @@ export function surface( model, x, y, z, size, base, brass ) {
         model.cylinder( x + u * size, top - gap, z, 0.128, 0.03, 0.128, brass, 0, tilt );
     }
     return sculpture( model, sheet, new Vector3( x, y, z ), size ).section;
+}
+
+function vesicle() {
+    const profile = vesicleSection( 100 ).points.slice( 0, sectionSteps / 2 + 1 );
+    const geometry = new LatheGeometry(
+        profile.map( ( p ) => new Vector2( ...p ) ),
+        96,
+    );
+    const { position } = geometry.attributes;
+    const tint = new Color();
+    const edge = new Color( '#7042b1' );
+    const center = new Color( '#f85ca3' );
+    const dimple = new Color( '#9c53a9' );
+    const colors = [];
+    for ( let i = 0; i < position.count; i++ ) {
+        const radial = Math.hypot( position.getX( i ), position.getZ( i ) );
+        colors.push(
+            ...tint
+                .lerpColors( center, edge, ( 2 * radial ) ** 3 )
+                .lerp( dimple, Math.exp( -45 * radial ** 2 ) ),
+        );
+    }
+    geometry.setAttribute( 'color', new Float32BufferAttribute( colors, 3 ) );
+    return geometry;
+}
+
+// Bend one thin tube along the cut. Its rounded edge stays visible
+// at shallow viewing angles as the visitor turns the room.
+function cutEdge( own, shell ) {
+    const radius = 0.01;
+    const sides = 8;
+    const border = own( new TorusGeometry( 0.5, radius, sides, sectionSteps ) );
+    // The original circle bounds every section, including the full diameter.
+    border.computeBoundingSphere();
+    const gold = own(
+        new MeshStandardMaterial( {
+            color: '#ffbc49',
+            emissive: '#c87815',
+            roughness: 0.34,
+            metalness: 0.3,
+        } ),
+    );
+    const rim = new Mesh( border, gold );
+    rim.userData.exhibit = shell.userData.exhibit;
+    rim.visible = false;
+    shell.add( rim );
+    // Join the same two midpoints as the white line in the side view.
+    const gauge = new Mesh(
+        own( new CylinderGeometry( 0.006, 0.006, 1, 8 ) ),
+        own( new MeshBasicMaterial( { color: '#fffdf8' } ) ),
+    );
+    gauge.userData.exhibit = shell.userData.exhibit;
+    rim.add( gauge );
+    const { position, normal } = border.attributes;
+    const ring = Array.from( { length: sides + 1 }, ( _, j ) => {
+        const angle = ( j * 2 * Math.PI ) / sides;
+        return [ Math.cos( angle ), Math.sin( angle ) ];
+    } );
+    return ( section ) => {
+        rim.visible = !!section;
+        if ( !section ) return;
+        const { points, z } = section;
+        rim.position.z = z;
+        gauge.scale.y = section.height;
+        for ( let i = 0; i <= sectionSteps; i++ ) {
+            const [ x, y ] = points[ i % sectionSteps ];
+            const [ ax, ay ] = points[ ( i + sectionSteps - 1 ) % sectionSteps ];
+            const [ bx, by ] = points[ ( i + 1 ) % sectionSteps ];
+            const length = Math.hypot( bx - ax, by - ay );
+            for ( let j = 0; j <= sides; j++ ) {
+                const [ r, nz ] = ring[ j ];
+                const nx = ( ( by - ay ) * r ) / length;
+                const ny = ( ( ax - bx ) * r ) / length;
+                const k = j * ( sectionSteps + 1 ) + i;
+                normal.setXYZ( k, nx, ny, nz );
+                position.setXYZ( k, x + radius * nx, y + radius * ny, radius * nz );
+            }
+        }
+        position.needsUpdate = true;
+        normal.needsUpdate = true;
+    };
+}
+
+export function membrane( { scene, own, shade, updateShadows }, x, y, z, size ) {
+    const plane = new Plane();
+    const paint = own(
+        new MeshStandardMaterial( {
+            vertexColors: true,
+            roughness: 0.24,
+            side: DoubleSide,
+            clippingPlanes: [ plane ],
+            clipShadows: true,
+        } ),
+    );
+    paint.onBeforeCompile = ( shader ) => {
+        shade( shader );
+        shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <color_fragment>',
+            `#include <color_fragment>
+            if (!gl_FrontFacing) diffuseColor.rgb *= vec3(0.37, 0.48, 0.76);`,
+        );
+    };
+    const shell = new Mesh( own( vesicle() ), paint );
+    shell.position.set( x, y, z );
+    shell.scale.setScalar( size );
+    // Keep the tilt of the stand. Turn around the symmetry axis so the
+    // exposed section faces the visitor looking toward the south wall.
+    const yaw = 1.15;
+    shell.rotation.set( -0.175, yaw, 0, 'YXZ' );
+    shell.rotateY( Math.PI - yaw );
+    shell.updateMatrix();
+    shell.userData.exhibit = 4;
+    shell.castShadow = shell.receiveShadow = true;
+    scene.add( shell );
+    const outline = cutEdge( own, shell );
+    let previous;
+    function cut( depth ) {
+        if ( depth === previous ) return;
+        const section = depth ? vesicleSection( depth ) : null;
+        plane.setComponents( 0, 0, -1, section?.z ?? 1 ).applyMatrix4( shell.matrix );
+        outline( section );
+        if ( previous !== undefined ) updateShadows();
+        previous = depth;
+    }
+    cut( 0 );
+    return cut;
 }

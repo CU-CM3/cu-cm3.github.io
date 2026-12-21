@@ -169,8 +169,10 @@ export function workstations( model, pieces, room ) {
     at( -3.092, 0, -end + 0.946, 0, () => {
         bench( 3.746 );
         at( -0.206, 0, 0, 0, () => {
-            screen( 0, room.exhibits[ 0 ].slides[ 0 ], -0.691, 0.168, 0.692 );
-            screen( 0, room.exhibits[ 0 ].slides.at( -2 ), 0.691, -0.168, 0.692 );
+            const { slides } = room.exhibits[ 0 ];
+            const paths = slides.length - 2;
+            screen( [ 0, 0 ], slides[ 0 ], -0.691, 0.168, 0.692 );
+            screen( [ 0, paths ], slides[ paths ], 0.691, -0.168, 0.692 );
             seat( 5, '#3b7883' );
         } );
         at( 1.279, top, 0.298, -0.137, () => sketchbook( model ), 0.835 );

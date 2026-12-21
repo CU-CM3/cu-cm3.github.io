@@ -32,12 +32,18 @@ const reception = graduation.images.find( ( [ file ] ) => file === 'news/With-Sh
 const talk = seminarDates().find( ( entry ) => entry.date === '2016-08-15' && entry.speaker );
 const paths = gallerySections.find( ( section ) => section.id === 'transition-states' );
 const vesicle = gallery.find( ( figure ) => figure.id === 'biconcave-vesicle' );
+const plots = [
+    [ 'saddle-points', 'Saddle' ],
+    [ 'diagonal-bands', 'Diagonal' ],
+    [ 'horizontal-paths', 'Horizontal' ],
+].map( ( [ id, label ] ) => ( { ...gallery.find( ( figure ) => figure.id === id ), label } ) );
+
+function illustration( { file, caption, credit } ) {
+    return [ file, [ caption, credit ].filter( Boolean ).join( ' · ' ) ];
+}
 
 function illustrations( ...ids ) {
-    return ids.map( ( id ) => {
-        const figure = gallery.find( ( entry ) => entry.id === id );
-        return [ figure.file, [ figure.caption, figure.credit ].filter( Boolean ).join( ' · ' ) ];
-    } );
+    return ids.map( ( id ) => illustration( gallery.find( ( figure ) => figure.id === id ) ) );
 }
 
 function publicationExhibit( title, paper ) {
@@ -106,7 +112,8 @@ const displays = {
         east: {
             title: paths.title,
             text: paths.summary,
-            photos: illustrations( 'saddle-points', 'diagonal-bands', 'horizontal-paths' ),
+            plots,
+            photos: plots.map( illustration ),
             links: [ [ 'Compare transition paths', '#gallery/' + paths.id ] ],
         },
         south: {

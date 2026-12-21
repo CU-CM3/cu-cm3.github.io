@@ -5,16 +5,16 @@ import { exhibitsAt, front, markers, points, stillOcclusion } from './view.js';
 // run independently so visitors can use the guide while the rooms load.
 export function createScene(
     canvas,
-    { painted, unavailable, inspect, highlight, useWorker = true },
+    { painted, unavailable, inspect, highlight, readPendulum, useWorker = true },
 ) {
     const stage = canvas.parentElement;
-    const { port1: port, port2 } = new MessageChannel();
     const motion = matchMedia( '(prefers-reduced-motion: reduce)' );
     const events = new AbortController();
     const { signal } = events;
     let worker;
     let release;
-    let initialized = false;
+    let port;
+    let pendingView;
     let failed = false;
     let complete = false;
     let missing = false;
@@ -72,11 +72,25 @@ export function createScene(
         }
     }
 
-    port.onmessage = ( { data } ) => {
+    // A transferred MessagePort can delay the first input after the worker
+    // goes idle in WebKit. Send input directly to the worker. While it
+    // starts, the visitor can already turn the preview and change rooms.
+    function send( data ) {
+        if ( signal.aborted || failed ) return;
+        if ( port ) port.postMessage( data );
+        else if ( data.type === 'show' ) pendingView = data;
+    }
+
+    function receive( { data, currentTarget } ) {
         if ( signal.aborted || failed ) return;
         switch ( data.type ) {
             case 'ready':
-                initialized = true;
+                port = currentTarget;
+                // Start in the latest view at its current size. Earlier
+                // previews should never build a room or load its pictures.
+                if ( document.hidden ) send( { type: 'visibility', hidden: true } );
+                if ( pendingView ) send( { ...pendingView, size } );
+                pendingView = undefined;
                 break;
             case 'unavailable':
                 rendererFailed();
@@ -86,6 +100,7 @@ export function createScene(
                 // the preview or left a location and returned to it.
                 if ( data.revision !== revision || roomIndex < 0 ) return;
                 moves = data.moves;
+                if ( data.reading ) readPendulum( data.reading );
                 // A slideshow can change while the camera and pins stay still.
                 if (
                     !complete ||
@@ -116,7 +131,7 @@ export function createScene(
                 break;
             }
         }
-    };
+    }
 
     function resize() {
         if ( resizeFrame !== null || document.hidden || roomIndex < 0 ) return;
@@ -127,7 +142,7 @@ export function createScene(
             if ( Object.keys( next ).every( ( key ) => next[ key ] === size[ key ] ) ) return;
             size = next;
             position( currentView );
-            if ( !failed ) port.postMessage( { type: 'resize', size } );
+            send( { type: 'resize', size } );
         } );
     }
 
@@ -150,7 +165,7 @@ export function createScene(
         };
     }
 
-    function show( index, exhibit, { yaw, preview, item, globe } ) {
+    function show( index, exhibit, { yaw, preview, ...selection } ) {
         exploring = false;
         clearPointers();
         if ( index !== roomIndex || preview ) {
@@ -170,23 +185,21 @@ export function createScene(
                 observer?.observe( layer );
             }
         }
-        if ( !failed )
-            port.postMessage( {
-                type: 'show',
-                index,
-                exhibit,
-                item,
-                globe,
-                yaw,
-                size,
-                revision,
-            } );
+        send( {
+            ...selection,
+            type: 'show',
+            index,
+            exhibit,
+            yaw,
+            size,
+            revision,
+        } );
     }
 
     function pick( event, select ) {
         if ( !complete ) return;
         const bounds = canvas.getBoundingClientRect();
-        port.postMessage( {
+        send( {
             type: exploring ? 'center' : 'pick',
             select,
             revision,
@@ -250,7 +263,7 @@ export function createScene(
             touches.set( event.pointerId, event );
             if ( pinch ) {
                 const { center, distance } = pair();
-                port.postMessage( {
+                send( {
                     type: 'transform',
                     start: !pinch.moved,
                     from: pinch.center,
@@ -281,7 +294,7 @@ export function createScene(
             }
         }
         if ( drag.pan ) {
-            port.postMessage( {
+            send( {
                 type: 'transform',
                 start: !drag.moved,
                 from: { x: 0, y: 0 },
@@ -289,7 +302,7 @@ export function createScene(
                 factor: 1,
             } );
         } else {
-            port.postMessage( {
+            send( {
                 type: 'drag',
                 start: !drag.moved,
                 yaw: ( -Math.PI * dx ) / size.width,
@@ -326,7 +339,7 @@ export function createScene(
         tap = null;
     }
     function zoom( steps, anchor ) {
-        if ( exploring ) port.postMessage( { type: 'zoom', steps, anchor } );
+        if ( exploring ) send( { type: 'zoom', steps, anchor } );
     }
     function wheel( event ) {
         if ( !exploring || event.ctrlKey || event.metaKey || event.altKey || !event.deltaY ) return;
@@ -341,7 +354,7 @@ export function createScene(
             cancelAnimationFrame( resizeFrame );
             resizeFrame = null;
         } else resize();
-        if ( !failed ) port.postMessage( { type: 'visibility', hidden: document.hidden } );
+        send( { type: 'visibility', hidden: document.hidden } );
     }
 
     async function start() {
@@ -355,20 +368,27 @@ export function createScene(
         }
         if ( worker ) {
             worker.addEventListener( 'error', rendererFailed, { signal } );
+            worker.addEventListener( 'message', receive, { signal } );
             const data = await roomModels();
             if ( signal.aborted || failed ) return;
             const target = canvas.transferControlToOffscreen();
-            const transfer = [ target, port2 ];
+            const transfer = [ target ];
             if ( data.emblem ) transfer.push( data.emblem.data.buffer );
-            worker.postMessage( { ...data, port: port2, canvas: target }, transfer );
+            worker.postMessage( { ...data, canvas: target }, transfer );
         } else {
             // Older browsers can use WebGL 2 even when workers cannot own a canvas.
             const [ { startRenderer }, data ] = await Promise.all( [
                 import( './render.js' ),
                 roomModels(),
             ] );
-            if ( !signal.aborted && !failed )
-                release = startRenderer( { ...data, port: port2, canvas } );
+            if ( signal.aborted || failed ) return;
+            const { port1, port2 } = new MessageChannel();
+            port1.onmessage = receive;
+            const dispose = startRenderer( { ...data, port: port2, canvas } );
+            release = () => {
+                port1.close();
+                dispose?.();
+            };
         }
     }
 
@@ -386,17 +406,17 @@ export function createScene(
     document.addEventListener( 'visibilitychange', visibility, { signal } );
 
     function stopRenderer() {
-        port.close();
         // A worker still compiling the models cannot process a close message yet.
-        if ( worker && initialized && complete ) worker.postMessage( 'dispose' );
+        if ( worker && complete ) worker.postMessage( { type: 'dispose' } );
         else worker?.terminate();
         release?.();
-        worker = release = undefined;
+        worker = port = undefined;
+        release = pendingView = undefined;
     }
     function rendererFailed() {
         // Retry on the page only when the worker failed to start. A visitor
         // who stopped a slow load can still use the worker on the next try.
-        useStills( Boolean( worker && !initialized ) );
+        useStills( Boolean( worker && !port ) );
     }
     function useStills( workerUnavailable = false ) {
         if ( signal.aborted || failed ) return;
@@ -429,27 +449,28 @@ export function createScene(
             clearHover();
             clearPointers();
             exploring = active;
-            port.postMessage( { type: 'detail', active } );
+            send( { type: 'detail', active } );
         },
         zoom,
-        pan: ( x, y ) => port.postMessage( { type: 'pan', x, y } ),
+        pan: ( x, y ) => send( { type: 'pan', x, y } ),
         tilt( direction ) {
             clearHover();
-            port.postMessage( { type: 'tilt', direction } );
+            send( { type: 'tilt', direction } );
         },
         turn( direction ) {
             clearHover();
-            port.postMessage( { type: 'turn', direction } );
+            send( { type: 'turn', direction } );
         },
         reset() {
             clearHover();
-            port.postMessage( { type: 'reset' } );
+            send( { type: 'reset' } );
         },
-        slide: ( slide ) => port.postMessage( { type: 'slide', index: roomIndex, slide } ),
-        assembly: ( action ) => port.postMessage( { type: 'assembly', index: roomIndex, action } ),
-        pendulum: ( action ) => port.postMessage( { type: 'pendulum', index: roomIndex, action } ),
-        section: ( angle ) => port.postMessage( { type: 'section', index: roomIndex, angle } ),
-        retry: () => port.postMessage( { type: 'retry' } ),
+        slide: ( slide ) => send( { type: 'slide', index: roomIndex, slide } ),
+        assembly: ( action ) => send( { type: 'assembly', index: roomIndex, action } ),
+        pendulum: ( action, value ) => send( { type: 'pendulum', index: roomIndex, action, value } ),
+        section: ( angle ) => send( { type: 'section', index: roomIndex, angle } ),
+        cut: ( depth ) => send( { type: 'cut', index: roomIndex, depth } ),
+        retry: () => send( { type: 'retry' } ),
         dispose,
     };
 }

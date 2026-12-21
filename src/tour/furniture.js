@@ -129,10 +129,15 @@ export function furniture( model ) {
         );
     }
 
-    function framePrint( x, y, w, h, file, z = 0.05, contain ) {
+    function pictureFrame( x, y, w, h, z = 0.05 ) {
         box( x, y, z, w + 0.12, h + 0.12, 0.1, frame );
         box( x, y, z + 0.05, w + 0.04, h + 0.04, 0.03, white );
-        panel( picture( file, w / h, contain ), x, y, z + 0.067, w * 0.93, h * 0.93 );
+        return z + 0.067;
+    }
+
+    function framePrint( x, y, w, h, file, z, contain ) {
+        const face = pictureFrame( x, y, w, h, z );
+        panel( picture( file, w / h, contain ), x, y, face, w * 0.93, h * 0.93 );
     }
 
     function windowPane( x, width, slope ) {
@@ -340,6 +345,7 @@ export function furniture( model ) {
 
     return {
         medallion,
+        pictureFrame,
         framePrint,
         windowPane,
         door,

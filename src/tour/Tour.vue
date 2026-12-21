@@ -1,5 +1,14 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import {
+    computed,
+    nextTick,
+    onBeforeUnmount,
+    onMounted,
+    ref,
+    shallowReactive,
+    shallowRef,
+    watch,
+} from 'vue';
 import { openPortrait, openViewer, SafeLink, viewerRequest } from '../../js/ui.js';
 import ImageSource from '../components/ImageSource.vue';
 import SiteImage from '../components/SiteImage.vue';
@@ -7,6 +16,9 @@ import CampusGrounds from './CampusGrounds.vue';
 import EnergySection from './EnergySection.vue';
 import GlobeCells from './GlobeCells.vue';
 import OfficeDetails from './OfficeDetails.vue';
+import PendulumControls from './PendulumControls.vue';
+import VesicleSection from './VesicleSection.vue';
+import { offsetDegrees } from './pendulum.js';
 import { rooms } from './rooms.js';
 import { createScene } from './scene.js';
 import {
@@ -188,15 +200,58 @@ watch( globe, ( active ) => {
 } );
 const pendulum = computed( () => room.value?.id === 'research' && selected.value === 2 );
 const landscape = computed( () => room.value?.id === 'research' && selected.value === 1 );
-const degrees = ref( 0 );
+const plots = computed( () => exhibits.value[ selected.value ]?.plots );
+const featuredPlot = computed( () => zoom.value > front.zoom && plots.value?.[ itemIndex.value ] );
+const membrane = computed( () => room.value?.id === 'research' && selected.value === 4 );
+const cutDepth = ref( props.start?.cutDepth ?? 100 );
+const degrees = ref( props.start?.degrees ?? 0 );
+// Only the pendulum controls need to render on every simulation frame.
+const trial = shallowReactive( { reading: props.start?.pendulum } );
+const comparing = computed( () => trial.reading?.comparing );
+function labState() {
+    if ( room.value?.id === 'research' )
+        return { degrees: degrees.value, pendulum: trial.reading, cutDepth: cutDepth.value };
+}
+function focusExperiment( event ) {
+    exploring.value = false;
+    showView();
+    if ( event.detail ) returnToModel();
+}
+function readPendulum( reading ) {
+    const last = trial.reading;
+    if (
+        !last?.angles ||
+        last.tick !== reading.tick ||
+        last.comparing !== reading.comparing ||
+        last.first !== reading.first
+    )
+        trial.reading = reading;
+}
+function adjustPendulum( action, value ) {
+    if ( action !== 'compare' ) playing.value = false;
+    scene.pendulum( action, value );
+}
+function compareAt( seconds, event ) {
+    focusExperiment( event );
+    adjustPendulum( 'compareAt', seconds );
+}
 function setSection( angle, event ) {
-    if ( event ) {
-        exploring.value = false;
-        showView();
-        if ( event.detail ) returnToModel();
-    }
     degrees.value = angle;
-    scene.section( angle );
+    if ( event ) focusExperiment( event );
+    else if ( zoom.value === front.zoom ) showView();
+    else scene.section( angle );
+}
+function selectPlot( index ) {
+    if ( itemIndex.value !== index ) itemIndex.value = index;
+    else if ( featuredPlot.value ) openViewer( exhibits.value[ selected.value ].photos, index );
+    else showView();
+}
+function setCut( depth ) {
+    cutDepth.value = depth;
+    // A quarter turn pulls back to the room. Bring the sculpture back
+    // into view, but keep the angle of a close-up the visitor rotated.
+    if ( zoom.value === front.zoom ) showView();
+    else scene.cut( depth );
 }
 const screen = computed( () => room.value?.exhibits.find( ( entry ) => entry.slideshow ) );
 const slideshow = computed( () => {
@@ -219,6 +274,8 @@ const hasActivity = computed( () =>
                 ( exploring.value ||
                     globe.value ||
                     landscape.value ||
+                    plots.value ||
+                    membrane.value ||
                     slideshow.value ||
                     assembly.value ||
                     pendulum.value ) ),
@@ -226,19 +283,17 @@ const hasActivity = computed( () =>
 );
 const playAction = computed( () => {
     if ( assembly.value ) return playing.value ? 'Stop repeating assembly' : 'Repeat assembly';
-    return ( playing.value ? 'Pause' : 'Play' ) + ( pendulum.value ? ' pendulum' : ' slideshow' );
+    return playing.value ? 'Pause slideshow' : 'Play slideshow';
 } );
-const restartAction = computed( () => ( pendulum.value ? 'Reset pendulum' : 'Replay assembly' ) );
 const replay = ref( 0 );
 let artworkTarget;
 // Home alternates the two group marks. The other displays use the guide's images.
 const count = computed( () => slideshow.value?.photos?.length ?? 2 );
-const slide = ref( 0 );
+const slide = ref( props.start?.slide ?? 0 );
 const waiting = ref( false );
 const loadingFilm = ref( false );
 const playbackTitle = computed( () => {
     if ( loadingFilm.value ) return 'Loading…';
-    if ( pendulum.value ) return 'Double pendulum';
     return assembly.value ? 'Emblem' : 'Slideshow';
 } );
 watch( [ waiting, ready, imagesMissing ], ( _, previous, onCleanup ) => {
@@ -280,9 +335,12 @@ const media = computed( () => {
     return { index, file, caption, source };
 } );
 
-function nextImage() {
-    slide.value = ( slide.value + 1 ) % count.value;
-    scene.slide( slide.value );
+function setImage( index ) {
+    slide.value = index;
+    scene.slide( index );
+}
+function nextImage( direction = 1 ) {
+    setImage( ( slide.value + direction + count.value ) % count.value );
 }
 
 function visibility() {
@@ -298,7 +356,6 @@ function motionPreference() {
 // make the emblem repeat when the camera turns to the other wall.
 watch( [ current, pendulum, landscape, slideshow, assembly ], () => {
     playing.value = false;
-    degrees.value = 0;
 } );
 watch( [ pendulum, playing, ready, visible, viewerRequest ], ( _, previous, onCleanup ) => {
     if ( !pendulum.value || !ready.value || !playing.value || !visible.value || viewerRequest.value )
@@ -347,6 +404,8 @@ function showView( exhibit = selected.value ) {
         yaw: still?.yaw ?? yaw,
         preview: still,
         item: itemIndex.value,
+        slide: slide.value,
+        ...labState(),
         globe:
             globe.value && exhibit === 1
                 ? { index: itemIndex.value, connected: connected.value, rotation: savedRotation }
@@ -382,10 +441,9 @@ function stillView( workerUnavailable ) {
     savedRotation = globeRotation();
     exploring.value = false;
     playing.value = false;
-    degrees.value = 0;
     if ( ready.value ) faceSelection();
     status.value = 'unavailable';
-    slide.value = 0;
+    if ( !screen.value?.photos ) slide.value = 0;
     faceWalls( corner.value.pose.yaw );
     if ( room.value ) showView();
 }
@@ -402,18 +460,6 @@ async function retry3D() {
     if ( !canvas.value ) return;
     observer?.observe( canvas.value );
     showRoom();
-}
-
-function stepPendulum() {
-    playing.value = false;
-    scene.pendulum( 'step' );
-}
-
-function restart() {
-    if ( pendulum.value ) {
-        playing.value = false;
-        scene.pendulum( 'reset' );
-    } else replay.value++;
 }
 
 async function turnArtwork( event ) {
@@ -442,6 +488,9 @@ function choose( index ) {
     showNumbers.value = true;
     if ( index !== current.value ) {
         slide.value = 0;
+        degrees.value = 0;
+        cutDepth.value = 100;
+        trial.reading = undefined;
         faceWalls( front.yaw );
         if ( status.value !== 'unavailable' ) status.value = 'loading';
     }
@@ -474,8 +523,10 @@ function rememberVisit( event ) {
         room: current.value,
         exhibit: selected.value,
         item: itemIndex.value,
+        slide: screen.value?.photos ? slide.value : 0,
         connected: connected.value,
         rotation: globeRotation(),
+        ...labState(),
         yaw,
     } );
 }
@@ -546,10 +597,11 @@ function revealFocus() {
 
 function resizeTour() {
     // The guide has its own scroll position when a phone turns sideways.
+    const focus = document.activeElement;
     if (
         selected.value !== null &&
         !body.value.clientHeight &&
-        !guide.value?.contains( document.activeElement )
+        ( !guide.value?.contains( focus ) || focus.matches( '.tour-entry > button[aria-expanded=true]' ) )
     )
         revealExhibit( selected.value, false );
     revealFocus();
@@ -557,7 +609,7 @@ function resizeTour() {
 
 // A turn can replace the focused artwork link or remove the slideshow.
 // Keep the keyboard in the same part of the tour in either case.
-watch( [ slideshow, assembly, pendulum, landscape, globe, status, reduced ], async () => {
+watch( [ selected, slideshow, assembly, status, reduced ], async () => {
     const group = document.activeElement?.closest( '.tour-entry, .tour-tools, .tour-activity' );
     if ( !group ) return;
     await nextTick();
@@ -675,6 +727,14 @@ function selectCell( index, join = connected.value ) {
 async function inspect( index, event, item ) {
     if ( index === 'map' ) return choose( -1 );
     if ( globe.value && index === 1 && !event ) return selectCell( item ?? itemIndex.value );
+    if ( !event && plots.value && selected.value === index && item != null ) return selectPlot( item );
+    // Each desk monitor shows a particular slide from the wall display.
+    if ( !event && item != null && exhibits.value[ index ].slideshow ) {
+        playing.value = false;
+        setImage( item );
+        if ( selected.value === index ) return showView();
+        item = undefined;
+    }
     const point = event?.currentTarget.closest( '.tour-points' );
     const keyboardPoint = point && event.detail === 0;
     artworkTarget = undefined;
@@ -719,6 +779,7 @@ function showRoom() {
                     }
                 },
                 unavailable: stillView,
+                readPendulum,
                 inspect,
                 highlight,
             } );
@@ -1101,6 +1162,47 @@ onBeforeUnmount( () => {
                     />
                     <EnergySection v-else-if="landscape" :degrees @rotate="setSection" />
                     <div
+                        v-else-if="plots"
+                        class="tour-panel tour-plots"
+                        role="group"
+                        aria-label="Plot in the large frame"
+                    >
+                        <button
+                            v-for="( plot, index ) in plots"
+                            :key="plot.id"
+                            type="button"
+                            :title="featuredPlot === plot ? 'Enlarge figure' : plot.caption"
+                            :aria-description="plot.caption"
+                            :aria-pressed="itemIndex === index"
+                            :aria-haspopup="featuredPlot === plot ? 'dialog' : null"
+                            @click="selectPlot( index )"
+                        >
+                            <SiteImage
+                                :file="plot.file"
+                                alt=""
+                                @error="$event.target.hidden = true"
+                            />
+                            <svg
+                                v-if="featuredPlot === plot"
+                                viewBox="0 0 20 20"
+                                aria-hidden="true"
+                            >
+                                <circle cx="8" cy="8" r="5.5" />
+                                <path d="m12 12 5.5 5.5 M8 5v6 M5 8h6" />
+                            </svg>
+                            {{ plot.label }}
+                        </button>
+                    </div>
+                    <VesicleSection v-else-if="membrane" :depth="cutDepth" @cut="setCut" />
+                    <PendulumControls
+                        v-else-if="pendulum"
+                        :trial
+                        :playing
+                        :reduced
+                        @toggle="playing = !playing"
+                        @adjust="adjustPendulum"
+                    />
+                    <div
                         v-else
                         class="tour-panel tour-slides"
                         role="group"
@@ -1129,38 +1231,38 @@ onBeforeUnmount( () => {
                                 <path v-else d="M6 4v16l13-8z" fill="currentColor" />
                             </svg>
                         </button>
-                        <template v-if="assembly || pendulum">
-                            <button
-                                v-if="pendulum"
-                                type="button"
-                                title="Step the pendulum forward"
-                                aria-label="Step the pendulum forward"
-                                @click="stepPendulum"
-                            >
-                                <span>Step</span>
-                                <svg viewBox="0 0 20 20" aria-hidden="true">
-                                    <path d="M4 4v12l8-6zM16 4v12" />
-                                </svg>
-                            </button>
-                            <button
-                                type="button"
-                                :title="restartAction"
-                                :aria-label="restartAction"
-                                @click="restart"
-                            >
-                                <span>{{ pendulum ? 'Reset' : 'Replay' }}</span>
-                                <svg viewBox="0 0 20 20" aria-hidden="true">
-                                    <path d="M4 8a6.5 6.5 0 1 1 1 6M4 3v5h5" />
-                                </svg>
-                            </button>
-                        </template>
+                        <button
+                            v-if="slideshow?.photos"
+                            type="button"
+                            class="tour-previous"
+                            title="Previous image"
+                            aria-label="Previous image"
+                            :aria-description="description"
+                            @click="nextImage( -1 )"
+                        >
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="m15 5-7 7 7 7" />
+                            </svg>
+                        </button>
+                        <button
+                            v-if="assembly"
+                            type="button"
+                            title="Replay assembly"
+                            aria-label="Replay assembly"
+                            @click="replay++"
+                        >
+                            <span>Replay</span>
+                            <svg viewBox="0 0 20 20" aria-hidden="true">
+                                <path d="M4 8a6.5 6.5 0 1 1 1 6M4 3v5h5" />
+                            </svg>
+                        </button>
                         <button
                             v-else
                             type="button"
                             title="Next image"
                             aria-label="Next image"
                             :aria-description="description"
-                            @click="nextImage"
+                            @click="nextImage()"
                         >
                             <span aria-hidden="true"
                                 >{{ waiting ? 1 : slide + 1 }} / {{ count }}</span
@@ -1262,11 +1364,46 @@ onBeforeUnmount( () => {
                                         </button>
                                     </div>
                                 </template>
-                                <p v-if="pendulum && index === 2 && ready">
-                                    {{ reduced ? 'Step through' : 'Play or step through' }} the
-                                    motion of the double pendulum. The blue line predicts the lower
-                                    weight’s path. The gold line traces its last three seconds.
-                                </p>
+                                <template v-if="plots && selected === index && ready">
+                                    <p>
+                                        Choose a plot for the large frame. Select it again to
+                                        enlarge it.
+                                    </p>
+                                    <p role="status">{{ plots[ itemIndex ].description }}</p>
+                                </template>
+                                <template v-if="membrane && index === 4 && ready">
+                                    <p>
+                                        Move the cut from the rim (0%) to the center (100%). The
+                                        gold line marks the edge of the opening.
+                                    </p>
+                                    <p>
+                                        The white line shows the height at the midpoint. Compare
+                                        <strong>Near rim</strong> and <strong>Center</strong> to see
+                                        how the two faces curve inward.
+                                    </p>
+                                </template>
+                                <template v-if="pendulum && index === 2 && ready">
+                                    <p v-if="comparing">
+                                        Both pendulums start from rest. In the second run, the lower
+                                        rod starts {{ offsetDegrees }}° farther from vertical. The
+                                        dashed line traces the lower ring. The graph on the left
+                                        shows the distance between the lower weights.
+                                    </p>
+                                    <p v-else>
+                                        The graphs on the left show the rod angles. Move the slider
+                                        to trace the lower weight’s path in gold. Select Compare to
+                                        see how the path changes when the lower rod starts
+                                        {{ offsetDegrees }}° farther from vertical.
+                                    </p>
+                                    <div class="tour-angles">
+                                        <button type="button" @click="compareAt( 0, $event )">
+                                            Compare at release
+                                        </button>
+                                        <button type="button" @click="compareAt( 10, $event )">
+                                            Compare at 10 s
+                                        </button>
+                                    </div>
+                                </template>
                                 <button
                                     v-if="selected === index && exhibit.mediaLabel"
                                     type="button"

@@ -182,7 +182,7 @@ function shell( model, room, { west, north, east, south }, { windowPane, door, f
             windowPane( 3.97, 1.82 );
         }
         if ( room.id === 'research' ) windowPane( 2.672, 2.654 );
-        display( 3, () => eastDisplay( model, room, framePrint ) );
+        else display( 3, () => eastDisplay( model, room ) );
     } );
     south( () => {
         wall( plaster, side, front );
