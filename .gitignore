@@ -325,6 +325,7 @@ node_modules/
 # Local documentation and scripts outside the Pages build and preview
 /docs/
 /scripts/*
+!/scripts/coarsening.mjs
 !/scripts/format.mjs
 
 # Local tests

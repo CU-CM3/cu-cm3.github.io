@@ -12,13 +12,13 @@ import {
     SphereGeometry,
     Vector3,
 } from 'three';
-import { sphereCells } from '../../js/sphere-mesh.js';
+import { cellMoves, globeMesh } from './local-mesh.js';
 import { sculpture } from './sculptures.js';
 import { focusExhibit } from './view.js';
 
-// Each corner of a Voronoi cell belongs to three cells. Join their sites
-// on the sphere to draw the Delaunay triangles around the selected dot.
-function delaunay( model, solid, sites, outlines ) {
+// Use the same arcs to draw the local Delaunay triangles or a shortest
+// path. Even the longest path in this mesh (10 steps) fits in the buffer.
+function connections( model, solid, sites, outlines ) {
     const steps = 10;
     const capacity = 2 * Math.max( ...outlines.map( ( outline ) => outline.length ) );
     const count = capacity * ( steps + 1 ) * 2;
@@ -46,10 +46,10 @@ function delaunay( model, solid, sites, outlines ) {
     const side = new Vector3();
     const point = new Vector3();
     let vertex;
-    function arc( a, b ) {
+    function arc( a, b, width = 0.007 ) {
         from.fromArray( sites[ a ] );
         to.fromArray( sites[ b ] );
-        side.crossVectors( from, to ).normalize().multiplyScalar( 0.007 );
+        side.crossVectors( from, to ).normalize().multiplyScalar( width );
         // Follow the shorter great-circle arc just above the painted surface.
         for ( let j = 0; j <= steps; j++ ) {
             point
@@ -61,25 +61,31 @@ function delaunay( model, solid, sites, outlines ) {
         }
     }
     let current;
-    return ( index ) => {
-        lines.visible = index !== null;
-        if ( !lines.visible || current === index ) return;
-        current = index;
+    return ( index, path ) => {
+        lines.visible = path ? path.length > 1 : index !== null;
+        if ( !lines.visible || current === ( path ?? index ) ) return;
+        current = path ?? index;
         vertex = 0;
-        const ring = outlines[ index ];
-        for ( let i = 0; i < ring.length; i++ ) {
-            const a = ring[ i ].next;
-            arc( index, a );
-            arc( a, ring[ ( i + 1 ) % ring.length ].next );
+        if ( path ) {
+            for ( let i = 1; i < path.length; i++ ) arc( path[ i - 1 ], path[ i ], 0.015 );
+            geometry.setDrawRange( 0, ( path.length - 1 ) * steps * 6 );
+        } else {
+            // Three cells meet at each corner of the selected cell.
+            const ring = outlines[ index ];
+            for ( let i = 0; i < ring.length; i++ ) {
+                const a = ring[ i ].next;
+                arc( index, a );
+                arc( a, ring[ ( i + 1 ) % ring.length ].next );
+            }
+            geometry.setDrawRange( 0, 2 * ring.length * steps * 6 );
         }
-        geometry.setDrawRange( 0, 2 * ring.length * steps * 6 );
         position.needsUpdate = true;
     };
 }
 
 export function globe( model, x, y, z, radius ) {
     const center = new Vector3( x, y, z );
-    const { sites, edges, outlines, neighbors } = sphereCells();
+    const { sites, edges, outlines, neighbors } = globeMesh();
     // Both cells along an edge sample it four times. Three rings and a
     // center vertex fill each cell. Allocate the final GPU arrays once.
     const rimCount = 2 * edges.length * 4;
@@ -167,10 +173,11 @@ export function globe( model, x, y, z, radius ) {
     const gold = new Color( '#ffb324' );
     const ivory = new Color( '#fff9de' );
     const original = colors.array.slice();
-    function highlight( index ) {
+    function highlight( index, path ) {
         colors.array.set( original );
         for ( const [ i, site ] of sites.entries() ) {
-            const color = i === index ? gold : neighbors[ index ]?.has( i ) ? ivory : null;
+            const marked = path ? path.includes( i ) : neighbors[ index ]?.has( i );
+            const color = i === index ? gold : marked ? ivory : null;
             if ( color ) {
                 const end = starts[ i + 1 ] ?? colors.count;
                 for ( let j = starts[ i ]; j < end; j++ ) colors.setXYZ( j, color.r, color.g, color.b );
@@ -189,34 +196,30 @@ export function globe( model, x, y, z, radius ) {
     const end = new Quaternion();
     const right = new Vector3( Math.cos( yaw ), 0, -Math.sin( yaw ) );
     const up = new Vector3().crossVectors( eye, right );
-    // Use the dots as they will appear when the turn finishes. A long
-    // edge must not take precedence over a better aligned short edge.
+    // Use the dots as they will appear when the turn finishes.
     function directions( index ) {
         const ring = Array.from( neighbors[ index ].keys(), ( id ) => {
-            point.fromArray( sites[ id ] ).applyQuaternion( end ).projectOnPlane( eye ).normalize();
+            point.fromArray( sites[ id ] ).applyQuaternion( end );
             return { id, x: point.dot( right ), y: point.dot( up ) };
         } );
-        const nearest = ( axis, sign ) =>
-            ring.reduce( ( a, b ) => ( sign * ( a[ axis ] - b[ axis ] ) > 0 ? a : b ) ).id;
-        return {
-            index,
-            rotation: end.toArray(),
-            ArrowLeft: nearest( 'x', -1 ),
-            ArrowRight: nearest( 'x', 1 ),
-            ArrowUp: nearest( 'y', 1 ),
-            ArrowDown: nearest( 'y', -1 ),
-        };
+        return { index, rotation: end.toArray(), ...cellMoves( ring ) };
     }
     let selected;
+    let lastPath;
     let moves;
     let links;
     let lastProgress = 1;
-    function showCell( index, progress, connected = false, rotation ) {
-        if ( connected && index !== null ) links ??= delaunay( model, solid, sites, outlines );
-        links?.( connected ? index : null );
+    function showCell( index, progress, connected = false, rotation, path ) {
+        if ( ( connected || path?.length > 1 ) && index !== null )
+            links ??= connections( model, solid, sites, outlines );
+        links?.( connected ? index : null, path );
+        if ( index !== selected || path !== lastPath ) {
+            highlight( index, path );
+            lastPath = path;
+            if ( index === selected ) model.updateShadows();
+        }
         if ( index !== selected ) {
             selected = index;
-            highlight( index );
             start.copy( solid.quaternion );
             if ( index === null ) {
                 end.identity();

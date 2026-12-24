@@ -1,4 +1,6 @@
+import { BoxGeometry, MeshStandardMaterial } from 'three';
 import { metal, wood } from './finishes.js';
+import { clockHands } from './view.js';
 
 // Coordinates on each wall run left to right as seen from inside the room.
 const ink = '#203d60';
@@ -60,9 +62,8 @@ export function eastDisplay( model, room ) {
     }
 }
 
-// The group photograph on the projection screen is from the 1 p.m. seminar.
-export function seminarClock( { at, cylinder, box, sphere } ) {
-    at( 2.98, 2.28, 0, 0, () => {
+export function seminarClock( { at, cylinder, box, sphere, own, panel, shade } ) {
+    return at( 2.98, 2.28, 0, 0, () => {
         at(
             0,
             0,
@@ -93,9 +94,28 @@ export function seminarClock( { at, cylinder, box, sphere } ) {
                 -a,
             );
         }
-        box( 0.076, 0.132, 0.177, 0.052, 0.321, 0.023, ink, 0, -Math.PI / 6 );
-        box( 0, 0.188, 0.197, 0.029, 0.441, 0.017, ink );
         sphere( 0, 0, 0.208, 0.125, 0.125, 0.087, brass );
+        // Keep each pivot at the hub, in the coordinate system of this wall.
+        const profile = own( new BoxGeometry().translate( 0, 0.425, 0 ) );
+        const paint = own( new MeshStandardMaterial( { color: ink, roughness: 0.8 } ) );
+        paint.onBeforeCompile = shade;
+        function hand( z, width, length, depth ) {
+            const needle = panel( paint, 0, 0, z, width, length, false, profile );
+            needle.scale.z = depth;
+            const upright = needle.quaternion.clone();
+            return ( turns ) => {
+                needle.quaternion.copy( upright );
+                needle.rotateZ( -2 * Math.PI * turns );
+            };
+        }
+        const hour = hand( 0.177, 0.052, 0.34, 0.023 );
+        const minute = hand( 0.197, 0.029, 0.441, 0.017 );
+        // The photograph on the idle screen is from the 1 p.m. seminar.
+        return ( start = '13:00' ) => {
+            const { hours, minutes } = clockHands( start );
+            hour( hours );
+            minute( minutes );
+        };
     } );
 }
 

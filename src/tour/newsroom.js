@@ -1,10 +1,12 @@
 import { cloth, metal, stone, wood } from './finishes.js';
 import { doorSign } from './furniture.js';
 import { headphones } from './stereo.js';
+import { gyroidDisplay } from './gyroid-model.js';
+import { newsScreen } from './news-screen.js';
 import { furnishOffice } from './office-furniture.js';
 import office from './office-plan.json' with { type: 'json' };
 import { roundedBox } from './profiles.js';
-import { layout, officeUnit as cm } from './view.js';
+import { layout, newsHinge, officeUnit as cm } from './view.js';
 
 const rim = () => roundedBox( 1, 1, 1, 5, 0.067 );
 const ink = '#213b57';
@@ -150,6 +152,7 @@ function editingDesks( model, room, pieces ) {
     const item = ( id ) => office.items.find( ( entry ) => entry.id === id );
     const standing = item( 'lift-1' );
     const long = item( 'desk-1' );
+    let project;
     at(
         0,
         0,
@@ -181,7 +184,14 @@ function editingDesks( model, room, pieces ) {
                         width,
                         height,
                         () => {
-                            if ( sheet ) contactSheet( model, item, index, width, height );
+                            if ( index === 0 )
+                                project = newsScreen(
+                                    model,
+                                    width,
+                                    height,
+                                    room.archive ?? item.board,
+                                );
+                            else if ( sheet ) contactSheet( model, item, index, width, height );
                             else article( model, item, color, width, height );
                         },
                         0.381,
@@ -214,6 +224,7 @@ function editingDesks( model, room, pieces ) {
         at( 0.883, 0, 0.244, -0.121, () => headphones( model ), 0.296 );
         at( 1.366, 0, 0.24, 0, () => books( 0, 0, 0 ), 0.633 );
     } );
+    return project;
 }
 
 // Paper and magnets sit on the enamel faces. Each photo keeps its own
@@ -284,7 +295,7 @@ function paper( model, item, index, x, y, w, h, tilt, photo = 0, caption = true 
 
 function whiteboard( model, room ) {
     const { at, box, bevel, cylinder, panel, print } = model;
-    const pivot = 2.166;
+    const pivot = newsHinge.y;
     const height = 2.175;
     const bottom = pivot - height / 2;
     const top = pivot + height / 2;
@@ -328,11 +339,11 @@ function whiteboard( model, room ) {
     const [ , second, third ] = room.exhibits;
     // The two leaves meet at one post. Their four faces stay in place
     // throughout a turn, including when the editor's desk is in front.
-    at( 1.14, 0, -1.33, 0, () => {
-        at( 0, 0, 0, 0.163, () => {
+    at( newsHinge.x, 0, newsHinge.z, 0, () => {
+        at( 0, 0, 0, newsHinge.yaw, () => {
             post( 0 );
             leaf(
-                2.367,
+                newsHinge.span,
                 () => {
                     const title = print(
                         640,
@@ -417,8 +428,9 @@ export function newsDesk( model, room, sides, pieces ) {
     panel( print( 768, 512, stitching, true ), -1.046, 0.023, 1.113, 2.082, 2.076, true );
     glow( -0.237, 3.233, -3.214, 0xe4f3ff, 5.21, 5.128 );
     glow( -1.242, 2.131, -0.253, 0xc8e7ff, 1.13, 3.245 );
-    at( -0.607, 0, 0.196, 0, () => editingDesks( model, room, pieces ) );
+    const project = at( -0.607, 0, 0.196, 0, () => editingDesks( model, room, pieces ) );
     whiteboard( model, room );
     at( 3.081, 0, 1.136, 0.214, () => pieces.plant( 0, 0, 1, true ), 0.867 );
     at( 1.114, 0, 2.232, 0.159, () => printCart( model, pieces ) );
+    return { project, showSample: gyroidDisplay( model ) };
 }

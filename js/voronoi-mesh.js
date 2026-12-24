@@ -289,7 +289,9 @@ export function cellDistances( neighbors, start ) {
                 queue.push( next );
             }
             const crossing = Math.min( width[ index ], length );
-            if ( distances[ next ] === step && crossing > width[ next ] ) {
+            // Equal edges on opposite sides of the globe can differ by a
+            // rounding error. Keep shared paths stable across browsers.
+            if ( distances[ next ] === step && crossing > width[ next ] * ( 1 + 1e-10 ) ) {
                 previous[ next ] = index;
                 width[ next ] = crossing;
             }

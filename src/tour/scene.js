@@ -1,11 +1,21 @@
-import { roomModels, rooms } from './rooms.js';
+import { roomExhibits, roomModels, rooms } from './rooms.js';
 import { exhibitsAt, front, markers, points, stillOcclusion } from './view.js';
 
 // The UI owns the controls. Model construction, textures and WebGL draw calls
 // run independently so visitors can use the guide while the rooms load.
 export function createScene(
     canvas,
-    { painted, unavailable, inspect, highlight, readPendulum, useWorker = true },
+    {
+        painted,
+        unavailable,
+        inspect,
+        highlight,
+        readPendulum,
+        readArtwork,
+        portraits,
+        useWorker = true,
+        stillsOnly = false,
+    },
 ) {
     const stage = canvas.parentElement;
     const motion = matchMedia( '(prefers-reduced-motion: reduce)' );
@@ -15,12 +25,12 @@ export function createScene(
     let release;
     let port;
     let pendingView;
-    let failed = false;
     let complete = false;
     let missing = false;
     let waiting = false;
     let moves;
     let roomIndex = -1;
+    let exhibits;
     let revision = 0;
     let currentView = front;
     let layer;
@@ -30,6 +40,7 @@ export function createScene(
     let resizeFrame = null;
     let hoverFrame = null;
     let hoverId = 0;
+    let firstValidPick = 0;
     let exploring = false;
     let drag;
     let tap;
@@ -43,6 +54,13 @@ export function createScene(
         canvas.classList.remove( 'over-exhibit' );
         canvas.removeAttribute( 'title' );
         highlight( null );
+    }
+
+    // A raycast can finish after a newer selection in the guide. Retire
+    // hits on the old display, but keep a click when the mouse just leaves it.
+    function clearTargets() {
+        clearHover();
+        firstValidPick = hoverId;
     }
 
     function position( view ) {
@@ -76,13 +94,13 @@ export function createScene(
     // goes idle in WebKit. Send input directly to the worker. While it
     // starts, the visitor can already turn the preview and change rooms.
     function send( data ) {
-        if ( signal.aborted || failed ) return;
+        if ( signal.aborted || stillsOnly ) return;
         if ( port ) port.postMessage( data );
         else if ( data.type === 'show' ) pendingView = data;
     }
 
     function receive( { data, currentTarget } ) {
-        if ( signal.aborted || failed ) return;
+        if ( signal.aborted || stillsOnly ) return;
         switch ( data.type ) {
             case 'ready':
                 port = currentTarget;
@@ -101,6 +119,7 @@ export function createScene(
                 if ( data.revision !== revision || roomIndex < 0 ) return;
                 moves = data.moves;
                 if ( data.reading ) readPendulum( data.reading );
+                if ( data.artwork ) readArtwork?.( data.artwork );
                 // A slideshow can change while the camera and pins stay still.
                 if (
                     !complete ||
@@ -118,14 +137,23 @@ export function createScene(
                 complete = true;
                 break;
             case 'pick': {
-                if ( data.index !== roomIndex || data.revision !== revision || exploring ) return;
-                const [ exhibit, item ] = Array.isArray( data.exhibit ) ? data.exhibit : [ data.exhibit ];
+                if (
+                    data.index !== roomIndex ||
+                    data.revision !== revision ||
+                    data.id < firstValidPick ||
+                    exploring
+                )
+                    return;
+                const [ exhibit, item, label ] = Array.isArray( data.exhibit )
+                    ? data.exhibit
+                    : [ data.exhibit ];
                 if ( data.select ) {
                     if ( exhibit !== null ) inspect( exhibit, undefined, item );
                 } else if ( data.id === hoverId ) {
                     canvas.classList.toggle( 'over-exhibit', exhibit !== null );
-                    if ( exhibit === 'map' ) canvas.title = 'Campus map';
-                    else canvas.removeAttribute( 'title' );
+                    if ( exhibit === null ) canvas.removeAttribute( 'title' );
+                    else if ( exhibit === 'map' ) canvas.title = 'Campus map';
+                    else canvas.title = label ?? exhibits[ exhibit ].title;
                     highlight( exhibit );
                 }
                 break;
@@ -140,6 +168,7 @@ export function createScene(
             if ( roomIndex < 0 ) return;
             const next = measure();
             if ( Object.keys( next ).every( ( key ) => next[ key ] === size[ key ] ) ) return;
+            clearTargets();
             size = next;
             position( currentView );
             send( { type: 'resize', size } );
@@ -168,13 +197,15 @@ export function createScene(
     function show( index, exhibit, { yaw, preview, ...selection } ) {
         exploring = false;
         clearPointers();
-        if ( index !== roomIndex || preview ) {
+        clearTargets();
+        if ( index >= 0 ) exhibits = roomExhibits( rooms[ index ], selection.archive?.topic );
+        const keepView = index === roomIndex && !preview;
+        if ( !keepView ) {
             revision++;
             roomIndex = index;
             currentView = preview ?? front;
             hiddenPoints = undefined;
             complete = false;
-            clearHover();
             observer?.disconnect();
             layer = stage.querySelector( '.tour-points' );
             buttons = layer?.querySelectorAll( 'button' );
@@ -188,6 +219,7 @@ export function createScene(
         send( {
             ...selection,
             type: 'show',
+            keepView,
             index,
             exhibit,
             yaw,
@@ -369,8 +401,8 @@ export function createScene(
         if ( worker ) {
             worker.addEventListener( 'error', rendererFailed, { signal } );
             worker.addEventListener( 'message', receive, { signal } );
-            const data = await roomModels();
-            if ( signal.aborted || failed ) return;
+            const data = await roomModels( portraits );
+            if ( signal.aborted || stillsOnly ) return;
             const target = canvas.transferControlToOffscreen();
             const transfer = [ target ];
             if ( data.emblem ) transfer.push( data.emblem.data.buffer );
@@ -379,9 +411,9 @@ export function createScene(
             // Older browsers can use WebGL 2 even when workers cannot own a canvas.
             const [ { startRenderer }, data ] = await Promise.all( [
                 import( './render.js' ),
-                roomModels(),
+                roomModels( portraits ),
             ] );
-            if ( signal.aborted || failed ) return;
+            if ( signal.aborted || stillsOnly ) return;
             const { port1, port2 } = new MessageChannel();
             port1.onmessage = receive;
             const dispose = startRenderer( { ...data, port: port2, canvas } );
@@ -419,8 +451,8 @@ export function createScene(
         useStills( Boolean( worker && !port ) );
     }
     function useStills( workerUnavailable = false ) {
-        if ( signal.aborted || failed ) return;
-        failed = true;
+        if ( signal.aborted || stillsOnly ) return;
+        stillsOnly = true;
         complete = false;
         clearPointers();
         clearHover();
@@ -433,12 +465,37 @@ export function createScene(
         observer?.disconnect();
         cancelAnimationFrame( resizeFrame );
         cancelAnimationFrame( hoverFrame );
-        if ( !failed ) stopRenderer();
+        if ( !stillsOnly ) stopRenderer();
     }
-    start().catch( rendererFailed );
+    // In still view only the preview pins and resize observer are needed.
+    if ( !stillsOnly ) start().catch( rendererFailed );
     return {
         show,
         useStills,
+        // Keep each response with the dialog that requested it. A slow
+        // encoder can finish after the visitor has closed and reopened it.
+        snapshot( cancel ) {
+            if ( !complete || !port || cancel.aborted ) return;
+            return new Promise( ( resolve ) => {
+                const { port1, port2 } = new MessageChannel();
+                const timeout = setTimeout( finish, 10000 );
+                function finish( event ) {
+                    clearTimeout( timeout );
+                    cancel.removeEventListener( 'abort', finish );
+                    port1.close();
+                    resolve( event?.data );
+                }
+                port1.onmessage = finish;
+                cancel.addEventListener( 'abort', finish );
+                port.postMessage( { type: 'snapshot', revision, reply: port2 }, [ port2 ] );
+            } );
+        },
+        // A different reading at the same exhibit needs a fresh frame.
+        // Retire any messages still in transit without showing a preview.
+        revisit() {
+            revision++;
+            complete = false;
+        },
         neighbor( index, key ) {
             if ( complete && moves?.index === index ) return moves[ key ];
         },
@@ -446,7 +503,7 @@ export function createScene(
             if ( moves?.index === index ) return moves.rotation;
         },
         detail( active ) {
-            clearHover();
+            clearTargets();
             clearPointers();
             exploring = active;
             send( { type: 'detail', active } );
@@ -454,22 +511,35 @@ export function createScene(
         zoom,
         pan: ( x, y ) => send( { type: 'pan', x, y } ),
         tilt( direction ) {
-            clearHover();
+            clearTargets();
             send( { type: 'tilt', direction } );
         },
         turn( direction ) {
-            clearHover();
+            clearTargets();
             send( { type: 'turn', direction } );
         },
         reset() {
-            clearHover();
+            clearTargets();
             send( { type: 'reset' } );
         },
         slide: ( slide ) => send( { type: 'slide', index: roomIndex, slide } ),
         assembly: ( action ) => send( { type: 'assembly', index: roomIndex, action } ),
         pendulum: ( action, value ) => send( { type: 'pendulum', index: roomIndex, action, value } ),
-        section: ( angle ) => send( { type: 'section', index: roomIndex, angle } ),
-        cut: ( depth ) => send( { type: 'cut', index: roomIndex, depth } ),
+        section: ( angle, probe ) => send( { type: 'section', index: roomIndex, angle, probe } ),
+        cut: ( depth, across ) => send( { type: 'cut', index: roomIndex, depth, across } ),
+        sample( sample ) {
+            clearTargets();
+            send( { type: 'sample', index: roomIndex, sample } );
+        },
+        read( record ) {
+            clearTargets();
+            send( { type: 'read', index: roomIndex, record } );
+        },
+        project( archive, slide ) {
+            clearTargets();
+            if ( archive.topic ) exhibits = roomExhibits( rooms[ roomIndex ], archive.topic );
+            send( { type: 'project', index: roomIndex, archive, slide } );
+        },
         retry: () => send( { type: 'retry' } ),
         dispose,
     };

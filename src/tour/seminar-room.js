@@ -1,4 +1,7 @@
 import { layout } from './view.js';
+import { diffusionBoard } from './diffusion-board.js';
+import { seminarScreen } from './seminar-screen.js';
+import { seminarClock } from './wall-displays.js';
 import { speaker } from './stereo.js';
 import { lecturer, student } from './figures.js';
 import { cloth, glaze, light, metal, wood as timber } from './finishes.js';
@@ -52,15 +55,17 @@ function studyKit( { at, bevel, box, cylinder, taper, ring } ) {
 export function seminarRoom(
     model,
     room,
-    { west, north },
+    { west, north, east, south },
     { framePrint, windowPane, chair, plant, medallion },
 ) {
-    const { box, bevel, softBox, at, cylinder, sphere, stem, glow, display, panel, picture } =
-        model;
+    const { box, bevel, softBox, at, cylinder, sphere, stem, glow, display } = model;
     const steel = metal( '#bbcbd4' );
     const dark = '#162c43';
-    // The laptop and the projector show the same seminar photograph.
-    const presentation = picture( room.exhibits[ 2 ].file, 1.81, false, true );
+    const presentation = seminarScreen( model, room.exhibits[ 2 ].file );
+    let setTime;
+    south( () => {
+        setTime = display( [ 2, 'clock', 'Seminar clock' ], () => seminarClock( model ) );
+    } );
     const { end } = layout.seminars;
     west( () => {
         display( 0, () => framePrint( -0.43, 2.14, 3.82, 2.39, room.exhibits[ 0 ].file ) );
@@ -70,7 +75,7 @@ export function seminarRoom(
     north( () => {
         display( 2, () => {
             box( 0.61, 2.016, 0.088, 5.08, 2.85, 0.09, ink );
-            panel( presentation, 0.61, 2.016, 0.135, 4.92, 2.72 );
+            presentation.mount( 0.61, 2.016, 0.135, 4.92, 2.72 );
             box( 0.61, 3.473, 0.11, 5.08, 0.064, 0.039, ink );
             cylinder( 0.61, 3.539, 0.186, 0.204, 5.28, 0.204, steel, 0, Math.PI / 2 );
             for ( const x of [ -2.03, 3.25 ] ) {
@@ -114,7 +119,7 @@ export function seminarRoom(
             () => {
                 bevel( 0, 0, 0, 0.73, 0.505, 0.054, steel );
                 box( 0, 0, -0.028, 0.68, 0.449, 0.012, dark );
-                at( 0, 0, -0.035, Math.PI, () => panel( presentation, 0, 0, 0, 0.654, 0.361 ) );
+                at( 0, 0, -0.035, Math.PI, () => presentation.mount( 0, 0, 0, 0.654, 0.361 ) );
                 sphere( 0, 0, 0.028, 0.113, 0.113, 0.022, ink );
             },
             1,
@@ -213,4 +218,11 @@ export function seminarRoom(
     bank( 1, 1, [ null, [ 'listening', 3 ], null ] );
     bank( 2, -1, [ null, [ 'asking', 2, '#2d7769' ], null ] );
     bank( 2, 1, [ [ 'writing', 5, '#745785' ], [ 'bag' ], [ 'listening', 2 ] ] );
+
+    function project( page ) {
+        presentation.project( page );
+        setTime( page?.start );
+    }
+    project( room.archive );
+    return { project, showSample: diffusionBoard( model, east ) };
 }

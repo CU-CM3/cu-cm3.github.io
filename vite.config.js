@@ -69,6 +69,14 @@ export default defineConfig( {
     },
     build: {
         license: { fileName: 'licenses/dependencies.md' },
+        modulePreload: {
+            // WebKit can reuse a failed module preload even after a reload.
+            // Let the tour import fetch its own script. Keep its dependencies.
+            resolveDependencies( file, dependencies ) {
+                if ( !basename( file ).startsWith( 'Tour-' ) ) return dependencies;
+                return dependencies.filter( ( path ) => path !== file );
+            },
+        },
         rollupOptions: { ...sharedChunks, input: inputs },
     },
     worker: { format: 'es', rollupOptions: sharedChunks },

@@ -4,6 +4,7 @@ import { furniture } from './furniture.js';
 import { carpet, cloth, glaze, light, metal, stone, wood as timber } from './finishes.js';
 import { globe } from './globe.js';
 import { labFloor, researchLab } from './lab.js';
+import { materialSample } from './material-sample.js';
 import { newsDesk } from './newsroom.js';
 import officePlan from './office-plan.json' with { type: 'json' };
 import { plaza } from './plaza.js';
@@ -13,7 +14,7 @@ import { rug } from './rugs.js';
 import { seminarRoom } from './seminar-room.js';
 import { stereo } from './stereo.js';
 import { layout, wallHeight } from './view.js';
-import { doorDisplay, eastDisplay, seminarClock } from './wall-displays.js';
+import { doorDisplay, eastDisplay } from './wall-displays.js';
 
 const plaster = stone( '#eee8dc' );
 const ink = '#203d60';
@@ -188,12 +189,16 @@ function shell( model, room, { west, north, east, south }, { windowPane, door, f
         wall( plaster, side, front );
         display( 'map', () => door( room.id === 'seminars' ? 0 : 1.15 ) );
         display( 4, () => doorDisplay( model, room, framePrint ) );
-        if ( room.id === 'seminars' ) seminarClock( model );
         if ( room.id === 'research' ) windowPane( 4.114, 2.47 );
     } );
 }
 
-function livingRoom( model, room, { west, north }, { framePrint, windowPane, plant, books, mug } ) {
+function livingRoom(
+    model,
+    room,
+    { west, north, south },
+    { framePrint, windowPane, plant, books, mug },
+) {
     const {
         at,
         box,
@@ -356,7 +361,7 @@ function livingRoom( model, room, { west, north }, { framePrint, windowPane, pla
         glow( 0, 1.82, 0, 0xffce82, 1.38, 3.24 );
     } );
     at( -2.44, 0, 2.323, 0.29, () => plant( 0, 0, 0.9 ), 0.603 );
-    return mesh;
+    return { ...mesh, showSample: materialSample( model, south ) };
 }
 
 const places = {

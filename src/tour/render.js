@@ -85,9 +85,17 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
     let seekTick;
     let savedPendulum;
     let sectionAngle = null;
+    let sectionProbe;
     let cutDepth = null;
+    let across = 50;
     let plotIndex = null;
+    let publication;
+    let selectedExhibit;
+    let selectedItem;
+    let portrait;
+    let archive;
     let globe = null;
+    let sample;
     let frame = null;
     let hidden = false;
     let dragFrom;
@@ -100,7 +108,10 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
 
     function model( index ) {
         if ( !models.has( index ) ) {
-            const room = studio.build( ( parts ) => furnishRoom( parts, rooms[ index ] ), view.yaw );
+            const room = studio.build(
+                ( parts ) => furnishRoom( parts, { ...rooms[ index ], portrait, archive } ),
+                view.yaw,
+            );
             // Queue the first set of shaders while the photographs load.
             // Each wall needs its own clipping state from the drawing pass.
             // Compiling those groups here would create unused variants.
@@ -147,30 +158,55 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
         item,
         slide: initialSlide = 0,
         globe: selection,
+        sample: block,
         pendulum,
+        publication: record,
+        portrait: person,
+        archive: display,
         degrees = 0,
+        probe,
         cutDepth: depth = 100,
+        across: position = 50,
         yaw,
+        keepView,
         revision: next,
     } ) {
-        if ( roomIndex !== index ) {
-            models.get( roomIndex )?.experiment?.reset();
-            savedPendulum = pendulum;
-        }
+        if ( roomIndex !== index ) models.get( roomIndex )?.leave();
+        const restart = revision !== next;
+        if ( restart ) savedPendulum = pendulum;
         const lab = rooms[ index ]?.id === 'research';
+        const artwork = rooms[ index ]?.id === 'home' && ( exhibit === 0 || exhibit === 3 );
         pendulumOpen = lab && exhibit === 2;
-        if ( roomIndex !== index || !pendulumOpen ) {
+        if ( restart || !pendulumOpen ) {
             swinging = false;
             seekTick = undefined;
         }
         sectionAngle = lab && exhibit === 1 ? degrees : null;
+        sectionProbe = probe;
         plotIndex = lab && exhibit === 3 ? item : null;
         cutDepth = lab && exhibit === 4 ? depth : null;
+        across = position;
+        publication = record;
+        selectedExhibit = exhibit;
+        selectedItem = item;
+        portrait = person;
+        if ( person ) models.get( index )?.experiment.selectPortrait( person );
+        if (
+            ( artwork && item ) ||
+            slide !== initialSlide ||
+            ( lab && display?.topic !== archive?.topic )
+        ) {
+            // A direct visit can select another figure on the same screen.
+            slide = initialSlide;
+            fade = null;
+        }
+        archive = display;
+        if ( archive ) models.get( index )?.experiment.project( archive );
         const previousCell = globe?.index;
         globe = selection;
+        sample = block;
         roomIndex = index;
         returnView = null;
-        const restart = revision !== next;
         if ( restart ) {
             revision = next;
             flight = null;
@@ -180,7 +216,7 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
             dragUpdates = 0;
             slowFrames = 0;
             clearTimeout( refinement );
-            Object.assign( view, front, { yaw } );
+            if ( !keepView ) Object.assign( view, front, { yaw } );
             const assembly = models.get( index )?.assembly;
             if ( assembly ) assembly.seek( assembly.last );
         }
@@ -190,11 +226,20 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
             exhibit === null
                 ? { ...front, yaw: view.yaw }
                 : focusExhibit( id, exhibit, view.yaw, item );
-        // Updating a lab display or toggling triangles needs only one draw.
+        // A visitor can change a display without moving the camera.
         // Preserve an ongoing turn if it already leads to this exhibit.
-        if ( !restart && ( lab || ( globe && globe.index === previousCell ) ) ) {
+        if (
+            ( !restart || keepView ) &&
+            ( lab ||
+                artwork ||
+                portrait ||
+                publication ||
+                block ||
+                ( globe && globe.index === previousCell ) )
+        ) {
             const pose = flight?.target ?? view;
-            if ( Object.keys( target ).every( ( key ) => pose[ key ] === target[ key ] ) )
+            // Projecting the same yaw twice can introduce a rounding error.
+            if ( Object.keys( target ).every( ( key ) => Math.abs( pose[ key ] - target[ key ] ) < 1e-9 ) )
                 return requestFrame();
         }
         // Pull back before a focused display turns edge-on. The two leaves
@@ -234,7 +279,10 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
     function detail( active ) {
         if ( active ) {
             returnView = { ...( flight?.target ?? view ) };
-            moveTo( { ...returnView, zoom: limitZoom( Math.max( 2, returnView.zoom * 1.65 ) ) } );
+            moveTo( {
+                ...returnView,
+                zoom: limitZoom( Math.max( 2, returnView.zoom * 1.65 ), size.id, selectedExhibit ),
+            } );
         } else if ( returnView ) {
             moveTo( { ...returnView, yaw: nearestYaw( view.yaw, returnView.yaw ) } );
             returnView = null;
@@ -306,21 +354,40 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
                 fade.start === undefined &&
                 ( film ? film.ready && !flight : room.sign?.ready )
             )
-                fade.start = performance.now();
+                fade.start = performance.now() - ( fade.elapsed ?? 0 );
             const steps = film?.last ?? room.steps;
             const step =
                 fade?.start !== undefined && ( !size.reducedMotion || fade.manual )
                     ? clamp( Math.round( ( performance.now() - fade.start ) / frameTime ), 0, steps )
                     : steps;
+            const artwork =
+                selectedExhibit === 0 ? room.sign : selectedExhibit === 3 ? room.assembly : null;
+            const held = artwork && selectedItem ? selectedItem - 1 : undefined;
             if ( film?.ready ) film.seek( step );
-            room.experiment?.section?.( sectionAngle );
+            else if ( room.assembly && !film ) {
+                room.assembly.seek(
+                    artwork === room.assembly && held !== undefined ? held : room.assembly.last,
+                );
+            }
+            if (
+                publication &&
+                room.experiment.read(
+                    publication,
+                    now,
+                    selectedExhibit === 1 && !flight && !size.reducedMotion,
+                )
+            )
+                requestFrame();
+            room.experiment?.section?.( sectionAngle, sectionProbe );
             room.experiment?.showPlot?.( plotIndex ?? 0 );
-            room.experiment?.cut?.( cutDepth ?? 0 );
+            room.experiment?.cut?.( cutDepth ?? 0, across );
+            room.experiment?.showSample?.( sample );
             const moves = room.experiment?.showCell?.(
                 globe?.index ?? null,
                 progress,
                 globe?.connected,
                 globe?.rotation,
+                globe?.path,
             );
             if ( savedPendulum ) {
                 room.experiment.restore( savedPendulum );
@@ -341,7 +408,13 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
                     lastSwing += ticks * 1000 * stepTime;
                 }
             }
-            room.update( view.yaw, fade?.from ?? slide, slide, film ? room.steps : step );
+            room.update(
+                view.yaw,
+                fade?.from ?? slide,
+                slide,
+                film ? room.steps : step,
+                artwork === room.sign ? held : undefined,
+            );
             // Schedule the next distinct image. Camera movements can still
             // run at the full display rate between those frames.
             clearTimeout( slideTimer );
@@ -360,6 +433,17 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
             const hiddenPoints = points( rooms[ roomIndex ].id, view.yaw ).map(
                 ( p, slot ) => edgeOn( view.yaw, slot ) || room.obscured( p, view ),
             );
+            // On a small screen the pin can intercept a date in the bottom row.
+            if ( archive?.start && view.zoom > 1 && visibleWalls( view.yaw )[ 1 ] === 'north' )
+                hiddenPoints[ 2 ] = true;
+            // A pin over the model can intercept a ruler or a bar.
+            if ( sample && view.zoom > 1 ) {
+                const [ side, end ] = visibleWalls( view.yaw );
+                if ( selectedExhibit === 4 && end === 'south' ) hiddenPoints[ 2 ] = true;
+                if ( selectedExhibit === 3 && side === 'east' ) hiddenPoints[ 0 ] = true;
+            }
+            if ( publication?.cards && view.zoom > 1 && visibleWalls( view.yaw )[ 0 ] === 'west' )
+                hiddenPoints[ 0 ] = true;
             const waiting = Boolean( fade && fade.start === undefined );
             port.postMessage( {
                 type: 'room',
@@ -368,6 +452,7 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
                 hiddenPoints,
                 moves,
                 reading: pendulumOpen ? room.experiment.reading() : undefined,
+                artwork: artwork && { exhibit: selectedExhibit, frame: artwork.frame },
                 missing: room.missing,
                 waiting,
             } );
@@ -407,6 +492,15 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
         const hit = hitAt( position );
         if ( !hit ) return null;
         const data = hit.object.userData;
+        // The first click opens a screen. Its controls become active in close-up.
+        if ( data.pick && data.exhibit === selectedExhibit )
+            return data.pick( hit.uv, ray.ray, selectedItem, hit.point );
+        if ( publication && selectedExhibit === 1 && data.exhibit?.[ 0 ] === 1 ) {
+            const side = data.exhibit[ 1 ];
+            if ( side < 0 )
+                return publication.previous == null ? null : [ 1, side, 'Previous publication' ];
+            return publication.next == null ? null : [ 1, side, 'Next publication' ];
+        }
         const index = models.get( roomIndex ).experiment?.cellAt?.( hit );
         if ( index !== undefined ) return [ data.exhibit, index ];
         return data.exhibits?.[ hit.instanceId ] ?? data.exhibit ?? null;
@@ -423,10 +517,38 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
         return { ...( to ? view : pose ), zoom };
     }
 
+    // WebGL normally discards the drawing buffer after presenting it.
+    // Redraw the last camera and scene once and start the copy in the
+    // same task. This does not advance a simulation or start a frame loop.
+    async function snapshot( { reply, revision: expected } ) {
+        let image;
+        try {
+            const room = models.get( roomIndex );
+            if (
+                room &&
+                revision === expected &&
+                !hidden &&
+                !renderer.getContext().isContextLost()
+            ) {
+                renderer.render( room.scene, camera );
+                image = canvas.convertToBlob
+                    ? await canvas.convertToBlob()
+                    : await new Promise( ( resolve ) => canvas.toBlob( resolve ) );
+            }
+        } catch {
+            // An encoding failure affects only the photograph.
+        }
+        reply.postMessage( image );
+        reply.close();
+    }
+
     port.onmessage = ( { data } ) => {
         switch ( data.type ) {
             case 'dispose':
                 dispose();
+                break;
+            case 'snapshot':
+                snapshot( data );
                 break;
             case 'show':
                 size = data.size;
@@ -461,7 +583,7 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
             case 'zoom': {
                 if ( !returnView ) break;
                 const pose = flight?.target ?? view;
-                const zoom = limitZoom( pose.zoom * 2 ** ( data.steps / 2 ) );
+                const zoom = limitZoom( pose.zoom * 2 ** ( data.steps / 2 ), size.id, selectedExhibit );
                 if ( pose.zoom !== zoom ) moveTo( frameDetail( pose, zoom, data.anchor ), !!data.anchor );
                 break;
             }
@@ -470,7 +592,7 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
                 if ( data.start ) dragFrom = { ...view };
                 flight = null;
                 dragUpdates++;
-                const zoom = limitZoom( dragFrom.zoom * data.factor );
+                const zoom = limitZoom( dragFrom.zoom * data.factor, size.id, selectedExhibit );
                 Object.assign( view, frameDetail( dragFrom, zoom, data.from, data.to ) );
                 requestFrame();
                 break;
@@ -505,9 +627,14 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
                 if ( waiting ) room.sign.request();
                 const now = performance.now();
                 const reversing = fade?.start !== undefined && fade.from === data.slide;
-                const elapsed = reversing
-                    ? Math.max( 0, room.steps * frameTime - ( now - fade.start ) )
-                    : 0;
+                // Resume a hand-picked frame without jumping to the start.
+                const elapsed =
+                    room.sign && selectedExhibit === 0 && selectedItem
+                        ? ( data.slide ? selectedItem - 1 : room.steps + 1 - selectedItem ) *
+                          frameTime
+                        : reversing
+                          ? Math.max( 0, room.steps * frameTime - ( now - fade.start ) )
+                          : 0;
                 // Keep the poster still until the first frame is available.
                 // A second click during the download cancels the transition.
                 fade =
@@ -516,21 +643,47 @@ export function startRenderer( { canvas, rooms, files, emblem, port } ) {
                         : {
                               from: slide,
                               start: waiting ? undefined : now - elapsed,
+                              elapsed,
                               wall: room.slideWall,
                           };
                 slide = data.slide;
                 requestFrame();
                 break;
             }
+            case 'project':
+                if ( roomIndex === data.index && archive ) {
+                    archive = data.archive;
+                    if ( data.slide !== undefined ) {
+                        slide = data.slide;
+                        fade = null;
+                    }
+                    models.get( roomIndex )?.experiment.project( archive );
+                    requestFrame();
+                }
+                break;
+            case 'read':
+                if ( roomIndex === data.index && publication ) {
+                    publication = data.record;
+                    requestFrame();
+                }
+                break;
+            case 'sample':
+                if ( roomIndex === data.index && sample ) {
+                    sample = data.sample;
+                    requestFrame();
+                }
+                break;
             case 'section':
                 if ( roomIndex === data.index && sectionAngle !== null ) {
                     sectionAngle = data.angle;
+                    sectionProbe = data.probe;
                     requestFrame();
                 }
                 break;
             case 'cut':
-                if ( roomIndex === data.index && cutDepth !== null && cutDepth !== data.depth ) {
+                if ( roomIndex === data.index && cutDepth !== null ) {
                     cutDepth = data.depth;
+                    across = data.across;
                     requestFrame();
                 }
                 break;

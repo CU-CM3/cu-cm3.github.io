@@ -4,10 +4,36 @@ export const lengthCm = 46;
 const gravity = 9.81 / ( lengthCm / 100 );
 export const release = [ -1.09, 0.91, 0, 0 ];
 export const offsetDegrees = 5;
+const comparisonRelease = release.slice();
+comparisonRelease[ 1 ] += ( offsetDegrees * Math.PI ) / 180;
 export const stepTime = 1 / 240;
 export const stepTicks = 0.125 / stepTime;
 export const historyTicks = 12 / stepTime;
-const span = 3 / stepTime;
+export const trailTicks = 3 / stepTime;
+
+// Total energy in units of mgl, for two equal masses and equal rods.
+function energy( [ a, b, u, v ] ) {
+    const kinetic = ( u * u + ( v * v ) / 2 + u * v * Math.cos( a - b ) ) / gravity;
+    return kinetic - 2 * Math.cos( a ) - Math.cos( b );
+}
+
+// Check each run against its release. Allow for the small accumulated
+// integration error after a day of continuous playback.
+export function validCheckpoint( pair ) {
+    return [ release, comparisonRelease ].every(
+        ( start, i ) =>
+            pair[ i ].every( ( value, j ) => Math.abs( value ) < ( j < 2 ? Math.PI : 14 ) ) &&
+            Math.abs( energy( pair[ i ] ) - energy( start ) ) < 0.04,
+    );
+}
+
+export function trackReading( track, comparing ) {
+    const { tick, first } = track;
+    const sample = track.at();
+    const { state, gap } = sample;
+    const angles = state.slice( 0, 2 ).map( ( angle ) => Math.round( ( angle * 180 ) / Math.PI ) );
+    return { tick, first, comparing, gap, angles, sample, checkpoint: track.checkpoint() };
+}
 
 // Both angles are absolute, measured from the downward vertical.
 // Solve the coupled equations for two equal point masses on light rods.
@@ -62,9 +88,8 @@ function next( { state, other } ) {
 // chalkboard at its left edge. Replay reads the original samples, so a
 // backward step never has to invert the numerical integration.
 export function pendulumTrack() {
-    const second = release.slice();
-    second[ 1 ] += ( offsetDegrees * Math.PI ) / 180;
-    const preview = [ sample( release, second ) ];
+    const span = trailTicks;
+    const preview = [ sample( release, comparisonRelease ) ];
     while ( preview.length <= span ) preview.push( next( preview.at( -1 ) ) );
 
     const capacity = historyTicks + span + 1;

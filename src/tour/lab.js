@@ -160,19 +160,22 @@ function consoleDesk( model, { keyboard } ) {
     );
 }
 
-function simulation( model, analysis ) {
+function simulation( model, analysis, archive ) {
     const { box, bevel, panel, picture, display } = model;
     const w = 3.55,
         h = 1.988;
     const x = 0.454,
         y = 2.269;
+    const screen = analysis.capacity && model.projector( w / h, analysis.capacity );
+    screen?.project( archive ?? { topic: 'analysis', files: analysis.slides } );
     display( 0, () => {
         box( x, y, 0.066, w + 0.205, h + 0.205, 0.132, steel );
         bevel( x, y, 0.141, w + 0.155, h + 0.155, 0.084, ink );
-        panel( picture( analysis.slides, w / h ), x, y, 0.186, w, h );
+        panel( screen?.slides ?? picture( analysis.slides, w / h ), x, y, 0.186, w, h );
         box( x, y - h / 2 - 0.052, 0.185, 0.579, 0.014, 0.013, silver );
         box( x + w / 2 - 0.103, y - h / 2 - 0.047, 0.185, 0.067, 0.021, 0.013, '#65d9ca' );
     } );
+    return screen?.project;
 }
 
 // Etch the level curves of the sculpture into its slate base. The brass
@@ -291,8 +294,9 @@ export function researchLab( model, room, { west, north, east }, pieces ) {
     const { at, display, glow } = model;
     const { framePrint, windowPane, table, books, plant } = pieces;
     const { side, end } = layout.research;
+    let project;
     west( () => {
-        simulation( model, room.exhibits[ 0 ] );
+        project = simulation( model, room.exhibits[ 0 ], room.archive );
         windowPane( 3.537, 1.841 );
         display( 1, () =>
             framePrint( -2.365, 2.982, 1.114, 0.811, room.exhibits[ 1 ].file, 0.05, true ),
@@ -329,5 +333,5 @@ export function researchLab( model, room, { west, north, east }, pieces ) {
     } );
     at( 5.596, 0, -4.241, 0.254, () => plant( 0, 0, 1.041, true ), 0.856 );
     workstations( model, pieces, room );
-    return { ...pendulum, section, cut, showPlot };
+    return { ...pendulum, section, cut, showPlot, project };
 }

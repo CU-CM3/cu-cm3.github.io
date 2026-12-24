@@ -18,7 +18,7 @@ export const glassSection = { offset: glassZ * cm, depth: 2.5 * cm, color: '#89a
 
 // Use one texture across the fixed panels and the door. The slim clear
 // strip at the foot of the partition follows the same seam on both sides.
-function partition( { box, bevel, cylinder, display, own, panel, print, shape, stem }, door ) {
+function partition( { box, bevel, cylinder, display, own, panel, blank, shape, stem }, door ) {
     const { d: width, h: height, clearBand } = plan.room;
     const center = -door.z;
     const left = center - door.w / 2,
@@ -27,18 +27,16 @@ function partition( { box, bevel, cylinder, display, own, panel, print, shape, s
     const base = sillHeight / cm + channel;
     const top = height - channel;
     const edge = '#485f62';
-    const glass = print(
-        1024,
-        768,
-        ( ctx ) => {
-            frostedGlass( ctx, 1024, 768 );
-            const strip = ( ( clearBand + base ) * 768 ) / height;
-            ctx.clearRect( 0, 768 - strip, 1024, strip );
-            ctx.translate( 0, 768 - strip );
-            clearGlass( ctx, 1024, strip );
-        },
-        true,
-    );
+    // Frosting reads and changes every pixel. Keep that work across visits.
+    const glass = blank( 1024, 768, { transparent: true } );
+    const ctx = glass.map.image.getContext( '2d' );
+    if ( ctx ) {
+        frostedGlass( ctx, 1024, 768 );
+        const strip = ( ( clearBand + base ) * 768 ) / height;
+        ctx.clearRect( 0, 768 - strip, 1024, strip );
+        ctx.translate( 0, 768 - strip );
+        clearGlass( ctx, 1024, strip );
+    }
     // Both sides of the partition remain visible during a cutaway.
     glass.side = DoubleSide;
     glass.forceSinglePass = true;

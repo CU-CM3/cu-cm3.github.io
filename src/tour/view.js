@@ -8,13 +8,37 @@ export const maxZoom = 5;
 export const limitPitch = ( pitch ) => clamp( pitch, 0.24, 1.36 );
 // Two half steps from 2× can leave 1.0000000000000002. Finish exactly at
 // either stop so the camera and the disabled zoom button agree.
-export function limitZoom( zoom ) {
+export function limitZoom( zoom, id, exhibit ) {
     if ( zoom <= front.zoom + 1e-10 ) return front.zoom;
-    if ( zoom >= maxZoom - 1e-10 ) return maxZoom;
+    const limit = zoomLimit( id, exhibit );
+    if ( zoom >= limit - 1e-10 ) return limit;
     return zoom;
 }
 export const quarterTurn = Math.PI / 2;
 export const wallHeight = 3.78;
+
+// Clockwise turns from twelve on the seminar room clock and its diagram.
+export function clockHands( start ) {
+    const [ h, m ] = start.split( ':' ).map( Number );
+    return { hours: ( ( h % 12 ) + m / 60 ) / 12, minutes: m / 60 };
+}
+
+// The brass arrows and the Page Up / Page Down keys turn the same board.
+export const boardSize = 8;
+export function portraitPage( index, start, count ) {
+    const first = start + Math.floor( ( index - start ) / boardSize ) * boardSize;
+    const end = Math.min( first + boardSize, start + count );
+    return {
+        first,
+        end,
+        previous:
+            first > start
+                ? first - boardSize
+                : start + Math.floor( ( count - 1 ) / boardSize ) * boardSize,
+        next: end < start + count ? end : start,
+    };
+}
+
 // The editor measures in centimeters. Turn its plan a quarter turn so
 // the tour opens on the same glass door and standing desk as the editor.
 export const officeUnit = wallHeight / office.room.h;
@@ -31,11 +55,19 @@ export const layout = {
     home: { side: 3, end: 3 },
     research: floorPlan( 900, 700 ),
     people: { side: 3.48, end: 3.32, footprint: [ 9.83, 8.39, -0.436, Infinity ] },
-    publications: { side: 3.54, end: 3.54, footprint: [ 7.41, 7.41, -0.441, Infinity ] },
-    news: { side: 3.734, end: 3.184, footprint: [ 7.306, 6.202, -0.438, 0.42 ] },
+    publications: { side: 3.54, end: 3.54, footprint: [ 7.41, 7.41, -0.441, Infinity ], maxZoom: 8 },
+    news: { side: 3.734, end: 3.184, footprint: [ 7.306, 6.202, -0.438, 0.42 ], maxZoom: 8 },
     seminars: floorPlan( 760, 800 ),
     contact: floorPlan( office.room.d, office.room.w ),
 };
+
+// Match the detail range to the size of the text or model in the room.
+export function zoomLimit( id, exhibit ) {
+    if ( id === 'research' && exhibit === 4 ) return 14;
+    if ( id === 'research' && exhibit === 2 ) return 11;
+    if ( id === 'contact' ) return exhibit === 1 || exhibit === 4 ? 17 : 9;
+    return layout[ id ]?.maxZoom ?? maxZoom;
+}
 
 // Fit the full diagonal through a turn. The previews use a 663 × 598 frame.
 // The camera, pins and pointer gestures all use the same pixels per unit.
@@ -160,22 +192,23 @@ const views = {
         ],
         [
             [ 2.435, 1.222, -4.649 ],
-            [ 2.466, 2.178, -4.234, 3.03, 0.414, 0.442 ],
+            [ 1.82, 2.29, -4.32, 3.68, 0.418, 0.314 ],
         ],
         [
             [ 5.96, 0.94, -1.21 ],
             [ 6.056, 2.128, -1.608, 3.55, 0.52, -1.724 ],
         ],
         [
-            // Put the pin under the left half of the print, clear of the cut.
+            // The pin identifies the wall print. Face the gold section
+            // directly, with the two ends of its diameter at the same height.
             [ 2.39, 1.319, 4.557 ],
-            [ 1.95, 2, 4.04, 4.5, 0.555, 3.042 ],
+            [ 1.566, 1.345, 3.054, 11.35, 0.605, 2.91 ],
         ],
     ],
     people: [
         [
             [ -1.853, 0.193, 1.846 ],
-            [ -3.22, 1.656, 0.713, 2.15, 0.506, 1.216 ],
+            [ -3.336, 2.254, 0.713, 2.98, 0.358, 1.48 ],
         ],
         [
             [ 1.02, 0.043, 2.042 ],
@@ -186,8 +219,8 @@ const views = {
             [ 1.046, 0.92, -1.583, 2.84, 0.446, 0.765 ],
         ],
         [
-            [ -3.687, 0.639, 0.713 ],
-            [ -3.664, 1.802, 0.713, 2.23, 0.306, -1.764 ],
+            [ -3.687, 0.809, 0.713 ],
+            [ -3.664, 2.285, 0.713, 2.78, 0.306, -1.764 ],
         ],
         [
             [ 0, 0.482, -3.95 ],
@@ -197,11 +230,11 @@ const views = {
     publications: [
         [
             [ -2.43, 1.061, 0.16 ],
-            [ -2.871, 1.581, 0, 1.92, 0.323, 1.313 ],
+            [ -2.871, 1.65, 0, 1.94, 0.51, Math.PI / 2 ],
         ],
         [
             [ 1.073, 0.994, 1.11 ],
-            [ 0.5, 1.192, 0.466, 2.89, 0.873, 0.225 ],
+            [ 0.5, 1.192, 0.48, 6, 1.21, 0.09 ],
         ],
         [
             [ 0.962, 0.653, -2.789 ],
@@ -219,7 +252,7 @@ const views = {
     news: [
         [
             [ -2.536, 1.692, 1.62 ],
-            [ -2.799, 2.375, 1.62, 5, 0.28, 1.507 ],
+            [ -2.799, 2.411, 1.62, 6, 0.255, 1.507 ],
         ],
         [
             [ -2.238, 1.167, -0.649 ],
@@ -249,7 +282,7 @@ const views = {
         ],
         [
             [ 0.61, 0.419, -5.202 ],
-            [ 0.61, 2.016, -5.35, 2.79, 0.332, 0.183 ],
+            [ 0.61, 2.016, -5.35, 2.98, 0.31, 0.126 ],
         ],
         [
             [ 5.01, 0.94, 0.36 ],
@@ -263,23 +296,23 @@ const views = {
     contact: [
         [
             [ -2.502, 2.291, 0.91 ],
-            [ -2.5, 2.672, 0.91, 3.68, 0.305, 1.406 ],
+            [ -2.48, 2.51, 0.91, 4.48, 0.271, 1.482 ],
         ],
         [
             [ 0.128, 1.065, -0.566 ],
-            [ 0.051, 1.128, -0.864, 5, 0.923, 0.135 ],
+            [ 0.079, 1.132, -0.861, 10.15, 0.938, 0.114 ],
         ],
         [
             [ 0.075, 1.215, -3.274 ],
-            [ 0.07, 2.068, -3.287, 3.84, 0.376, 0.255 ],
+            [ 0.07, 2.09, -3.29, 4.77, 0.28, 0.185 ],
         ],
         [
             [ 2.528, 1.629, 2.334 ],
-            [ 2.535, 2.294, 2.335, 4.84, 0.277, -1.732 ],
+            [ 2.535, 2.294, 2.335, 5.9, 0.277, -1.732 ],
         ],
         [
             [ 0.935, 1.035, 2.585 ],
-            [ 0.98, 1.409, 2.667, 4.31, 0.38, 3.56 ],
+            [ 0.98, 1.389, 2.646, 9.86, 0.315, 3.318 ],
         ],
     ],
 };
@@ -305,6 +338,10 @@ export function points( id, yaw = front.yaw ) {
 // Some news stories span more than one surface. Keep a selected photograph
 // on its own monitor or board, even when the guide opens the same article.
 function newsPhoto( index, photo ) {
+    if ( index === 4 && photo === 'gyroid' ) {
+        const { x, y, z, yaw } = gyroidStand;
+        return [ x + 0.07 * Math.cos( yaw ), y - 0.07, z - 0.07 * Math.sin( yaw ), 4.93, 0.54, yaw ];
+    }
     if ( index === 1 ) {
         if ( photo === 5 ) return [ 2.25, 2.176, -1.46, 3.92, 0.317, 0.42 ];
         return [ -2.8, 2.194, 0.45, 5, 0.313, 1.324 ];
@@ -312,9 +349,52 @@ function newsPhoto( index, photo ) {
     if ( index === 2 ) return [ 1.377, 2.166, -0.5, 4.405, 0.305, 1.382 ];
 }
 
-export function focusExhibit( id, index, yaw, photo = 0 ) {
-    const print = id === 'news' && photo ? newsPhoto( index, photo ) : null;
-    const [ x, y, z, zoom, pitch, direction ] = print ?? views[ id ][ index ][ 1 ];
+// The turntable sits on the back of the first leaf of the newsroom board.
+export const newsHinge = { x: 1.14, y: 2.166, z: -1.33, yaw: 0.163, span: 2.367 };
+export const gyroidStand = {
+    x:
+        newsHinge.x +
+        ( newsHinge.span / 2 ) * Math.cos( newsHinge.yaw ) -
+        0.84 * Math.sin( newsHinge.yaw ),
+    y: newsHinge.y,
+    z:
+        newsHinge.z -
+        ( newsHinge.span / 2 ) * Math.sin( newsHinge.yaw ) -
+        0.84 * Math.cos( newsHinge.yaw ),
+    yaw: Math.PI + newsHinge.yaw,
+};
+
+// The card rack stands between the rolling ladder and the reading desk.
+export const cardRack = { x: -1.79, y: 2.27, z: 0, pitch: 0.414 };
+
+export function focusExhibit( id, index, yaw, item = 0 ) {
+    // The calendar on the north wall sets the clock on the opposite wall.
+    if ( id === 'seminars' && index === 2 && item === 'clock' )
+        return {
+            x: -2.98,
+            y: 2.28,
+            z: layout.seminars.end - 0.2,
+            zoom: 5,
+            pitch: 0.36,
+            yaw: nearestYaw( yaw, Math.PI - 0.16 ),
+        };
+    let detail;
+    if ( id === 'publications' && index === 0 && item === 'cards' ) {
+        const { x, y, z, pitch } = cardRack;
+        detail = [ x, y, z, 3.61, pitch, Math.PI / 2 - 0.097 ];
+    }
+    if ( id === 'home' && index === 4 && item === 'sample' )
+        detail = [ 1.36, 2.17, 2.015, 4.22, 0.431, 2.59 ];
+    if ( id === 'seminars' && index === 3 && item === 'diffusion' )
+        detail = [ layout.seminars.side - 0.25, 2.22, 0.36, 3.67, 0.42, -1.43 ];
+    if ( id === 'news' && item ) detail = newsPhoto( index, item );
+    if ( id === 'research' && index === 2 ) {
+        // Keep the two moving weights clear of the energy surface in front
+        // of the stand and the left edge of the chalkboard behind it.
+        if ( item === 'rods' ) detail = [ 0.586, 2.075, -3.89, 7.09, 0.351, 0.431 ];
+        if ( item === 'graphs' ) detail = [ 2.435, 2.29, -4.694, 5.47, 0.24, 0.237 ];
+    }
+    const [ x, y, z, zoom, pitch, direction ] = detail ?? views[ id ][ index ][ 1 ];
     return { x, y, z, zoom, pitch, yaw: nearestYaw( yaw, direction ) };
 }
 

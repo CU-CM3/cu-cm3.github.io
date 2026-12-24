@@ -2067,6 +2067,13 @@ dialog::backdrop {
 .controls button:hover {
     background: #dbeaf9;
 }
+/* The loading dialog must also work when the tour stylesheet is unavailable. */
+#tour > .dialog-top .close,
+#tour > [role='alert'] .arrow {
+    min-width: 44px;
+    min-height: 44px;
+    white-space: normal;
+}
 #search {
     width: min(94%, 730px);
     max-width: calc(100% - 24px);

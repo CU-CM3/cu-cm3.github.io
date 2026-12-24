@@ -6,8 +6,15 @@ const props = defineProps( {
     trial: { type: Object, required: true },
     playing: Boolean,
     reduced: Boolean,
+    view: [ Number, String ],
+    still: Boolean,
 } );
-const emit = defineEmits( [ 'toggle', 'adjust' ] );
+const emit = defineEmits( [ 'toggle', 'adjust', 'view' ] );
+const views = [
+    [ 0, 'Full setup' ],
+    [ 'rods', 'Rods' ],
+    [ 'graphs', 'Graphs' ],
+];
 const interval = stepTicks * stepTime;
 const duration = historyTicks * stepTime;
 const reading = computed( () => props.trial.reading ?? { first: 0, tick: 0, comparing: false } );
@@ -35,18 +42,51 @@ const timeLabel = computed( () => {
 function seek( event ) {
     emit( 'adjust', 'seek', Math.round( event.target.valueAsNumber / stepTime ) );
 }
+
+function step( event ) {
+    if ( event.altKey || event.ctrlKey || event.metaKey ) return;
+    const direction = { ArrowDown: -1, ArrowLeft: -1, ArrowRight: 1, ArrowUp: 1 }[ event.key ];
+    if ( !direction ) return;
+    event.preventDefault();
+    const { tick, first } = reading.value;
+    const next = tick + direction * ( event.shiftKey ? 1 : stepTicks );
+    emit( 'adjust', 'seek', Math.min( first + historyTicks, Math.max( next, first ) ) );
+}
 </script>
 
 <template>
     <div class="tour-panel tour-pendulum" role="group" aria-label="Double pendulum">
+        <div
+            v-if="view !== undefined"
+            class="tour-transport tour-views"
+            role="group"
+            aria-label="Pendulum view"
+        >
+            <button
+                v-for="[ id, name ] in still ? views.slice( 1 ) : views"
+                :key="id"
+                :id="'tour-pendulum-' + id"
+                type="button"
+                :aria-pressed="( still && !view ? 'rods' : view ) === id"
+                @click="emit( 'view', id )"
+            >
+                {{ name }}
+            </button>
+        </div>
         <label class="mesh-range">
-            <span>Double pendulum</span>
-            <span v-if="reading.comparing" class="tour-gap">{{ distance }} cm apart</span>
+            <template v-if="reading.comparing">
+                <span>Lower weights</span>
+                <span class="tour-gap">{{ distance }} cm apart</span>
+            </template>
+            <span v-else-if="reading.angles">
+                Upper {{ reading.angles[ 0 ] }}° · Lower {{ reading.angles[ 1 ] }}°
+            </span>
+            <span v-else>Double pendulum</span>
             <input
                 type="range"
                 :min="reading.first * stepTime"
                 :max="( reading.first + historyTicks ) * stepTime"
-                :step="interval"
+                step="any"
                 :value="reading.tick * stepTime"
                 :style="{
                     '--progress': ( ( reading.tick - reading.first ) * 100 ) / historyTicks + '%',
@@ -54,6 +94,8 @@ function seek( event ) {
                 aria-label="Pendulum time"
                 :title="'Move through ' + duration + ' seconds of motion'"
                 :aria-valuetext="timeLabel"
+                aria-description="Use the arrow keys for 0.125 seconds. Hold Shift for one simulation step."
+                @keydown="step"
                 @pointerdown="playing && emit( 'toggle' )"
                 @input="seek"
             />

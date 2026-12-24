@@ -59,6 +59,8 @@ function retainFocus( selector ) {
 
 function step( delta ) {
     select( ( index.value + delta + photos.value.length ) % photos.value.length );
+    // The tour can restore the photograph that the visitor reached in the viewer.
+    viewerRequest.value.index = index.value;
     retainFocus( delta < 0 ? '#previous' : '#next' );
 }
 

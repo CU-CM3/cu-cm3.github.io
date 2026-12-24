@@ -1,10 +1,16 @@
 <script setup>
 import { computed } from 'vue';
-import { vesicleSection } from './vesicle.js';
+import SectionSlider from './SectionSlider.vue';
+import { vesicleGauge, vesicleSection } from './vesicle.js';
+import { sectionPointer } from './section-pointer.js';
 
-const props = defineProps( { depth: { type: Number, required: true } } );
+const props = defineProps( {
+    depth: { type: Number, required: true },
+    across: { type: Number, required: true },
+} );
 const emit = defineEmits( [ 'cut' ] );
 const slice = computed( () => vesicleSection( props.depth ) );
+const gauge = computed( () => vesicleGauge( slice.value, props.across ) );
 const presets = [
     [ 0, 'Whole' ],
     [ 20, 'Near rim' ],
@@ -31,11 +37,18 @@ const silhouette = outline(
     full.map( ( [ x, y ] ) => [ x, Math.abs( x ) < Math.abs( radius ) ? Math.sign( y ) * peak : y ] ),
 );
 const section = computed( () => outline( slice.value.points ) );
+const measure = sectionPointer(
+    106,
+    () => 48 * ( slice.value.width || 1 ),
+    ( across ) => {
+        if ( !props.depth || props.across !== across ) emit( 'cut', props.depth || 100, across );
+    },
+);
 </script>
 
 <template>
     <div class="tour-panel tour-vesicle" role="group" aria-label="Vesicle cross section">
-        <label class="tour-section">
+        <div class="tour-section">
             <svg viewBox="0 0 160 52" aria-hidden="true">
                 <defs>
                     <radialGradient id="tour-vesicle-face">
@@ -54,45 +67,54 @@ const section = computed( () => outline( slice.value.points ) );
                         :y2="26 + 40 * slice.z"
                     />
                     <polygon :points="section" fill="#412354" stroke-linejoin="round" />
-                    <line
-                        x1="106"
-                        x2="106"
-                        :y1="26 - 48 * slice.height"
-                        :y2="26 + 48 * slice.height"
-                        stroke="#fff"
-                        stroke-width="1.8"
-                    />
+                    <g :transform="'translate(' + ( 106 + 96 * gauge.x ) + ',26)'">
+                        <line
+                            v-if="gauge.height"
+                            :y1="-48 * gauge.height"
+                            :y2="48 * gauge.height"
+                            stroke="#fff"
+                            stroke-width="1.8"
+                        />
+                        <circle v-else r="2.4" fill="white" stroke="#173950" stroke-width="1" />
+                    </g>
                 </g>
+                <rect class="tour-measure" x="52" width="108" height="52" v-bind="measure">
+                    <title>
+                        {{ depth ? 'Measure the height here' : 'Measure the center cut' }}
+                    </title>
+                </rect>
             </svg>
-            <span class="mesh-range">
-                <span>Cut depth</span>
-                <b aria-hidden="true">{{ depth }}%</b>
-                <input
-                    id="tour-cut-depth"
-                    type="range"
-                    min="0"
-                    max="100"
-                    step="1"
-                    :value="depth"
-                    :style="{ '--progress': depth + '%' }"
-                    :aria-valuetext="label"
-                    @input="emit( 'cut', $event.target.valueAsNumber )"
-                />
-            </span>
-        </label>
-        <output for="tour-cut-depth" aria-atomic="true">
-            <template v-if="depth">
-                Midpoint height <strong>{{ ( slice.height * 100 ).toFixed( 1 ) }}%</strong> of diameter
-            </template>
-            <template v-else>Move the slider to make a cut.</template>
-        </output>
+            <SectionSlider
+                id="tour-cut-depth"
+                label="Cut depth"
+                :value="depth"
+                :description="label"
+                @select="emit( 'cut', $event, across )"
+            />
+        </div>
+        <div class="tour-probe">
+            <output for="tour-cut-depth tour-across" aria-atomic="true">
+                <template v-if="depth">
+                    Height <strong>{{ ( gauge.height * 100 ).toFixed( 1 ) }}%</strong> of diameter
+                </template>
+                <template v-else>Move the slider to make a cut.</template>
+            </output>
+            <SectionSlider
+                id="tour-across"
+                label="Position"
+                :value="across"
+                :description="across === 50 ? '50%, midpoint' : undefined"
+                :disabled="!depth"
+                @select="emit( 'cut', depth, $event )"
+            />
+        </div>
         <div class="tour-transport">
             <button
                 v-for="[ value, title ] in presets"
                 :key="value"
                 type="button"
                 :aria-pressed="depth === value"
-                @click="emit( 'cut', value )"
+                @click="emit( 'cut', value, 50 )"
             >
                 {{ title }}
             </button>

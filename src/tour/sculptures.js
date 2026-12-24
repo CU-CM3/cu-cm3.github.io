@@ -9,17 +9,27 @@ import {
     MeshBasicMaterial,
     MeshStandardMaterial,
     Plane,
+    SphereGeometry,
     TorusGeometry,
     Vector2,
     Vector3,
 } from 'three';
-import { elevationAt, halfWidth, sectionAxis, slopeAt } from './energy.js';
-import { sectionSteps, vesicleSection } from './vesicle.js';
+import {
+    elevationAt,
+    halfWidth,
+    initialProbe,
+    sectionAxis,
+    sectionPoint,
+    sectionThrough,
+    slopeAt,
+} from './energy.js';
+import { sectionSteps, vesicleGauge, vesicleSection } from './vesicle.js';
 
 // Put the lines in the finish. The ink and the color now share one surface,
 // one depth and one shadow, including on the underside of the graph.
 export function sculpture( { scene, own, shade }, geometry, center, size ) {
     const sectionNormal = new Vector2();
+    const sectionProbe = new Vector2();
     const material = own(
         new MeshStandardMaterial( {
             roughness: 0.365,
@@ -30,11 +40,12 @@ export function sculpture( { scene, own, shade }, geometry, center, size ) {
     material.onBeforeCompile = ( shader ) => {
         shade( shader );
         shader.uniforms.sectionNormal = { value: sectionNormal };
+        shader.uniforms.sectionProbe = { value: sectionProbe };
         shader.vertexShader =
             'varying vec2 grid;\n' +
             shader.vertexShader.replace( '#include <uv_vertex>', 'grid = uv;' );
         shader.fragmentShader =
-            'varying vec2 grid;\nuniform vec2 sectionNormal;\n' +
+            'varying vec2 grid;\nuniform vec2 sectionNormal, sectionProbe;\n' +
             shader.fragmentShader.replace(
                 '#include <color_fragment>',
                 `
@@ -47,7 +58,7 @@ export function sculpture( { scene, own, shade }, geometry, center, size ) {
             diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.006, 0.046, 0.106), ink);
             // Measure in the sheet's own grid. The line stays on both faces
             // of the model and follows every fold without a depth offset.
-            if (dot(sectionNormal, sectionNormal) > 0.5) {
+            if (dot(sectionNormal, sectionNormal) > 0.5 && grid.x > -0.25) {
                 vec2 p = grid - 8.0;
                 float signedDistance = dot(p, sectionNormal);
                 float d = min(abs(signedDistance), length(p) - 0.23);
@@ -56,7 +67,13 @@ export function sculpture( { scene, own, shade }, geometry, center, size ) {
                 float center = clamp((0.115 - d) / width + 0.5, 0.0, 1.0);
                 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.013, 0.042, 0.071), border);
                 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.445, 0.022), center);
-                totalEmissiveRadiance += center * vec3(0.43, 0.132, 0.004);
+                float radius = length(p - sectionProbe);
+                float edge = max(fwidth(radius), 0.001);
+                float ring = 1.0 - smoothstep(0.49 - edge, 0.49 + edge, radius);
+                float spot = 1.0 - smoothstep(0.33 - edge, 0.33 + edge, radius);
+                diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.003, 0.015, 0.035), ring);
+                diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), spot);
+                totalEmissiveRadiance += center * (1.0 - ring) * vec3(0.43, 0.132, 0.004) + spot * 0.68;
             }
             `,
             );
@@ -67,10 +84,16 @@ export function sculpture( { scene, own, shade }, geometry, center, size ) {
     solid.userData.exhibit = 1;
     solid.castShadow = solid.receiveShadow = true;
     scene.add( solid );
-    function section( degrees ) {
+    let lastAngle, lastProbe;
+    function section( degrees, probe = initialProbe ) {
+        if ( lastAngle === degrees && lastProbe === probe ) return;
+        lastAngle = degrees;
+        lastProbe = probe;
         if ( degrees == null ) return sectionNormal.set( 0, 0 );
         const [ dx, dz ] = sectionAxis( degrees );
         sectionNormal.set( -dz, dx );
+        const { x, z } = sectionPoint( degrees, probe );
+        sectionProbe.set( x, z ).multiplyScalar( 8 / halfWidth );
     }
     return { solid, section };
 }
@@ -97,7 +120,8 @@ export function surface( model, x, y, z, size, base, brass ) {
             );
         } else {
             pigment.copy( rim );
-            uv.setXY( i, 0.5, 0.5 );
+            // Keep the brass edge outside the selectable 16 × 16 grid.
+            uv.setXY( i, -0.5, -0.5 );
         }
         colors.push( pigment.r, pigment.g, pigment.b );
     }
@@ -112,7 +136,17 @@ export function surface( model, x, y, z, size, base, brass ) {
         model.cylinder( x + u * size, base + height / 2, z, 0.052, height, 0.052, brass );
         model.cylinder( x + u * size, top - gap, z, 0.128, 0.03, 0.128, brass, 0, tilt );
     }
-    return sculpture( model, sheet, new Vector3( x, y, z ), size ).section;
+    const { solid, section } = sculpture( model, sheet, new Vector3( x, y, z ), size );
+    solid.userData.pick = ( { x, y } ) => {
+        // Allow for rounding at the surface boundary (x = 0). The brass
+        // rim has a separate, constant coordinate of -0.5.
+        if ( x <= -0.25 ) return null;
+        // The entire center dot represents the saddle, even on a small screen.
+        if ( Math.hypot( x - 8, y - 8 ) <= 0.4 ) return [ 1, { probe: 50 }, 'Measure the saddle height' ];
+        const point = sectionThrough( ( ( x - 8 ) * halfWidth ) / 8, ( ( y - 8 ) * halfWidth ) / 8 );
+        return [ 1, point, 'Measure the height here' ];
+    };
+    return section;
 }
 
 function vesicle() {
@@ -159,24 +193,26 @@ function cutEdge( own, shell ) {
     rim.userData.exhibit = shell.userData.exhibit;
     rim.visible = false;
     shell.add( rim );
-    // Join the same two midpoints as the white line in the side view.
+    // Join the same points as the white line in the side view. At either
+    // edge the height is zero, so show a dot instead of a flat cylinder.
     const gauge = new Mesh(
         own( new CylinderGeometry( 0.006, 0.006, 1, 8 ) ),
         own( new MeshBasicMaterial( { color: '#fffdf8' } ) ),
     );
     gauge.userData.exhibit = shell.userData.exhibit;
-    rim.add( gauge );
+    const end = new Mesh( own( new SphereGeometry( 0.016, 10, 8 ) ), gauge.material );
+    end.userData.exhibit = shell.userData.exhibit;
+    rim.add( gauge, end );
     const { position, normal } = border.attributes;
     const ring = Array.from( { length: sides + 1 }, ( _, j ) => {
         const angle = ( j * 2 * Math.PI ) / sides;
         return [ Math.cos( angle ), Math.sin( angle ) ];
     } );
-    return ( section ) => {
+    function outline( section ) {
         rim.visible = !!section;
         if ( !section ) return;
         const { points, z } = section;
         rim.position.z = z;
-        gauge.scale.y = section.height;
         for ( let i = 0; i <= sectionSteps; i++ ) {
             const [ x, y ] = points[ i % sectionSteps ];
             const [ ax, ay ] = points[ ( i + sectionSteps - 1 ) % sectionSteps ];
@@ -193,7 +229,14 @@ function cutEdge( own, shell ) {
         }
         position.needsUpdate = true;
         normal.needsUpdate = true;
-    };
+    }
+    function measure( { x, height } ) {
+        gauge.visible = height > 0;
+        end.visible = !gauge.visible;
+        gauge.position.x = end.position.x = x;
+        if ( gauge.visible ) gauge.scale.y = height;
+    }
+    return { rim, outline, measure };
 }
 
 export function membrane( { scene, own, shade, updateShadows }, x, y, z, size ) {
@@ -227,16 +270,36 @@ export function membrane( { scene, own, shade, updateShadows }, x, y, z, size ) 
     shell.userData.exhibit = 4;
     shell.castShadow = shell.receiveShadow = true;
     scene.add( shell );
-    const outline = cutEdge( own, shell );
-    let previous;
-    function cut( depth ) {
-        if ( depth === previous ) return;
-        const section = depth ? vesicleSection( depth ) : null;
-        plane.setComponents( 0, 0, -1, section?.z ?? 1 ).applyMatrix4( shell.matrix );
-        outline( section );
-        if ( previous !== undefined ) updateShadows();
+    const { rim, outline, measure } = cutEdge( own, shell );
+    let previous, lastPosition, section;
+    function cut( depth, position = 50 ) {
+        if ( depth === previous && position === lastPosition ) return;
+        if ( depth !== previous ) {
+            section = depth ? vesicleSection( depth ) : null;
+            plane.setComponents( 0, 0, -1, section?.z ?? 1 ).applyMatrix4( shell.matrix );
+            outline( section );
+            if ( previous !== undefined ) updateShadows();
+        }
+        if ( section ) measure( vesicleGauge( section, position ) );
         previous = depth;
+        lastPosition = position;
     }
+    // A ray through the opening hits the back of the shell. Measure at
+    // the nearer cut plane, independent of the visitor's camera angle.
+    const point = new Vector3();
+    function pick( _, ray ) {
+        if ( !section ) return [ 4, { depth: 100, across: 50 }, 'Cut through the center' ];
+        if ( plane.normal.dot( ray.direction ) <= 0 || !ray.intersectPlane( plane, point ) ) return null;
+        shell.worldToLocal( point );
+        const u = point.x / section.width;
+        if ( Math.abs( point.x ) > section.width / 2 + 0.015 ) return null;
+        const across = Math.max( 0, Math.min( 100, Math.round( 50 + u * 100 ) ) );
+        const { height } = vesicleGauge( section, across );
+        if ( Math.abs( point.y ) > height / 2 + 0.015 ) return null;
+        return [ 4, { across }, 'Measure the height here' ];
+    }
+    shell.userData.pick = pick;
+    rim.traverse( ( part ) => ( part.userData.pick = pick ) );
     cut( 0 );
     return cut;
 }

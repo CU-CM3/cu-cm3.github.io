@@ -18,9 +18,9 @@ import {
     SphereGeometry,
     SpotLight,
     SRGBColorSpace,
-    Texture,
     TorusGeometry,
 } from 'three';
+import { folding, lettering } from './artwork.js';
 import { cutaway } from './cutaway.js';
 import { createFinishes } from './finishes.js';
 import { daylight } from './lighting.js';
@@ -62,11 +62,21 @@ export function createStudio( files, redraw, emblem ) {
     const section = cutaway( own, ambient );
     const finish = createFinishes( own, ambient );
     const prints = new WeakMap();
+    const painters = new WeakMap();
     const pictures = new Map();
     const requests = new AbortController();
+    const uploaded = new Set();
+
+    function uploadedPrint( texture ) {
+        uploaded.add( texture );
+    }
 
     function own( resource ) {
         resources.add( resource );
+        if ( resource.isCanvasTexture ) resource.onUpdate = uploadedPrint;
+        // The cutaway makes a material per wall. All copies use the same sheet.
+        if ( resource.isMaterial && painters.has( resource.map ) )
+            resource.onBeforeRender = painters.get( resource.map );
         return resource;
     }
 
@@ -76,16 +86,36 @@ export function createStudio( files, redraw, emblem ) {
             : Object.assign( document.createElement( 'canvas' ), { width, height } );
     }
 
+    // A sign or a rug can be painted again from its drawing instructions.
+    // Allocate its pixels only when the renderer first sees it in this room.
+    function canvasMap( width, height, draw ) {
+        const sheet = surface( width, draw ? 0 : height );
+        const texture = own( new CanvasTexture( sheet ) );
+        texture.colorSpace = SRGBColorSpace;
+        if ( draw )
+            painters.set( texture, function () {
+                // A film can temporarily take the place of its poster.
+                if ( this.map !== texture || sheet.height ) return;
+                sheet.height = height;
+                const ctx = sheet.getContext( '2d' );
+                if ( ctx ) draw( ctx );
+                texture.needsUpdate = true;
+            } );
+        return texture;
+    }
+
+    // The owner of a blank sheet updates it in place. Keep its contents
+    // across visits, including any photographs that arrive in the meantime.
+    function blank( width, height, { backlit, transparent } = {} ) {
+        return print( width, height, null, transparent, backlit );
+    }
+
     function print( width, height, draw, transparent = false, backlit = false ) {
         // The ink on a page or a sign receives the same shadows as its support.
         // Displays emit part of their own light, but still respond to the room.
-        if ( prints.has( draw ) ) return prints.get( draw );
-        const sheet = surface( width, height );
-        const texture = own( new CanvasTexture( sheet ) );
-        texture.colorSpace = SRGBColorSpace;
+        if ( draw && prints.has( draw ) ) return prints.get( draw );
+        const texture = canvasMap( width, height, draw );
         texture.anisotropy = 4;
-        const ctx = sheet.getContext( '2d' );
-        if ( ctx ) draw( ctx, texture );
         const material = own(
             new MeshStandardMaterial( {
                 map: texture,
@@ -101,16 +131,20 @@ export function createStudio( files, redraw, emblem ) {
             material.emissiveMap = texture;
         }
         material.onBeforeCompile = ambient.shade;
-        prints.set( draw, material );
+        if ( draw ) prints.set( draw, material );
         return material;
     }
 
-    async function readImage( file ) {
-        const { signal } = requests;
+    async function readImage( file, signal = requests.signal, cache ) {
         try {
-            const response = await fetch( files.get( file ), { signal } );
-            if ( !response.ok ) return;
-            const image = await createImageBitmap( await response.blob() );
+            let blob = cache?.blob;
+            if ( !blob ) {
+                const response = await fetch( files.get( file ), { signal } );
+                if ( !response.ok ) return;
+                blob = await response.blob();
+            }
+            const image = await createImageBitmap( blob );
+            if ( cache ) cache.blob = blob;
             if ( !signal.aborted ) return image;
             image.close();
         } catch {
@@ -118,21 +152,25 @@ export function createStudio( files, redraw, emblem ) {
         }
     }
 
+    function paintPicture( texture, image, contain ) {
+        const ctx = texture.image.getContext( '2d' );
+        const { width, height } = ctx.canvas;
+        // Keep the complete scientific figure or journal cover inside the frame.
+        const fit = contain ? Math.min : Math.max;
+        const factor = fit( width / image.width, height / image.height );
+        const w = image.width * factor;
+        const h = image.height * factor;
+        ctx.fillStyle = 'white';
+        ctx.fillRect( 0, 0, width, height );
+        ctx.drawImage( image, ( width - w ) / 2, ( height - h ) / 2, w, h );
+        texture.needsUpdate = true;
+    }
+
     async function loadPicture( file, texture, contain ) {
         const image = await readImage( file );
         if ( !image ) return;
         try {
-            const ctx = texture.image.getContext( '2d' );
-            const { width, height } = ctx.canvas;
-            // Keep the complete scientific figure or journal cover inside the frame.
-            const fit = contain ? Math.min : Math.max;
-            const factor = fit( width / image.width, height / image.height );
-            const w = image.width * factor;
-            const h = image.height * factor;
-            ctx.fillStyle = 'white';
-            ctx.fillRect( 0, 0, width, height );
-            ctx.drawImage( image, ( width - w ) / 2, ( height - h ) / 2, w, h );
-            texture.needsUpdate = true;
+            paintPicture( texture, image, contain );
             redraw();
             return true;
         } finally {
@@ -140,26 +178,28 @@ export function createStudio( files, redraw, emblem ) {
         }
     }
 
+    function placeholder( ctx ) {
+        const { width, height } = ctx.canvas;
+        ctx.fillStyle = '#f8fbff';
+        ctx.fillRect( 0, 0, width, height );
+        ctx.fillStyle = '#315879';
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 90px Georgia';
+        ctx.fillText( 'CM³', width / 2, height / 2 + 30 );
+    }
+
+    function pictureFrame( ratio, backlit ) {
+        const frame = blank( 512, Math.round( 512 / ratio ), { backlit } );
+        const ctx = frame.map.image.getContext( '2d' );
+        if ( ctx ) placeholder( ctx );
+        return frame;
+    }
+
     function getPicture( file, ratio, contain, backlit ) {
         const key = file + ':' + ratio + ':' + contain + ':' + backlit;
         if ( pictures.has( key ) ) return pictures.get( key );
-        const width = 512;
-        const height = Math.round( width / ratio );
         let loaded;
-        const material = print(
-            width,
-            height,
-            ( ctx ) => {
-                ctx.fillStyle = '#f8fbff';
-                ctx.fillRect( 0, 0, width, height );
-                ctx.fillStyle = '#315879';
-                ctx.textAlign = 'center';
-                ctx.font = 'bold 90px Georgia';
-                ctx.fillText( 'CM³', width / 2, height / 2 + 30 );
-            },
-            false,
-            backlit,
-        );
+        const material = pictureFrame( ratio, backlit );
         async function load() {
             const ok = await ( loaded ??= loadPicture( file, material.map, contain ) );
             if ( !ok ) loaded = undefined;
@@ -235,8 +275,9 @@ export function createStudio( files, redraw, emblem ) {
             else origin.scale.setScalar( size );
             origin.updateMatrix();
             origin.matrix.premultiply( parent.matrix );
-            draw();
+            const result = draw();
             origin = parent;
+            return result;
         }
         function wall( side, draw ) {
             if ( !walls.has( side ) ) {
@@ -338,9 +379,7 @@ export function createStudio( files, redraw, emblem ) {
             diagonal = radius === Infinity ? floorWidth : Math.hypot( width, depth );
             const size = 512;
             const pad = 0.55;
-            const sheet = surface( size, size );
-            const ctx = sheet.getContext( '2d' );
-            if ( ctx ) {
+            const map = canvasMap( size, size, ( ctx ) => {
                 const sx = size / ( width + pad * 2 );
                 const sy = size / ( depth + pad * 2 );
                 ctx.scale( sx, sy );
@@ -361,9 +400,7 @@ export function createStudio( files, redraw, emblem ) {
                     ctx.globalAlpha = opacity;
                     ctx.fill();
                 }
-            }
-            const map = own( new CanvasTexture( sheet ) );
-            map.colorSpace = SRGBColorSpace;
+            } );
             const material = own(
                 new MeshBasicMaterial( { map, transparent: true, depthWrite: false } ),
             );
@@ -396,54 +433,158 @@ export function createStudio( files, redraw, emblem ) {
                 missing.delete( group );
             }
         }
-        function film( file, columns, rows, poster ) {
+        // Retire pending requests and retries when the photographs change.
+        // Use a separate queue so a change cannot cancel other prints on the wall.
+        let board;
+        function replacePhotos( photos, wall = scene ) {
+            board ??= {
+                get visible() {
+                    return wall.visible;
+                },
+            };
+            missing.delete( board );
+            board.requests?.abort();
+            const page = new AbortController();
+            board.requests = page;
+            const { signal } = page;
+            // The page signal also detaches this listener on the next turn.
+            requests.signal.addEventListener( 'abort', () => page.abort(), { signal } );
+            loads.set(
+                board,
+                photos.map( ( { file, paint } ) => async () => {
+                    const image = await readImage( file, signal );
+                    try {
+                        if ( signal.aborted ) return true;
+                        if ( !image ) return false;
+                        paint( image );
+                        redraw();
+                        return true;
+                    } finally {
+                        image?.close();
+                    }
+                } ),
+            );
+        }
+        // A gallery topic reuses the same set of slides on the lab wall.
+        // The other topics need neither downloads nor their own GPU textures.
+        function projector( ratio, capacity ) {
+            const wall = layer;
+            const slides = Array.from( { length: capacity }, () => pictureFrame( ratio, true ) );
+            let current;
+            function project( { topic, files } ) {
+                if ( current === topic ) return;
+                current = topic;
+                const images = files.map( ( file, index ) => {
+                    const { map } = slides[ index ];
+                    const ctx = map.image.getContext( '2d' );
+                    if ( ctx ) placeholder( ctx );
+                    map.needsUpdate = true;
+                    return { file, paint: ( image ) => paintPicture( map, image, true ) };
+                } );
+                replacePhotos( images, wall );
+            }
+            return { slides, project };
+        }
+        function film( { file, columns, rows, count }, poster ) {
             const wall = layer;
             const material = section.mount( wall.name, poster );
             const backlit = !!poster.emissiveMap;
-            const last = columns * rows - 1;
+            const last = count - 1;
             let current = 0;
+            const cache = {};
+            let active = true;
+            let image;
             let texture;
+            let drawn;
+
+            // Upload just one frame. Mipmaps then stop at its edges and
+            // cannot pick up pixels from an adjacent row of the sheet.
+            function paint( frame ) {
+                const { width, height } = texture.image;
+                const ctx = texture.image.getContext( '2d' );
+                ctx.drawImage(
+                    image,
+                    ( frame % columns ) * width,
+                    Math.floor( frame / columns ) * height,
+                    width,
+                    height,
+                    0,
+                    0,
+                    width,
+                    height,
+                );
+                texture.needsUpdate = true;
+                drawn = frame;
+            }
+
             function seek( frame ) {
                 current = frame;
-                if ( !texture ) return;
                 // The full-resolution mark matches opposite ends of the two sequences.
                 const atRest = mark && frame === ( backlit ? 0 : last );
-                material.map = atRest ? poster.map : texture;
+                // A shared link can start on the lettering or an intermediate
+                // frame without first running the animation.
+                if ( !atRest ) {
+                    if ( !image ) request();
+                    else if ( frame !== drawn ) paint( frame );
+                }
+                material.map = atRest || frame !== drawn ? poster.map : texture;
                 if ( backlit ) material.emissiveMap = material.map;
-                texture.offset.set(
-                    ( frame % columns ) / columns,
-                    ( Math.floor( frame / columns ) + 1 ) / rows,
-                );
             }
             async function load() {
-                const image = await readImage( file );
-                if ( !image ) return;
-                texture = own( new Texture( image ) );
-                texture.addEventListener( 'dispose', () => image.close() );
-                texture.colorSpace = SRGBColorSpace;
-                texture.anisotropy = 4;
-                // ImageBitmap rows start at the top of the sheet.
-                texture.repeat.set( 1 / columns, -1 / rows );
-                texture.needsUpdate = true;
+                active = true;
+                const sheet = await readImage( file, requests.signal, cache );
+                if ( !active ) {
+                    sheet?.close();
+                    requested = false;
+                    return true;
+                }
+                if ( !sheet ) return;
+                if ( !texture ) {
+                    const frame = surface( sheet.width / columns, sheet.height / rows );
+                    if ( !frame.getContext( '2d' ) ) {
+                        sheet.close();
+                        return;
+                    }
+                    texture = own( new CanvasTexture( frame ) );
+                    texture.colorSpace = SRGBColorSpace;
+                    texture.anisotropy = 4;
+                }
+                image = sheet;
                 seek( current );
                 redraw();
                 return true;
             }
+            // Keep the compressed file and the last frame for a return
+            // visit. The two decoded sheets alone use nearly 49 MiB.
+            function release() {
+                active = false;
+                if ( !image ) return;
+                image.close();
+                image = undefined;
+                requested = false;
+            }
+            requests.signal.addEventListener( 'abort', release, { once: true } );
             // The still emblem is already available. Download a sheet only
             // when a visitor starts that sequence or its poster is missing.
             let requested = !mark;
             if ( requested ) queue( load );
+            function request() {
+                active = true;
+                if ( requested ) return;
+                requested = true;
+                loadPrint( wall, load );
+            }
             return {
                 material,
                 seek,
-                request() {
-                    if ( requested ) return;
-                    requested = true;
-                    loadPrint( wall, load );
-                },
+                request,
+                release,
                 last,
+                get frame() {
+                    return current + 1;
+                },
                 get ready() {
-                    return !!texture;
+                    return !!image;
                 },
             };
         }
@@ -460,7 +601,7 @@ export function createStudio( files, redraw, emblem ) {
                 false,
                 true,
             );
-            sign = film( 'cm3-transform', 8, 7, screen );
+            sign = film( lettering, screen );
             slideWall = layer.name;
             return sign.material;
         }
@@ -476,7 +617,7 @@ export function createStudio( files, redraw, emblem ) {
                 if ( mark ) ctx.drawImage( mark, 0, 0 );
             } );
             mural.roughness = finish( 'paint' ).roughness;
-            assembly = film( 'cm3-assembly', 6, 10, mural );
+            assembly = film( folding, mural );
             assembly.seek( assembly.last );
             return assembly.material;
         }
@@ -511,7 +652,10 @@ export function createStudio( files, redraw, emblem ) {
             own,
             panel,
             print,
+            blank,
             picture,
+            replacePhotos,
+            projector,
             display,
             box: part.bind( null, box ),
             bevel: part.bind( null, bevel ),
@@ -541,11 +685,11 @@ export function createStudio( files, redraw, emblem ) {
         }
 
         const steps = sign ? sign.last : 18;
-        function update( yaw, from = 0, to = 0, step = steps ) {
+        function update( yaw, from = 0, to = 0, step = steps, letteringFrame ) {
             if ( lighting.illuminate( scene, opening, diagonal ) )
                 ambient.update( scene, walls, surfaces, floorWidth );
             if ( walls.size ) section.update( walls, yaw );
-            sign?.seek( to === 1 ? step : steps - step );
+            sign?.seek( letteringFrame ?? ( to === 1 ? step : steps - step ) );
             const progress = step / steps;
             for ( const slides of screens ) {
                 slides.forEach( ( face, index ) => {
@@ -568,6 +712,17 @@ export function createStudio( files, redraw, emblem ) {
             scene,
             update,
             experiment,
+            leave() {
+                experiment?.reset?.();
+                sign?.release();
+                assembly?.release();
+                // Discard the GPU copies and the pixels we can paint again.
+                for ( const map of uploaded ) {
+                    map.dispose();
+                    if ( painters.has( map ) ) map.image.height = 0;
+                }
+                uploaded.clear();
+            },
             obscured: ambient.obscured,
             ready,
             steps,
@@ -584,8 +739,13 @@ export function createStudio( files, redraw, emblem ) {
 
     function dispose() {
         requests.abort();
-        for ( const resource of resources ) resource.dispose();
+        for ( const resource of resources ) {
+            resource.dispose();
+            if ( resource.isCanvasTexture ) resource.image.height = 0;
+        }
+        if ( mark ) mark.height = 0;
         resources.clear();
+        uploaded.clear();
         pictures.clear();
     }
     return { build, dispose };

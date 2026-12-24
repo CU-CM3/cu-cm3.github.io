@@ -5,10 +5,10 @@ import { landing, library } from './library.js';
 import { doorSign } from './furniture.js';
 import { bench, flower, lamppost } from './grounds.js';
 import { crown, tree } from './trees.js';
+import { noticeboard } from './noticeboard.js';
 
 const paving = stone( '#e5d7be' );
 const marble = stone( '#fff4df' );
-const bronze = metal( '#456572' );
 const brass = metal( '#ffcf83' );
 const moss = foliage( '#50844a' );
 const joint = stone( '#c3b19c' );
@@ -156,46 +156,6 @@ function lawn( model ) {
     for ( const side of [ -1, 1 ] ) flowerbed( model, side );
 }
 
-function noticeboard( { box, at, display }, room, framePrint ) {
-    const patina = metal( '#80a99b' );
-    for ( const x of [ -1.324, 1.324 ] ) {
-        box( x, 0.588, 0, 0.115, 1.176, 0.115, bronze );
-        box( x, 0.109, 0, 0.221, 0.218, 0.221, bronze );
-        box( x, 0.246, 0, 0.156, 0.055, 0.156, brass );
-    }
-    box( 0, 1.802, 0, 2.994, 2.041, 0.14, bronze );
-    box( 0, 0.783, 0, 3.042, 0.06, 0.301, brass );
-    box( 0, 2.821, 0, 3.143, 0.08, 0.353, patina );
-    box( 0, 2.879, 0, 3.055, 0.048, 0.259, bronze );
-    display( 0, () => {
-        room.portraits.forEach( ( file, i ) =>
-            display( [ 0, i ], () =>
-                framePrint( ( ( i % 4 ) - 1.5 ) * 0.694, i < 4 ? 2.262 : 1.342, 0.54, 0.709, file, 0.12 ),
-            ),
-        );
-    } );
-    for ( const side of [ -1, 1 ] ) {
-        box( side * 1.304, 1.802, -0.079, 0.024, 1.782, 0.021, brass );
-        box( side * 1.304, 1.802, -0.092, 0.106, 0.106, 0.021, brass, 0, Math.PI / 4 );
-    }
-    // The class photos hang on the other face of this same noticeboard.
-    at( 0, 0, 0, Math.PI, () =>
-        room.east.files.forEach( ( file, i ) =>
-            display( [ 3, i ], () =>
-                framePrint(
-                    ( i % 2 ? 1 : -1 ) * 0.574,
-                    i < 2 ? 2.262 : 1.342,
-                    0.97,
-                    0.758,
-                    file,
-                    0.12,
-                    true,
-                ),
-            ),
-        ),
-    );
-}
-
 export function plaza( model, room, { west, north }, { framePrint } ) {
     const { at, display, glow } = model;
     lawn( model );
@@ -231,7 +191,12 @@ export function plaza( model, room, { west, north }, { framePrint } ) {
             );
         }
     }
-    west( () => at( -0.713, 0, 0, 0, () => noticeboard( model, room, framePrint ) ) );
+    let selectPortrait;
+    west( () =>
+        at( -0.713, 0, 0, 0, () => {
+            selectPortrait = noticeboard( model, room );
+        } ),
+    );
     at( 0, plazaLevel, 0, 0, () => {
         display( 0, () => {
             person( model, -2.398, 0.163, 0.908, 0 );
@@ -255,4 +220,5 @@ export function plaza( model, room, { west, north }, { framePrint } ) {
         },
         0.87,
     );
+    return { selectPortrait };
 }

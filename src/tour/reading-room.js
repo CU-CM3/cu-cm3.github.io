@@ -1,4 +1,5 @@
-import { BoxGeometry, Float32BufferAttribute, PlaneGeometry } from 'three';
+import { openBook } from './book.js';
+import { cardDisplay } from './card-rack.js';
 import { cloth, metal, wood } from './finishes.js';
 import { binding, foil, miteredBoard } from './profiles.js';
 import { layout } from './view.js';
@@ -52,117 +53,30 @@ function volumes( { box, at, shape }, bay, row ) {
     }
 }
 
-// Print the same paper title and citation that appear in the guide.
-function typeset( ctx, text, size, y ) {
-    ctx.font = 'bold ' + size + 'px Georgia, serif';
-    ctx.fillStyle = '#26415a';
-    ctx.textAlign = 'center';
-    let line = '';
-    for ( const word of text.split( ' ' ) ) {
-        if ( line && ctx.measureText( line + word ).width > 268 ) {
-            ctx.fillText( line.trim(), 160, y, 268 );
-            line = '';
-            y += size * 1.22;
+function shelfLabel( { bevel, panel, blank }, { start, end }, y ) {
+    const dates = start === end ? String( start ) : start + '–' + end;
+    const center = y + 0.056;
+    bevel( 0, center, 0.579, 1.112, 0.238, 0.05, brass );
+    const plate = blank( 424, 80, { backlit: true } );
+    panel( plate, 0, center, 0.606, 1.06, 0.2 );
+    const ctx = plate.map.image.getContext( '2d' );
+    function paint( selected ) {
+        if ( !ctx ) return;
+        ctx.fillStyle = selected ? '#ffcc70' : '#183550';
+        ctx.fillRect( 0, 0, 424, 80 );
+        ctx.fillStyle = selected ? '#142d46' : '#fff5d9';
+        ctx.font = 'bold 58px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.fillText( dates, 212, 60, 350 );
+        for ( const x of [ 17, 407 ] ) {
+            ctx.beginPath();
+            ctx.arc( x, 40, 5, 0, 2 * Math.PI );
+            ctx.fill();
         }
-        line += word + ' ';
+        plate.map.needsUpdate = true;
     }
-    ctx.fillText( line.trim(), 160, y, 268 );
-    return y + size * 1.22;
-}
-
-// The paper rises out of the binding, then drapes over the fore edge.
-// Both the printed sheet and the cut edges use the same profile.
-function pageHeight( x ) {
-    const t = 2 * Math.abs( x );
-    return 1 - 0.37 * Math.exp( -14 * t ) - 0.21 * t * t;
-}
-
-function pages() {
-    // The bindings, page edges and printed sheet meet along one curve.
-    // Tint the cut edge of one solid block to show the individual signatures.
-    const block = new BoxGeometry( 1, 1, 1, 64, 12 );
-    const p = block.attributes.position;
-    const colors = [];
-    for ( let i = 0; i < p.count; i++ ) {
-        const t = p.getY( i ) + 0.5;
-        const seam = Math.round( 12 * t ) % 4 === 0 && t < 1;
-        const tint = seam ? 0.72 : 1;
-        colors.push( tint, tint ** 1.31, tint ** 1.76 );
-        p.setY( i, t * pageHeight( p.getX( i ) ) - 0.5 );
-    }
-    block.setAttribute( 'color', new Float32BufferAttribute( colors, 3 ) );
-    block.computeVertexNormals();
-    return block;
-}
-
-// The ribbon slips between the signatures, folds over the cover and
-// crosses the edge of the writing pad before it rests on the oak.
-function bookmark() {
-    const path = [
-        [ 0.424, 1.14 ],
-        [ 0.48, 1.14 ],
-        [ 0.498, 1.134 ],
-        [ 0.513, 1.106 ],
-        [ 0.52, 1.073 ],
-        [ 0.535, 1.049 ],
-        [ 0.579, 1.032 ],
-        [ 0.602, 1.013 ],
-        [ 0.634, 1.006 ],
-        [ 0.683, 1.006 ],
-    ];
-    // Bend a single strip. Offset each pair of faces along the local normal
-    // so the thickness stays constant at the folds. Notch the loose end.
-    const last = path.length - 1;
-    const ribbon = new BoxGeometry( 1, 1, 1, 2, 1, last );
-    ribbon.type = 'RibbonGeometry';
-    const p = ribbon.attributes.position;
-    for ( let i = 0; i < p.count; i++ ) {
-        const j = Math.round( ( p.getZ( i ) + 0.5 ) * last );
-        const [ z, y ] = path[ j ];
-        const [ a, b ] = path[ Math.max( 0, j - 1 ) ];
-        const [ c, d ] = path[ Math.min( last, j + 1 ) ];
-        const t = ( p.getY( i ) * 0.012 ) / Math.hypot( c - a, d - b );
-        const notch = j === last && p.getX( i ) === 0 ? 0.024 : 0;
-        p.setXYZ( i, p.getX( i ) * 0.056, y + ( c - a ) * t, z - ( d - b ) * t - notch );
-    }
-    ribbon.computeVertexNormals();
-    return ribbon;
-}
-
-function openBook( model, [ title, authors, venue ] ) {
-    const { bevel, shape, panel, print, own } = model;
-    const spread = print(
-        640,
-        448,
-        ( ctx ) => {
-            ctx.fillStyle = '#b58549';
-            for ( const x of [ 160, 480 ] ) {
-                ctx.fillRect( x - 102, 381, 89, 2 );
-                ctx.fillRect( x + 13, 381, 89, 2 );
-                ctx.fillRect( x - 5, 377, 10, 10 );
-            }
-            typeset( ctx, 'CM³', 58, 96 );
-            ctx.fillStyle = '#b58549';
-            ctx.fillRect( 96, 133, 128, 5 );
-            typeset( ctx, title, 27, 191 );
-            ctx.translate( 320, 0 );
-            const end = typeset( ctx, authors, 23, 88 );
-            typeset( ctx, venue, 19, end + 36 );
-        },
-        true,
-    );
-    bevel( 0, 1.063, 0.07, 1.265, 0.044, 0.874, ink );
-    const base = 1.085;
-    const thickness = 0.145;
-    const width = 1.176;
-    shape( pages, 0, base + thickness / 2, 0.07, width, thickness, 0.819, trim );
-    const page = own( new PlaneGeometry( 1, 1, 64 ) );
-    const p = page.attributes.position;
-    const inset = 0.985;
-    for ( let i = 0; i < p.count; i++ ) p.setZ( i, pageHeight( inset * p.getX( i ) ) * thickness );
-    page.computeVertexNormals();
-    panel( spread, 0, base + 0.002, 0.07, inset * width, 0.807, true, page );
-    shape( bookmark, 0.172, 0, 0, 1, 1, 1, cloth( '#bb3933' ) );
+    paint( false );
+    return paint;
 }
 
 function spectacles( { ring, stem, sphere } ) {
@@ -243,6 +157,7 @@ export function readingRoom(
     cylinder( 0, -0.03, 0, 7.316, 0.066, 7.316, walnut );
     cylinder( 0, -0.02, 0, 7.238, 0.052, 7.238, wood( '#e8c496' ) );
 
+    const labels = [];
     function shelf( bay ) {
         for ( const side of [ -1, 1 ] ) {
             box( side * 0.783, 1.635, 0.276, 0.095, 2.87, 0.562, oak, -side * shelfAngle );
@@ -253,8 +168,15 @@ export function readingRoom(
         shelfBoard( shape, shelfAngle, 3.1, 0.06, cherry );
         for ( let row = 0; row < 5; row++ ) {
             const y = 0.16 + row * 0.59;
-            shelfBoard( shape, shelfAngle, y, 0.08, cherry );
-            at( 0, y + 0.04, 0, 0, () => volumes( model, bay, row ) );
+            const index = ( 4 - row ) * 2 + ( bay === 0 ? 1 : 0 );
+            const range = ( bay === 0 || bay === 2 ) && room.shelves?.[ index ];
+            const draw = () => {
+                shelfBoard( shape, shelfAngle, y, 0.08, cherry );
+                at( 0, y + 0.04, 0, 0, () => volumes( model, bay, row ) );
+                if ( range ) labels[ index ] = shelfLabel( model, range, y );
+            };
+            if ( range ) display( [ 0, index ], draw );
+            else draw();
         }
     }
 
@@ -371,6 +293,8 @@ export function readingRoom(
         coverAngle,
     );
     at( 0.23, 0.006, 0.24, 0, () => rug( model, true ) );
+    const initial = room.exhibits[ 1 ].board;
+    let book;
     display( 1, () =>
         at( 0.5, 0.038, 0.41, 0, () => {
             writingDesk( model );
@@ -378,11 +302,32 @@ export function readingRoom(
             lamp( 1.12, 1, -0.25 );
             at( 1.18, 1, 0.331, -0.252, () => spectacles( model ), 1.14 );
             glow( 1.092, 1.51, -0.24, 0xffd28b, 0.49, 2.2 );
-            openBook( model, room.exhibits[ 1 ].board );
+            book = openBook( model, initial );
             chair( 0.1, 1.05, 0.18, '#377785' );
             chair( -0.27, -1.1, 3.06, '#377785' );
         } ),
     );
     plant( 2.619, -1.841, 0.72 );
     plant( -1.715, 2.766, 0.7 );
+
+    let active;
+    function highlight( index ) {
+        if ( active === index ) return;
+        labels[ active ]?.( false );
+        labels[ index ]?.( true );
+        active = index;
+    }
+    highlight( initial.shelf );
+    const showCards = cardDisplay( model );
+    return {
+        read( record, now, animate ) {
+            highlight( record.shelf );
+            showCards( record.cards );
+            return book( record, now, animate );
+        },
+        reset() {
+            highlight();
+            showCards();
+        },
+    };
 }
